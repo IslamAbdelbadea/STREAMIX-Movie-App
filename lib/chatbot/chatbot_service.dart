@@ -367,9 +367,6 @@ class ChatBotService {
       // Load similarity data for AI-based recommendations
       await _loadSimilarityData();
 
-      // Fetch images from API for each movie
-      await _enrichMoviesWithImages();
-
       debugPrint('✅ Loaded ${_movies.length} movies from database');
       debugPrint(
           '✅ Loaded AI similarity data for ${_similarityData.length} movies');
@@ -388,74 +385,6 @@ class ChatBotService {
           '✅ Similarity data loaded for ${_similarityData.length} movies');
     } catch (e) {
       debugPrint('❌ Error loading similarity data: $e');
-    }
-  }
-
-  /// Enrich movies with poster images from TMDB API
-  Future<void> _enrichMoviesWithImages() async {
-    final apiKey = ApiConfig.effectiveTmdbApiKey;
-    if (apiKey.isEmpty) {
-      debugPrint('⚠️ TMDB API key not configured, skipping image enrichment');
-      return;
-    }
-
-    for (int i = 0; i < _movies.length; i++) {
-      final movie = _movies[i];
-      if (movie.posterUrl.isEmpty) {
-        try {
-          // Use TMDB search to find movie
-          final response = await http
-              .get(
-                Uri.parse(
-                    '${ApiConfig.tmdbBaseUrl}/search/movie?api_key=$apiKey&query=${Uri.encodeComponent(movie.title)}&page=1'),
-              )
-              .timeout(const Duration(seconds: 5));
-
-          if (response.statusCode == 200) {
-            final data = json.decode(response.body);
-            final results = data['results'] as List?;
-            if (results != null && results.isNotEmpty) {
-              final movieData = results.first as Map<String, dynamic>;
-              final posterPath = movieData['poster_path'] as String?;
-              final voteAverage = movieData['vote_average'] as num?;
-              final releaseDate = movieData['release_date'] as String?;
-
-              // Get poster URL with proper TMDB image URL construction
-              String posterUrl = '';
-              if (posterPath != null && posterPath.isNotEmpty) {
-                posterUrl = 'https://image.tmdb.org/t/p/w342$posterPath';
-              }
-
-              // Extract year from release date
-              int year = 0;
-              if (releaseDate != null && releaseDate.isNotEmpty) {
-                try {
-                  year = int.parse(releaseDate.split('-').first);
-                } catch (_) {
-                  year = movie.year;
-                }
-              }
-
-              _movies[i] = Movie(
-                id: movieData['id'] ?? movie.id,
-                title: movie.title,
-                tags: movie.tags,
-                rating: (voteAverage?.toDouble() ??
-                    0), // TMDB ratings are 0-10, keep as is
-                year: year > 0 ? year : movie.year,
-                runtime: movie.runtime,
-                genres: (movieData['genre_ids'] as List?)
-                        ?.map((g) => g.toString())
-                        .toList() ??
-                    movie.genres,
-                posterUrl: posterUrl,
-              );
-            }
-          }
-        } catch (e) {
-          debugPrint('⚠️ Could not fetch poster for ${movie.title}: $e');
-        }
-      }
     }
   }
 
