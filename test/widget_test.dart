@@ -1,33 +1,47 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Unit tests for the parts of the recommender that do not touch the network
+// or Firebase: intent detection and tag-overlap scoring.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:movies/main.dart';
+import 'package:movies/chatbot/intent_detector.dart';
+import 'package:movies/chatbot/recommendation_engine.dart';
+import 'package:movies/models/movie_model.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    const bool showHome = false;
-    await tester.pumpWidget(MyApp(
-      showHome: showHome,
-    ));
+  group('IntentDetector.detectIntent', () {
+    test('treats "movies like X" as a similar-movie request', () {
+      expect(
+        IntentDetector.detectIntent('movies like Inception'),
+        'similar_movie',
+      );
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('treats "recommend an action movie" as a genre request', () {
+      expect(
+        IntentDetector.detectIntent('recommend an action movie'),
+        'genre_recommend',
+      );
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('RecommendationEngine.recommendSimilar', () {
+    final movies = [
+      Movie(id: 1, title: 'Inception', tags: 'dream heist thriller scifi'),
+      Movie(id: 2, title: 'Dream Heist', tags: 'dream heist thriller'),
+      Movie(id: 3, title: 'Picnic Romance', tags: 'love romance picnic'),
+    ];
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('ranks the closest tag overlap first', () {
+      final results =
+          RecommendationEngine.recommendSimilar(movies, 'Inception');
+      expect(results, isNotEmpty);
+      expect(results.first.id, 2);
+    });
+
+    test('leaves out the base movie and movies with no overlap', () {
+      final results =
+          RecommendationEngine.recommendSimilar(movies, 'Inception');
+      expect(results.any((m) => m.id == 1), isFalse);
+      expect(results.any((m) => m.id == 3), isFalse);
+    });
   });
 }
