@@ -31,7 +31,6 @@ class BrowseView extends StatelessWidget {
     'Thriller',
     'Adventure',
     'Animation',
-    'Biography',
     'Crime',
     'Documentary',
     'Family',
