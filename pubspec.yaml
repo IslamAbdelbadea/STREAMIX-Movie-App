@@ -21,10 +21,10 @@ dependencies:
   http: ^1.0.0
   shared_preferences: ^2.4.0
   url_launcher: ^6.2.5
+  youtube_player_iframe: ^5.2.2
   firebase_core: ^3.6.0
   firebase_auth: ^5.3.1
   cloud_firestore: ^5.4.4
-  webview_flutter: ^4.13.1
 
 dev_dependencies:
   flutter_test:
@@ -39,6 +39,7 @@ flutter:
     - assets/icons/
     - assets/model_ai/
     - assets/model/
+    - assets/providers_eg.json
 
 flutter_launcher_icons:
   android: true

@@ -50,6 +50,8 @@ class LocalizationService {
 
   // Translation map: English and Arabic strings
   static const Map<String, Map<String, String>> translations = {
+    'availability_by_justwatch': {'en': 'Availability data by JustWatch', 'ar': 'بيانات التوفر من JustWatch'},
+    'link_copied': {'en': 'Link copied', 'ar': 'اللينك اتنسخ'},
     'err_generic': {'en': 'Something went wrong. Try again.', 'ar': 'حصلت مشكلة. حاول تاني.'},
     'err_no_key': {'en': 'No TMDb API key is configured.', 'ar': 'مفيش مفتاح TMDb متظبط.'},
     'err_api_key': {'en': 'TMDb rejected the API key.', 'ar': 'TMDb رفض مفتاح الـAPI.'},

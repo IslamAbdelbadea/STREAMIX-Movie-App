@@ -1,14 +1,15 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../core/localization/localization_service.dart';
 import '../data/models/movie_details.dart';
 
 /// Plays a YouTube trailer inside the film screen.
 ///
-/// Nothing leaves the app: the poster is shown first, and tapping play swaps in
-/// an embedded player in the same place. Close puts the poster back.
+/// Nothing leaves the app and nothing starts on its own: the poster is shown
+/// first, and tapping play swaps in the embedded player in the same place,
+/// muted. Close puts the poster back and stops playback.
 class TrailerPlayer extends StatefulWidget {
   const TrailerPlayer({super.key, required this.video});
 
@@ -19,46 +20,52 @@ class TrailerPlayer extends StatefulWidget {
 }
 
 class _TrailerPlayerState extends State<TrailerPlayer> {
-  WebViewController? _controller;
-  bool _playing = false;
+  YoutubePlayerController? _controller;
 
   void _play() {
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..loadRequest(Uri.parse(
-        'https://www.youtube.com/embed/${widget.video.key}'
-        '?autoplay=1&playsinline=1&rel=0&modestbranding=1',
-      ));
     setState(() {
-      _controller = controller;
-      _playing = true;
+      _controller = YoutubePlayerController.fromVideoId(
+        videoId: widget.video.key,
+        autoPlay: false,
+        params: const YoutubePlayerParams(
+          showFullscreenButton: true,
+          mute: true,
+          playsInline: true,
+          showVideoAnnotations: false,
+          strictRelatedVideos: true,
+        ),
+      );
     });
   }
 
   void _stop() {
-    setState(() {
-      _controller = null;
-      _playing = false;
-    });
+    _controller?.close();
+    setState(() => _controller = null);
+  }
+
+  @override
+  void dispose() {
+    _controller?.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final controller = _controller;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: AspectRatio(
         aspectRatio: 16 / 9,
-        child: _playing && _controller != null
+        child: controller != null
             ? Stack(
                 fit: StackFit.expand,
                 children: [
-                  WebViewWidget(controller: _controller!),
+                  YoutubePlayer(controller: controller),
                   Positioned(
-                    top: 8,
-                    right: 8,
+                    top: 6,
+                    right: 6,
                     child: Material(
                       color: Colors.black54,
                       shape: const CircleBorder(),

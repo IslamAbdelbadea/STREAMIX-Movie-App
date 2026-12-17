@@ -8,8 +8,10 @@ import 'error_handler.dart';
 /// Turns any thrown object into one sentence a person can act on.
 String describeError(Object error) {
   if (error is TmdbException) {
-    final translated = LocalizationService().t(error.messageKey);
-    return translated == error.messageKey ? error.message : translated;
+    final key = error.messageKey;
+    if (key == null) return error.message;
+    final translated = LocalizationService().t(key);
+    return translated == key ? error.message : translated;
   }
   if (error is FirebaseAuthException) return ErrorHandler.getAuthErrorMessage(error);
   return ErrorHandler.getGeneralErrorMessage(error);

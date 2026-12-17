@@ -12,7 +12,7 @@ import '../../core/localization/localization_service.dart';
 class TmdbException implements Exception {
   const TmdbException(
     this.message, {
-    this.messageKey = 'err_generic',
+    this.messageKey,
     this.isNetworkIssue = false,
     this.statusCode,
   });
@@ -20,7 +20,7 @@ class TmdbException implements Exception {
   final String message;
 
   /// Key the UI can translate; [message] is the English fallback.
-  final String messageKey;
+  final String? messageKey;
   final bool isNetworkIssue;
   final int? statusCode;
 

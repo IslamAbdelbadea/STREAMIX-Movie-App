@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "region": "EG",
+  "checked_on": "2026-12-18",
+  "rules": [
+    "Every URL here is https. No custom app schemes are listed: none of the six providers publishes one, and the https URLs are what their apps intercept where universal links / Android App Links are set up. If the app does not intercept, the browser opens and the user still lands on the right title.",
+    "Replace {query} with Uri.encodeQueryComponent(title). Never concatenate a raw Arabic title into the URL.",
+    "Replace {id} / {asin} / {umc_id} only when a native id is already cached on the device. TMDb's watch/providers response never returns a native id, so most links will be search links until an id is stored.",
+    "Map TMDb's provider_name to an entry with tmdb_match_names (case-insensitive, trimmed). On no match, log provider_name and provider_id and show no link; do not guess.",
+    "Link order per title: title_urls (native id present) -> search_url -> home_url -> the link field TMDb returns for the title (always present, opens JustWatch).",
+    "verified values: a date means the URL was fetched and behaved on that date; 'pattern' means the shape comes from the provider's own indexed pages but the site blocked automated checks; 'unverified' means the shape is inferred."
+  ],
+  "providers": [
+    {
+      "id": "netflix",
+      "display_en": "Netflix",
+      "display_ar": "نتفليكس",
+      "tmdb_match_names": ["Netflix"],
+      "tmdb_provider_id": null,
+      "search_url": "https://www.netflix.com/search?q={query}",
+      "title_urls": {
+        "movie": "https://www.netflix.com/title/{id}",
+        "series": "https://www.netflix.com/title/{id}"
+      },
+      "title_id_name": "netflix_title_id",
+      "title_id_source": "wikidata:P1874, resolved at build time from TMDb external_ids.imdb_id",
+      "home_url": "https://www.netflix.com/eg/",
+      "justwatch_page": "https://www.justwatch.com/eg/provider/netflix",
+      "verified": {
+        "search_url": "2026-12-18: 200, redirects to /login?nextpage=<encoded search>; the app takes over once installed",
+        "title_urls": "2026-12-18: /title/80192098 returned 200",
+        "home_url": "2026-12-18: 200"
+      }
+    },
+    {
+      "id": "shahid",
+      "display_en": "Shahid",
+      "display_ar": "شاهد",
+      "tmdb_match_names": ["Shahid VIP", "Shahid", "شاهد VIP", "شاهد"],
+      "tmdb_provider_id": null,
+      "search_url": "https://shahid.mbc.net/ar/search?q={query}",
+      "title_urls": {
+        "movie": "https://shahid.mbc.net/ar/movies/{slug}/movie-{id}",
+        "series": "https://shahid.mbc.net/ar/series/{slug}/series-{id}"
+      },
+      "title_id_name": "shahid_content_id",
+      "title_id_source": null,
+      "home_url": "https://shahid.mbc.net/ar",
+      "justwatch_page": "https://www.justwatch.com/eg/provider/shahid-vip",
+      "verified": {
+        "search_url": "2026-12-18: route returns 200 and its page state carries query.q; result rendering is client-side, so results could not be read from outside Egypt",
+        "title_urls": "pattern: /ar/movies/Argo/movie-2418901527 and /ar/series/الحفرة/series-891580 are live indexed pages; the site answers non-Egyptian clients with 404, so the id is the reliable part and the slug is decorative (their own links use both encoded and raw Arabic)",
+        "home_url": "2026-12-18: 200"
+      }
+    },
+    {
+      "id": "watchit",
+      "display_en": "WATCH IT",
+      "display_ar": "واتش إت",
+      "tmdb_match_names": ["Watch It", "WATCH IT", "واتش إت"],
+      "tmdb_provider_id": null,
+      "search_url": null,
+      "title_urls": {
+        "movie": "https://www.watchit.com/watch/ar/movies/{slug}/movies-{id}",
+        "series": "https://www.watchit.com/watch/ar/series/{slug}/series-{id}"
+      },
+      "title_id_name": "watchit_content_id",
+      "title_id_source": "manual only",
+      "home_url": "https://www.watchit.com/",
+      "justwatch_page": null,
+      "verified": {
+        "search_url": "none found: /watch/ar/search and /watch/ar both return 404",
+        "title_urls": "pattern: /watch/ar/movies/شقو/movies-1336 is a live indexed page; the site answers bots with 403, so only the shape is confirmed; the series shape is inferred from the movie shape",
+        "home_url": "2026-12-18: 200"
+      },
+      "caveat": "JustWatch's Egypt catalogue (which is what TMDb serves) has no Watch It entry, so TMDb will rarely or never report Watch It as a provider. Availability has to be curated if the app is to show it."
+    },
+    {
+      "id": "osnplus",
+      "display_en": "OSN+",
+      "display_ar": "OSN+",
+      "tmdb_match_names": ["OSN+", "OSN Plus", "OSN"],
+      "tmdb_provider_id": null,
+      "search_url": null,
+      "title_urls": {
+        "movie": "https://osnplus.com/ar-eg/movie/{slug}-{id}",
+        "series": "https://osnplus.com/ar-eg/series/{slug}-{id}"
+      },
+      "title_id_name": "osn_content_id",
+      "title_id_source": null,
+      "home_url": "https://osnplus.com/ar-eg",
+      "justwatch_page": "https://www.justwatch.com/eg/provider/osn-plus",
+      "verified": {
+        "search_url": "unverified: /ar-eg/search?q= answered with an empty page while unknown paths fall back to the home page; the search route could not be confirmed",
+        "title_urls": "pattern: /en-ar/series/omour-aaillya-74782 is a live indexed page; the site blocks bots (406), so the movie shape is inferred from the series shape",
+        "home_url": "2026-12-18: 200, Arabic Egypt home page"
+      }
+    },
+    {
+      "id": "primevideo",
+      "display_en": "Prime Video",
+      "display_ar": "برايم فيديو",
+      "tmdb_match_names": ["Amazon Prime Video", "Prime Video"],
+      "tmdb_provider_id": null,
+      "search_url": "https://www.primevideo.com/search?phrase={query}",
+      "title_urls": {
+        "movie": "https://www.primevideo.com/detail/{asin}",
+        "series": "https://www.primevideo.com/detail/{asin}"
+      },
+      "title_id_name": "prime_asin",
+      "title_id_source": null,
+      "home_url": "https://www.primevideo.com/",
+      "justwatch_page": "https://www.justwatch.com/eg/provider/amazon-prime-video",
+      "verified": {
+        "search_url": "2026-12-18: 200, server-rendered results for the query",
+        "title_urls": "2026-12-18: /detail/0H2PID0WYOB9GV1RV213BWBLJX returned 200",
+        "home_url": "2026-12-18: 200"
+      },
+      "caveat": "Amazon returns no ASIN for a TMDb title, so per-title links need an ASIN store built by hand or from an affiliate feed."
+    },
+    {
+      "id": "appletv",
+      "display_en": "Apple TV",
+      "display_ar": "Apple TV",
+      "tmdb_match_names": ["Apple TV", "Apple TV+"],
+      "tmdb_provider_id": null,
+      "search_url": "https://tv.apple.com/eg/search?term={query}",
+      "title_urls": {
+        "movie": "https://tv.apple.com/eg/movie/{slug}/umc.cmc.{umc_id}",
+        "series": "https://tv.apple.com/eg/show/{slug}/umc.cmc.{umc_id}"
+      },
+      "title_id_name": "apple_umc_id",
+      "title_id_source": null,
+      "home_url": "https://tv.apple.com/eg",
+      "justwatch_page": "https://www.justwatch.com/eg/provider/apple-tv",
+      "verified": {
+        "search_url": "2026-12-18: 200 with results; the bare /search path redirects to the US store, so the /eg segment is required",
+        "title_urls": "2026-12-18: a wrong slug redirects to the canonical page and returns 200, so the umc id alone is enough; /eg/show/<slug>/umc.cmc.<id> confirmed for series",
+        "home_url": "2026-12-18: 200"
+      }
+    }
+  ]
+}

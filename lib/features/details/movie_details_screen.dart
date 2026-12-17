@@ -83,7 +83,11 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 22),
-                    child: WatchProvidersRow(providers: state.providers!),
+                    child: WatchProvidersRow(
+                      providers: state.providers!,
+                      tmdbId: movie.id,
+                      title: movie.title,
+                    ),
                   ),
                 ),
               SliverToBoxAdapter(
