@@ -1,116 +1,74 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_assets.dart';
-import '../models/movie.dart';
+import '../data/models/movie.dart';
+import '../features/details/movie_details_screen.dart';
+import 'poster_image.dart';
 
+/// A poster with its title and key facts underneath.
 class MovieCard extends StatelessWidget {
-  final Movie movie;
-  final Color? textColor;
-
   const MovieCard({
     super.key,
     required this.movie,
-    this.textColor,
+    this.width = 132,
+    this.showMeta = true,
+    this.onTap,
   });
+
+  final Movie movie;
+  final double width;
+  final bool showMeta;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.pushNamed(context, '/movie_details', arguments: movie);
-      },
-      child: LayoutBuilder(builder: (context, constraints) {
-        // Reserve space for title/year area based on font size and max lines
-        const double titleFontSize = 12.0;
-        const int maxTitleLines = 3;
-        final double titleAreaHeight =
-            (titleFontSize * 1.4) * maxTitleLines + 8;
-        double posterHeight;
-        if (constraints.maxHeight.isFinite && constraints.maxHeight > 0) {
-          posterHeight = (constraints.maxHeight - titleAreaHeight)
-              .clamp(80.0, double.infinity);
-        } else {
-          // fallback: base on available width
-          final width = MediaQuery.of(context).size.width * 0.45;
-          posterHeight = width * 1.5; // portrait fallback
-        }
+    final textTheme = Theme.of(context).textTheme;
 
-        return Column(
+    return SizedBox(
+      width: width,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap ?? () => MovieDetailsScreen.open(context, movie),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              height: posterHeight,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.network(
-                      movie.mediumCoverImage,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Image.asset(
-                          'assets/images/Empty.png',
-                          fit: BoxFit.cover,
-                        );
-                      },
+            PosterImage(url: movie.posterUrl(), aspectRatio: 2 / 3),
+            const SizedBox(height: 8),
+            if (showMeta) ...[
+              Row(
+                children: [
+                  const Icon(Icons.star_rounded, size: 14, color: AppAssets.primary),
+                  const SizedBox(width: 4),
+                  Text(
+                    movie.ratingLabel,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppAssets.primary,
+                      fontWeight: FontWeight.w600,
                     ),
-                    // Rating badge
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: Color.fromARGB(100, 0, 0, 0),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              movie.rating.toString(),
-                              style: TextStyle(color: Colors.white),
-                            ),
-                            SizedBox(width: 2),
-                            Icon(
-                              Icons.star_rounded,
-                              color: AppAssets.primary,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4.0),
-              child: SizedBox(
-                height: (12.0 * 1.4) * maxTitleLines,
-                child: Text(
-                  movie.year != 0
-                      ? '${movie.title} (${movie.year})'
-                      : movie.title,
-                  maxLines: maxTitleLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textColor ??
-                        Theme.of(context).textTheme.bodyMedium?.color,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
                   ),
+                  if (movie.year != null)
+                    Text(
+                      '  ·  ${movie.year}',
+                      style: textTheme.labelSmall?.copyWith(color: Colors.white54),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                movie.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                  height: 1.25,
                 ),
               ),
-            ),
+            ],
           ],
-        );
-      }),
+        ),
+      ),
     );
   }
 }

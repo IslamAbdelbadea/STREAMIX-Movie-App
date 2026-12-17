@@ -1,0 +1,363 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/app_assets.dart';
+import '../../core/localization/localization_service.dart';
+import '../../data/models/movie.dart';
+import '../../data/tmdb/movie_repository.dart';
+import '../../widgets/movie_card.dart';
+import '../../widgets/poster_image.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/skeleton.dart';
+import '../../widgets/status_views.dart';
+import '../../widgets/tmdb_credit.dart';
+import '../browse/browse_tab.dart';
+import '../details/movie_details_screen.dart';
+import 'home_cubit.dart';
+
+class HomeTab extends StatefulWidget {
+  const HomeTab({super.key});
+
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  late final HomeCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = HomeCubit(MovieRepository())..load();
+  }
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<HomeCubit, HomeState>(
+      bloc: _cubit,
+      builder: (context, state) {
+        if (state is HomeLoading) return const _HomeSkeleton();
+        if (state is HomeFailure) {
+          return ErrorView(
+            message: state.message,
+            onRetry: () => _cubit.load(),
+            retryLabel: LocalizationService().t('retry'),
+          );
+        }
+
+        final ready = state as HomeReady;
+        return RefreshIndicator(
+          color: AppAssets.primary,
+          backgroundColor: AppAssets.gray,
+          onRefresh: () => _cubit.load(refresh: true),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              const SliverToBoxAdapter(child: _HomeHeader()),
+              SliverToBoxAdapter(child: _HeroCarousel(movies: ready.feed.trending)),
+              if (ready.feed.topRated.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _MovieRow(
+                    title: LocalizationService().t('top_rated'),
+                    movies: ready.feed.topRated,
+                    onSeeAll: () => _openGenre(context, 28, LocalizationService().t('top_rated')),
+                  ),
+                ),
+              for (final row in ready.feed.rows)
+                SliverToBoxAdapter(
+                  child: _MovieRow(
+                    title: row.title,
+                    movies: row.movies,
+                    onSeeAll: () => _openGenre(context, row.genreId, row.title),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: _AttributionFooter()),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openGenre(BuildContext context, int genreId, String title) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => BrowseTab(initialGenreId: genreId, title: title)),
+    );
+  }
+}
+
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Row(
+        children: [
+          Image.asset('assets/images/logo.png', width: 30, height: 30),
+          const SizedBox(width: 10),
+          Text(
+            'STREAMIX',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppAssets.white,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroCarousel extends StatefulWidget {
+  const _HeroCarousel({required this.movies});
+
+  final List<Movie> movies;
+
+  @override
+  State<_HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<_HeroCarousel> {
+  final PageController _controller = PageController(viewportFraction: 0.88);
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.movies.isEmpty) return const SizedBox.shrink();
+
+    return SizedBox(
+      height: 400,
+      child: Column(
+        children: [
+          Expanded(
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: widget.movies.length,
+              onPageChanged: (index) => setState(() => _index = index),
+              itemBuilder: (context, index) {
+                final movie = widget.movies[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  child: _HeroCard(movie: movie),
+                );
+              },
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(widget.movies.length, (i) {
+              final active = i == _index;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                height: 6,
+                width: active ? 18 : 6,
+                decoration: BoxDecoration(
+                  color: active ? AppAssets.primary : Colors.white24,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.movie});
+
+  final Movie movie;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => MovieDetailsScreen.open(context, movie),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PosterImage(
+              url: movie.backdropUrl(size: 'w780') ?? movie.posterUrl(size: 'w500'),
+              borderRadius: 0,
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    AppAssets.black.withValues(alpha: 0.55),
+                    AppAssets.black.withValues(alpha: 0.95),
+                  ],
+                  stops: const [0.35, 0.7, 1],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    movie.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppAssets.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.star_rounded, size: 16, color: AppAssets.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        movie.ratingLabel,
+                        style: const TextStyle(
+                          color: AppAssets.primary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      if (movie.year != null)
+                        Text(
+                          '  ·  ${movie.year}',
+                          style: const TextStyle(color: Colors.white60, fontSize: 13),
+                        ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black45,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'Trending',
+                          style: TextStyle(color: Colors.white70, fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MovieRow extends StatelessWidget {
+  const _MovieRow({required this.title, required this.movies, this.onSeeAll});
+
+  final String title;
+  final List<Movie> movies;
+  final VoidCallback? onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: title,
+            onSeeAll: onSeeAll,
+            actionLabel: LocalizationService().t('see_more'),
+          ),
+          SizedBox(
+            height: 246,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: movies.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) => MovieCard(movie: movies[index], width: 132),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AttributionFooter extends StatelessWidget {
+  const _AttributionFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(16, 28, 16, 28),
+      child: TmdbCredit(),
+    );
+  }
+}
+
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        const Skeleton(height: 380, borderRadius: 18),
+        const SizedBox(height: 24),
+        const Skeleton(width: 140, height: 20),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 200,
+          child: Row(
+            children: List.generate(
+              3,
+              (i) => const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Skeleton(width: 120, height: 180, borderRadius: 14),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Skeleton(width: 120, height: 20),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 200,
+          child: Row(
+            children: List.generate(
+              3,
+              (i) => const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Skeleton(width: 120, height: 180, borderRadius: 14),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,78 @@
+import '../../core/config/api_config.dart';
+import '../models/movie.dart';
+import '../models/movie_details.dart';
+import '../models/paged_movies.dart';
+import 'tmdb_client.dart';
+
+/// Reads movies from TMDb and returns typed models.
+///
+/// Screens and cubits never build URLs or parse JSON themselves.
+class MovieRepository {
+  MovieRepository({TmdbClient? client}) : _client = client ?? TmdbClient();
+
+  final TmdbClient _client;
+
+  Future<PagedMovies> trending({int page = 1}) =>
+      _paged('/trending/movie/week', page: page);
+
+  Future<PagedMovies> popular({int page = 1}) => _paged('/movie/popular', page: page);
+
+  Future<PagedMovies> topRated({int page = 1}) => _paged('/movie/top_rated', page: page);
+
+  Future<PagedMovies> byGenre(int genreId, {int page = 1}) => _paged(
+        '/discover/movie',
+        page: page,
+        extra: {'with_genres': '$genreId', 'sort_by': 'popularity.desc'},
+      );
+
+  Future<PagedMovies> search(String query, {int page = 1}) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return Future.value(const PagedMovies.empty());
+    return _paged('/search/movie', page: page, extra: {'query': trimmed});
+  }
+
+  Future<PagedMovies> similar(int movieId, {int page = 1}) =>
+      _paged('/movie/$movieId/similar', page: page);
+
+  /// One request for the whole details screen: details, cast, videos, similar.
+  Future<MovieDetails> details(int movieId) async {
+    final json = await _client.get(
+      '/movie/$movieId',
+      query: {'append_to_response': 'credits,videos,similar'},
+      ttl: ApiConfig.detailCacheTtl,
+    );
+
+    final movie = Movie.fromJson(json);
+    final credits = json['credits'] as Map<String, dynamic>?;
+    final cast = ((credits?['cast'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .take(12)
+        .map(CastMember.fromJson)
+        .toList();
+
+    final videosJson = json['videos'] as Map<String, dynamic>?;
+    final videos = ((videosJson?['results'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(MovieVideo.fromJson)
+        .toList();
+
+    final similarJson = json['similar'] as Map<String, dynamic>?;
+    final similar = ((similarJson?['results'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(Movie.fromJson)
+        .where((m) => m.id > 0 && m.id != movieId)
+        .take(12)
+        .toList();
+
+    return MovieDetails(movie: movie, cast: cast, videos: videos, similar: similar);
+  }
+
+  Future<PagedMovies> _paged(
+    String path, {
+    required int page,
+    Map<String, String>? extra,
+  }) async {
+    final json = await _client.get(path, query: {'page': '$page', ...?extra});
+    return PagedMovies.fromJson(json);
+  }
+}
