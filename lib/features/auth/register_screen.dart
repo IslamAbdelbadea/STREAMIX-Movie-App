@@ -8,7 +8,6 @@ import 'package:streamix/core/localization/localization_service.dart';
 const kBackgroundColor = Color(0xFF2C2C2C);
 const kTextFieldColor = Color(0xFF3C3C3C);
 const kButtonColor = Color(0xFFFFC107);
-const kHintTextStyle = TextStyle(color: Colors.white54);
 final kBorder = OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
   borderSide: BorderSide.none,

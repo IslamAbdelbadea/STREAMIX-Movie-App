@@ -66,8 +66,8 @@ class _HomeTabState extends State<HomeTab> {
 
         final ready = state as HomeReady;
         return RefreshIndicator(
-          color: AppAssets.primary,
-          backgroundColor: AppAssets.gray,
+          color: Theme.of(context).colorScheme.primary,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           onRefresh: () => _cubit.load(refresh: true),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -86,7 +86,7 @@ class _HomeTabState extends State<HomeTab> {
                     }
                     if (!state.hasMovies) return const SizedBox.shrink();
                     return _MovieRow(
-                      title: 'Recommended for you',
+                      title: LocalizationService().t('recommended_for_you'),
                       movies: state.movies,
                     );
                   },
@@ -137,7 +137,7 @@ class _HomeHeader extends StatelessWidget {
           Text(
             'STREAMIX',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppAssets.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 3,
                 ),
@@ -256,19 +256,19 @@ class _HeroCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: AppAssets.white,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
                         ),
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, size: 16, color: AppAssets.primary),
+                      Icon(Icons.star_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
                       const SizedBox(width: 4),
                       Text(
                         movie.ratingLabel,
-                        style: const TextStyle(
-                          color: AppAssets.primary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -276,7 +276,7 @@ class _HeroCard extends StatelessWidget {
                       if (movie.year != null)
                         Text(
                           '  ·  ${movie.year}',
-                          style: const TextStyle(color: Colors.white60, fontSize: 13),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
                         ),
                       const Spacer(),
                       Container(
@@ -285,9 +285,9 @@ class _HeroCard extends StatelessWidget {
                           color: Colors.black45,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: const Text(
-                          'Trending',
-                          style: TextStyle(color: Colors.white70, fontSize: 11),
+                        child: Text(
+                          LocalizationService().t('trending'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 11),
                         ),
                       ),
                     ],

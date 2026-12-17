@@ -22,7 +22,7 @@ class TmdbCredit extends StatelessWidget {
           'This product uses the TMDb API but is not endorsed or certified by TMDb.',
           textAlign: textAlign,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Colors.white38,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.4,
               ),
         ),

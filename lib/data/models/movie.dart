@@ -112,6 +112,7 @@ class Movie {
   }
 
   Movie copyWith({
+    String? posterPath,
     String? overview,
     int? runtime,
     List<int>? genreIds,
@@ -121,7 +122,7 @@ class Movie {
       title: title,
       originalTitle: originalTitle,
       overview: overview ?? this.overview,
-      posterPath: posterPath,
+      posterPath: posterPath ?? this.posterPath,
       backdropPath: backdropPath,
       releaseDate: releaseDate,
       voteAverage: voteAverage,

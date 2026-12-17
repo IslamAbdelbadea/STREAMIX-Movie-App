@@ -53,17 +53,17 @@ class _SearchTabState extends State<SearchTab> {
                 textInputAction: TextInputAction.search,
                 onChanged: _cubit.queryChanged,
                 onSubmitted: _cubit.submit,
-                style: const TextStyle(color: AppAssets.white, fontSize: 15),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15),
                 decoration: InputDecoration(
                   hintText: LocalizationService().t('search_hint'),
-                  hintStyle: const TextStyle(color: Colors.white38),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Colors.white54),
+                  hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  prefixIcon: Icon(Icons.search_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   suffixIcon: ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _controller,
                     builder: (context, value, _) {
                       if (value.text.isEmpty) return const SizedBox.shrink();
                       return IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                        icon: Icon(Icons.close_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         onPressed: () {
                           _controller.clear();
                           _cubit.queryChanged('');
@@ -72,7 +72,7 @@ class _SearchTabState extends State<SearchTab> {
                     },
                   ),
                   filled: true,
-                  fillColor: AppAssets.gray,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -102,7 +102,7 @@ class _SearchTabState extends State<SearchTab> {
           const SizedBox(height: 12),
           Text(
             LocalizationService().t('search_hint'),
-            style: const TextStyle(color: Colors.white38),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const Spacer(),
           const Padding(
@@ -141,8 +141,8 @@ class _SearchTabState extends State<SearchTab> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '${state.results.length} of ${state.totalResults} results',
-              style: const TextStyle(color: Colors.white38, fontSize: 12),
+              '${state.results.length} / ${state.totalResults} ${LocalizationService().t('results_of')}',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
             ),
           ),
         ),

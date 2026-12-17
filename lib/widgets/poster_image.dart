@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../core/app_assets.dart';
 import 'skeleton.dart';
 
 /// A rounded network image with a placeholder that does not jump around.
@@ -49,9 +48,9 @@ class _PosterFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppAssets.gray,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
-      child: const Icon(Icons.movie_outlined, color: Colors.white24, size: 28),
+      child: Icon(Icons.movie_outlined, color: Theme.of(context).colorScheme.outline, size: 28),
     );
   }
 }

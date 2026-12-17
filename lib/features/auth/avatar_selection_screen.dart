@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/localization_service.dart';
+
 class AvatarSelectionScreen extends StatelessWidget {
   static const String routeName = 'avatar';
 
@@ -27,13 +29,13 @@ class AvatarSelectionScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () {
             Navigator.pop(context); // return without selection
           },
         ),
-        title: const Text('Select Avatar',
-            style: TextStyle(color: Colors.white, fontSize: 20)),
+        title: Text(LocalizationService().t('select_avatar'),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 20)),
         centerTitle: true,
       ),
       body: GridView.builder(

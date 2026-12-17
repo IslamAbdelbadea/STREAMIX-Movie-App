@@ -63,9 +63,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ? Colors.grey[700]
                               : const Color.fromARGB(255, 156, 121, 5),
                         ),
-                        child: const Text(
+                        child: Text(
                           'English',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
                     ),
@@ -81,9 +81,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ? const Color.fromARGB(255, 156, 121, 5)
                               : Colors.grey[700],
                         ),
-                        child: const Text(
+                        child: Text(
                           'العربية',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
                     ),

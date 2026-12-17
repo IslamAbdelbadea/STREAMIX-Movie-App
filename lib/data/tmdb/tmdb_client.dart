@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/api_config.dart';
+import '../../core/localization/localization_service.dart';
 
 /// A request that failed in a way the UI should explain to the person.
 class TmdbException implements Exception {
@@ -163,7 +164,13 @@ class TmdbClient {
         'No TMDb API key is configured. Rebuild with --dart-define=TMDB_API_KEY=your_key.',
       );
     }
-    final params = <String, String>{'api_key': key, ...?query};
+    final params = <String, String>{
+      'api_key': key,
+      // TMDb returns translated titles and overviews for the requested language
+      // and falls back to the original when a translation does not exist.
+      'language': LocalizationService().isArabic ? 'ar' : 'en-US',
+      ...?query,
+    };
     final uri = Uri.parse('${ApiConfig.tmdbBaseUrl}$path').replace(queryParameters: params);
     return uri.toString();
   }

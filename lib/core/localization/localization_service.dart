@@ -50,6 +50,23 @@ class LocalizationService {
 
   // Translation map: English and Arabic strings
   static const Map<String, Map<String, String>> translations = {
+    'select_avatar': {'en': 'Select avatar', 'ar': 'اختار الصورة'},
+    'browsing_as_guest': {'en': 'Browsing without an account', 'ar': 'بتتفرج من غير حساب'},
+    'trending': {'en': 'Trending', 'ar': 'الرائج'},
+    'recommended_for_you': {'en': 'Recommended for you', 'ar': 'مقترح ليك'},
+    'from_your_model': {'en': 'From your model', 'ar': 'من الموديل بتاعك'},
+    'rate_it': {'en': 'Rate it', 'ar': 'قيّمه'},
+    'your_rating': {'en': 'Your rating', 'ar': 'تقييمك'},
+    'because_you_liked': {'en': 'Because you liked', 'ar': 'لأنك حبيت'},
+    'watchlist_empty': {'en': 'Your watchlist is empty. Tap the bookmark on any film.', 'ar': 'قائمة المشاهدة فاضية. دوس على العلامة في أي فيلم.'},
+    'favorites_empty': {'en': 'No favourites yet. Tap the heart on a film you love.', 'ar': 'مفيش مفضلة لسه. دوس على القلب في أي فيلم عجبك.'},
+    'history_empty': {'en': 'Films you open will show up here.', 'ar': 'الأفلام اللي هتفتحها هتظهر هنا.'},
+    'results_of': {'en': 'results', 'ar': 'نتيجة'},
+    'about_body': {'en': 'Streamix helps you decide what to watch: browse by genre, search any title, keep a watchlist that follows you between devices, and see everything about a film before you start it.', 'ar': 'Streamix بيساعدك تقرر تتفرج على إيه: اتصفح بالنوع، دوّر على أي عنوان، احتفظ بقائمة مشاهدة بتتبعك على أجهزتك، وشوف كل حاجة عن الفيلم قبل ما تبدأه.'},
+    'about_data': {'en': 'All movie information, posters and artwork are supplied by The Movie Database (TMDb). Streamix stores none of it and shows the credit TMDb asks for wherever their data appears.', 'ar': 'كل معلومات الأفلام والبوسترات والصور مقدمة من The Movie Database (TMDb). Streamix مش بيخزنها وبيحط الكريدت اللي TMDb بيطلبه في كل مكان بتظهر فيه بياناتهم.'},
+    'about_where_data': {'en': 'Where the data comes from', 'ar': 'البيانات جاية منين'},
+    'about_footer': {'en': 'Built with Flutter. Streamix is an independent project and is not affiliated with TMDb.', 'ar': 'مبني بـ Flutter. Streamix مشروع مستقل ومش تابع لـ TMDb.'},
+    'version': {'en': 'Version', 'ar': 'الإصدار'},
     'skip': {'en': 'Skip', 'ar': 'تخطي'},
     'next': {'en': 'Next', 'ar': 'التالي'},
     'get_started': {'en': 'Get started', 'ar': 'يلا نبدأ'},

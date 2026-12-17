@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/app_assets.dart';
 import '../data/models/movie_details.dart';
 import 'poster_image.dart';
 
@@ -32,14 +31,14 @@ class ActorCard extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .labelSmall
-                ?.copyWith(color: AppAssets.white, fontWeight: FontWeight.w600),
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w600),
           ),
           if (member.character.isNotEmpty)
             Text(
               member.character,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white54),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
         ],
       ),

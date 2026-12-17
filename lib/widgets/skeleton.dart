@@ -39,7 +39,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: t * 0.14),
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: t * 0.10),
             borderRadius: BorderRadius.circular(widget.borderRadius),
           ),
         );

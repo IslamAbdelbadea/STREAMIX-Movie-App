@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../core/app_assets.dart';
+import '../core/localization/localization_service.dart';
 import '../data/ratings/rating_repository.dart';
 
 /// Five tappable stars. Tapping the current rating clears it.
@@ -40,15 +40,17 @@ class StarRating extends StatelessWidget {
                     icon: Icon(
                       star <= current ? Icons.star_rounded : Icons.star_outline_rounded,
                       size: size,
-                      color: star <= current ? AppAssets.primary : Colors.white30,
+                      color: star <= current ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline,
                     ),
                   ),
                 if (showHint)
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
-                      current == 0 ? 'Rate it' : 'Your rating: $current/5',
-                      style: const TextStyle(color: Colors.white38, fontSize: 12),
+                      current == 0
+                          ? LocalizationService().t('rate_it')
+                          : '${LocalizationService().t('your_rating')}: $current/5',
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                     ),
                   ),
               ],

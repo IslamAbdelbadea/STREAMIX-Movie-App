@@ -1,4 +1,5 @@
 import '../../core/config/api_config.dart';
+import '../../core/localization/localization_service.dart';
 import '../models/movie.dart';
 import '../models/movie_details.dart';
 import '../models/paged_movies.dart';
@@ -56,11 +57,18 @@ class MovieRepository {
   Future<MovieDetails> details(int movieId) async {
     final json = await _client.get(
       '/movie/$movieId',
-      query: {'append_to_response': 'credits,videos,similar'},
+      query: {
+        'append_to_response': 'credits,videos,similar,images',
+        'include_image_language': 'ar,en,null',
+      },
       ttl: ApiConfig.detailCacheTtl,
     );
 
-    final movie = Movie.fromJson(json);
+    var movie = Movie.fromJson(json);
+    final localizedPoster = _localizedPoster(json);
+    if (localizedPoster != null) {
+      movie = movie.copyWith(posterPath: localizedPoster);
+    }
     final credits = json['credits'] as Map<String, dynamic>?;
     final cast = ((credits?['cast'] as List?) ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -83,6 +91,25 @@ class MovieRepository {
         .toList();
 
     return MovieDetails(movie: movie, cast: cast, videos: videos, similar: similar);
+  }
+
+  /// TMDb list responses carry one poster; the images block carries them all.
+  /// In Arabic we prefer an Arabic poster when the film has one, and keep the
+  /// default otherwise rather than showing nothing.
+  String? _localizedPoster(Map<String, dynamic> json) {
+    if (!LocalizationService().isArabic) return null;
+    final images = json['images'];
+    if (images is! Map<String, dynamic>) return null;
+    final posters = images['posters'];
+    if (posters is! List) return null;
+    for (final poster in posters) {
+      if (poster is! Map<String, dynamic>) continue;
+      if (poster['iso_639_1'] == 'ar') {
+        final path = poster['file_path'];
+        if (path is String && path.isNotEmpty) return path;
+      }
+    }
+    return null;
   }
 
   Future<PagedMovies> _paged(

@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/library/library_repository.dart';
 import '../../widgets/movie_card.dart';
@@ -93,9 +92,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     hasScrollBody: false,
                     child: EmptyView(
                       message: switch (_tab) {
-                        0 => 'Your watchlist is empty. Tap the bookmark on any film.',
-                        1 => 'No favourites yet. Tap the heart on a film you love.',
-                        _ => 'Films you open will show up here.',
+                        0 => LocalizationService().t('watchlist_empty'),
+                        1 => LocalizationService().t('favorites_empty'),
+                        _ => LocalizationService().t('history_empty'),
                       },
                       icon: Icons.movie_filter_outlined,
                     ),
@@ -136,10 +135,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           CircleAvatar(
             radius: 34,
-            backgroundColor: AppAssets.gray,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             backgroundImage: _avatar != null ? AssetImage(_avatar!) : null,
             child: _avatar == null
-                ? const Icon(Icons.person_rounded, size: 34, color: Colors.white54)
+                ? Icon(Icons.person_rounded, size: 34, color: Theme.of(context).colorScheme.onSurfaceVariant)
                 : null,
           ),
           const SizedBox(width: 14),
@@ -153,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppAssets.white,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                 ),
                 if (signedIn && _email.isNotEmpty)
@@ -161,14 +160,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
                 if (!signedIn)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      'Browsing without an account',
-                      style: TextStyle(color: Colors.white38, fontSize: 12),
+                      LocalizationService().t('browsing_as_guest'),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                     ),
                   ),
               ],
@@ -193,21 +192,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(
-              color: AppAssets.gray,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
               children: [
                 Text(
                   '$value',
-                  style: const TextStyle(
-                    color: AppAssets.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(label, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
               ],
             ),
           ),
@@ -245,14 +244,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color: _tab == i ? AppAssets.primary : AppAssets.gray,
+                    color: _tab == i ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     labels[i],
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: _tab == i ? AppAssets.black : Colors.white70,
+                      color: _tab == i ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -304,13 +303,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: AppAssets.gray,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         child: ListTile(
           onTap: onTap,
-          leading: Icon(icon, color: Colors.white70, size: 20),
-          title: Text(label, style: const TextStyle(color: AppAssets.white, fontSize: 14)),
-          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white24),
+          leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
+          title: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14)),
+          trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.outline),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),

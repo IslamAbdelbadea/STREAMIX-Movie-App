@@ -50,7 +50,7 @@ class MovieCard extends StatelessWidget {
                   if (movie.year != null)
                     Text(
                       '  ·  ${movie.year}',
-                      style: textTheme.labelSmall?.copyWith(color: Colors.white54),
+                      style: textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                 ],
               ),
@@ -60,7 +60,7 @@ class MovieCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall?.copyWith(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w500,
                   height: 1.25,
                 ),

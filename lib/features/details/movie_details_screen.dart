@@ -138,8 +138,8 @@ class _BackdropAppBar extends StatelessWidget {
     return SliverAppBar(
       expandedHeight: 320,
       pinned: true,
-      backgroundColor: AppAssets.black,
-      iconTheme: const IconThemeData(color: Colors.white),
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
@@ -208,7 +208,7 @@ class _MetaLine extends StatelessWidget {
                   '   ·   ${facts.join('   ·   ')}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white54, fontSize: 13),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
                 ),
               ),
           ],
@@ -221,7 +221,7 @@ class _MetaLine extends StatelessWidget {
             children: Genres.names(movie.genreIds)
                 .map((name) => Chip(
                       label: Text(name, style: const TextStyle(fontSize: 12)),
-                      backgroundColor: AppAssets.gray,
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       side: BorderSide.none,
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -266,8 +266,8 @@ class _Actions extends StatelessWidget {
                             ),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppAssets.primary,
-                      foregroundColor: AppAssets.black,
-                      disabledBackgroundColor: AppAssets.gray,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                      disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -332,12 +332,12 @@ class _RoundAction extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppAssets.gray,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
             icon,
-            color: active ? AppAssets.primary : Colors.white70,
+            color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
             size: 22,
           ),
         ),
@@ -365,7 +365,7 @@ class _Overview extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             text,
-            style: const TextStyle(color: Colors.white70, height: 1.55, fontSize: 14),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.55, fontSize: 14),
           ),
         ],
       ),
@@ -417,7 +417,7 @@ class _Similar extends StatelessWidget {
         children: [
           SectionHeader(
             title: LocalizationService().t('similar_movies'),
-            actionLabel: fromModel ? 'From your model' : null,
+            actionLabel: fromModel ? LocalizationService().t('from_your_model') : null,
           ),
           SizedBox(
             height: 246,

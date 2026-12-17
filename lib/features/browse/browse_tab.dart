@@ -87,11 +87,11 @@ class _BrowseTabState extends State<BrowseTab> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: selected ? AppAssets.black : Colors.white70,
+                color: selected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            selectedColor: AppAssets.primary,
-            backgroundColor: AppAssets.gray,
+            selectedColor: Theme.of(context).colorScheme.primary,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             side: BorderSide.none,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             onSelected: (_) => _cubit.selectGenre(genre.id),
@@ -125,7 +125,7 @@ class _BrowseTabState extends State<BrowseTab> {
 
     return RefreshIndicator(
       color: AppAssets.primary,
-      backgroundColor: AppAssets.gray,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       onRefresh: _cubit.refresh,
       child: GridView.builder(
         controller: _scrollController,
