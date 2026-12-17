@@ -4,8 +4,6 @@ workflows:
     instance_type: linux_x2
     max_build_duration: 60
     environment:
-      groups:
-        - tmdb
       flutter: 3.35.7
       java: 17
     scripts:
@@ -14,7 +12,7 @@ workflows:
       - name: Check that the TMDB key is available
         script: |
           if [ -z "${TMDB_API_KEY:-}" ]; then
-            echo "TMDB_API_KEY is not set. Add it to the tmdb variable group in Codemagic."
+            echo "TMDB_API_KEY is not set. Add it to the app environment variables in Codemagic."
             exit 1
           fi
           echo "TMDB_API_KEY is present."
