@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/models/movie.dart';
+import '../../data/ratings/rating_repository.dart';
 import '../../data/tmdb/movie_repository.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
@@ -14,6 +15,7 @@ import '../../widgets/tmdb_credit.dart';
 import '../browse/browse_tab.dart';
 import '../details/movie_details_screen.dart';
 import 'home_cubit.dart';
+import 'recommendations_cubit.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -24,15 +26,26 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   late final HomeCubit _cubit;
+  late final RecommendationsCubit _recommendations;
+  final RatingRepository _ratings = RatingRepository.instance;
 
   @override
   void initState() {
     super.initState();
-    _cubit = HomeCubit(MovieRepository())..load();
+    final repository = MovieRepository();
+    _cubit = HomeCubit(repository)..load();
+    _recommendations = RecommendationsCubit(repository, _ratings)..refresh();
+    _ratings.addListener(_onRatingsChanged);
+  }
+
+  void _onRatingsChanged() {
+    _recommendations.refresh();
   }
 
   @override
   void dispose() {
+    _ratings.removeListener(_onRatingsChanged);
+    _recommendations.close();
     _cubit.close();
     super.dispose();
   }
@@ -61,6 +74,24 @@ class _HomeTabState extends State<HomeTab> {
             slivers: [
               const SliverToBoxAdapter(child: _HomeHeader()),
               SliverToBoxAdapter(child: _HeroCarousel(movies: ready.feed.trending)),
+              SliverToBoxAdapter(
+                child: BlocBuilder<RecommendationsCubit, RecommendationsState>(
+                  bloc: _recommendations,
+                  builder: (context, state) {
+                    if (state.isLoading && !state.hasMovies) {
+                      return const Padding(
+                        padding: EdgeInsets.only(top: 18, left: 16, right: 16),
+                        child: Skeleton(height: 24, width: 180),
+                      );
+                    }
+                    if (!state.hasMovies) return const SizedBox.shrink();
+                    return _MovieRow(
+                      title: 'Recommended for you',
+                      movies: state.movies,
+                    );
+                  },
+                ),
+              ),
               if (ready.feed.topRated.isNotEmpty)
                 SliverToBoxAdapter(
                   child: _MovieRow(

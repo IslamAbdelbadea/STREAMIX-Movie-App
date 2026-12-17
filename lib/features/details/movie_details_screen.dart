@@ -14,6 +14,7 @@ import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/star_rating.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
 import 'movie_details_cubit.dart';
@@ -70,6 +71,12 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                 ),
               ),
               SliverToBoxAdapter(child: _Actions(movie: movie, trailer: details?.trailer)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: StarRating(tmdbId: movie.id),
+                ),
+              ),
               if (state.isLoading)
                 const SliverToBoxAdapter(
                   child: Padding(
@@ -97,8 +104,13 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                 if (movie.overview.isNotEmpty)
                   SliverToBoxAdapter(child: _Overview(text: movie.overview)),
                 if (details.cast.isNotEmpty) SliverToBoxAdapter(child: _Cast(members: details.cast)),
-                if (details.similar.isNotEmpty)
-                  SliverToBoxAdapter(child: _Similar(movies: details.similar)),
+                if ((state.similarFromModel ?? details.similar).isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _Similar(
+                      movies: state.similarFromModel ?? details.similar,
+                      fromModel: state.similarFromModel != null,
+                    ),
+                  ),
               ],
               const SliverToBoxAdapter(
                 child: Padding(
@@ -391,9 +403,10 @@ class _Cast extends StatelessWidget {
 }
 
 class _Similar extends StatelessWidget {
-  const _Similar({required this.movies});
+  const _Similar({required this.movies, this.fromModel = false});
 
   final List<Movie> movies;
+  final bool fromModel;
 
   @override
   Widget build(BuildContext context) {
@@ -402,7 +415,10 @@ class _Similar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(title: LocalizationService().t('similar_movies')),
+          SectionHeader(
+            title: LocalizationService().t('similar_movies'),
+            actionLabel: fromModel ? 'From your model' : null,
+          ),
           SizedBox(
             height: 246,
             child: ListView.separated(

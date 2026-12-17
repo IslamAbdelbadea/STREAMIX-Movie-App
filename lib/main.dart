@@ -6,6 +6,8 @@ import 'core/firebase_options.dart';
 import 'core/localization/localization_service.dart';
 import 'core/theme/theme_service.dart';
 import 'data/library/library_repository.dart';
+import 'data/ratings/rating_repository.dart';
+import 'data/recommender/streamix_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,8 +16,20 @@ Future<void> main() async {
   await ThemeService().init();
   await LocalizationService().init();
   await LibraryRepository.instance.load();
+  await RatingRepository.instance.load();
+  await _loadRecommender();
 
   runApp(const StreamixApp());
+}
+
+/// The recommender is bundled, so this is a file read, not a download.
+Future<void> _loadRecommender() async {
+  try {
+    final model = await StreamixModel.ensureLoaded();
+    debugPrint('Recommender ready: ${model.length} films, ${model.nFactors} factors');
+  } catch (error) {
+    debugPrint('Recommender unavailable: $error');
+  }
 }
 
 /// Firebase is optional at startup: without it the app still browses, searches

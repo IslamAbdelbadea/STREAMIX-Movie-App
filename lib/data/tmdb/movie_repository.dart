@@ -34,6 +34,24 @@ class MovieRepository {
   Future<PagedMovies> similar(int movieId, {int page = 1}) =>
       _paged('/movie/$movieId/similar', page: page);
 
+  /// One movie by TMDb id, cached like everything else.
+  Future<Movie> byId(int tmdbId) async {
+    final json = await _client.get('/movie/$tmdbId', ttl: ApiConfig.detailCacheTtl);
+    return Movie.fromJson(json);
+  }
+
+  /// Fetches several movies at once, dropping the ones that fail.
+  Future<List<Movie>> byIds(List<int> tmdbIds) async {
+    final results = await Future.wait(tmdbIds.map((id) async {
+      try {
+        return await byId(id);
+      } catch (_) {
+        return null;
+      }
+    }));
+    return results.whereType<Movie>().toList();
+  }
+
   /// One request for the whole details screen: details, cast, videos, similar.
   Future<MovieDetails> details(int movieId) async {
     final json = await _client.get(

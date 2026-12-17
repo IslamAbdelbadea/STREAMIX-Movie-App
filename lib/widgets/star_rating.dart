@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+
+import '../core/app_assets.dart';
+import '../data/ratings/rating_repository.dart';
+
+/// Five tappable stars. Tapping the current rating clears it.
+class StarRating extends StatelessWidget {
+  const StarRating({
+    super.key,
+    required this.tmdbId,
+    this.size = 30,
+    this.showHint = true,
+  });
+
+  final int tmdbId;
+  final double size;
+  final bool showHint;
+
+  @override
+  Widget build(BuildContext context) {
+    final repository = RatingRepository.instance;
+
+    return ListenableBuilder(
+      listenable: repository,
+      builder: (context, _) {
+        final current = repository.ratingFor(tmdbId) ?? 0;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                for (var star = 1; star <= RatingRepository.maxStars; star++)
+                  IconButton(
+                    onPressed: () => repository.setRating(tmdbId, star),
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    constraints: const BoxConstraints(),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: '$star star${star == 1 ? '' : 's'}',
+                    icon: Icon(
+                      star <= current ? Icons.star_rounded : Icons.star_outline_rounded,
+                      size: size,
+                      color: star <= current ? AppAssets.primary : Colors.white30,
+                    ),
+                  ),
+                if (showHint)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      current == 0 ? 'Rate it' : 'Your rating: $current/5',
+                      style: const TextStyle(color: Colors.white38, fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
