@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -5,6 +7,7 @@ import '../../core/error_messages.dart';
 import '../../data/models/movie.dart';
 import '../../data/recommender/streamix_model.dart';
 import '../../data/models/movie_details.dart';
+import '../../data/models/watch_providers.dart';
 import '../../data/tmdb/movie_repository.dart';
 
 class DetailsState {
@@ -13,6 +16,7 @@ class DetailsState {
     this.isLoading = true,
     this.error,
     this.similarFromModel,
+    this.providers,
   });
 
   final MovieDetails? details;
@@ -22,6 +26,9 @@ class DetailsState {
   /// True when the row under the film comes from the on-device model rather
   /// than TMDb's own "similar" list.
   final List<Movie>? similarFromModel;
+
+  /// Where to watch, once TMDb has answered.
+  final WatchProviders? providers;
 }
 
 class MovieDetailsCubit extends Cubit<DetailsState> {
@@ -29,6 +36,21 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
 
   final MovieRepository _repository;
   final int movieId;
+
+  Future<void> _loadProviders(MovieDetails details) async {
+    try {
+      final providers = await _repository.watchProviders(movieId);
+      if (isClosed) return;
+      emit(DetailsState(
+        details: details,
+        isLoading: false,
+        similarFromModel: state.similarFromModel,
+        providers: providers,
+      ));
+    } catch (error) {
+      debugPrint('Watch providers unavailable: $error');
+    }
+  }
 
   Future<void> load() async {
     emit(const DetailsState());
@@ -41,6 +63,9 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     }
 
     emit(DetailsState(details: details, isLoading: false));
+
+    unawaited(_loadProviders(details));
+
     final model = StreamixModel.instance;
     if (model == null || !model.contains(movieId)) return;
 

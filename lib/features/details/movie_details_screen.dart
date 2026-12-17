@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_assets.dart';
 import '../../core/genres.dart';
@@ -17,6 +16,8 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/star_rating.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
+import '../../widgets/trailer_player.dart';
+import '../../widgets/watch_providers_row.dart';
 import 'movie_details_cubit.dart';
 
 class MovieDetailsScreen extends StatefulWidget {
@@ -70,7 +71,21 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                   child: _MetaLine(movie: movie),
                 ),
               ),
-              SliverToBoxAdapter(child: _Actions(movie: movie, trailer: details?.trailer)),
+              if (details?.trailer != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: TrailerPlayer(video: details!.trailer!),
+                  ),
+                ),
+              SliverToBoxAdapter(child: _Actions(movie: movie)),
+              if (state.providers != null && !state.providers!.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 22),
+                    child: WatchProvidersRow(providers: state.providers!),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -185,7 +200,7 @@ class _MetaLine extends StatelessWidget {
         Text(
           movie.title,
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppAssets.white,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
               ),
         ),
@@ -235,10 +250,9 @@ class _MetaLine extends StatelessWidget {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions({required this.movie, this.trailer});
+  const _Actions({required this.movie});
 
   final Movie movie;
-  final MovieVideo? trailer;
 
   @override
   Widget build(BuildContext context) {
@@ -254,35 +268,6 @@ class _Actions extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Row(
             children: [
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed: trailer == null
-                        ? null
-                        : () => launchUrl(
-                              Uri.parse(trailer!.watchUrl),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppAssets.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(
-                      trailer == null
-                          ? LocalizationService().t('no_trailer')
-                          : LocalizationService().t('watch_trailer'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
               _RoundAction(
                 icon: inWatchlist ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                 active: inWatchlist,

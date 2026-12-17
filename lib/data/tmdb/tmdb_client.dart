@@ -10,9 +10,17 @@ import '../../core/localization/localization_service.dart';
 
 /// A request that failed in a way the UI should explain to the person.
 class TmdbException implements Exception {
-  const TmdbException(this.message, {this.isNetworkIssue = false, this.statusCode});
+  const TmdbException(
+    this.message, {
+    this.messageKey = 'err_generic',
+    this.isNetworkIssue = false,
+    this.statusCode,
+  });
 
   final String message;
+
+  /// Key the UI can translate; [message] is the English fallback.
+  final String messageKey;
   final bool isNetworkIssue;
   final int? statusCode;
 
@@ -104,23 +112,25 @@ class TmdbClient {
         if (response.statusCode == 200) {
           final decoded = json.decode(utf8.decode(response.bodyBytes));
           if (decoded is Map<String, dynamic>) return decoded;
-          throw const TmdbException('TMDb returned an unexpected response.');
+          throw const TmdbException('TMDb returned an unexpected response.', messageKey: 'err_bad_data');
         }
 
         if (response.statusCode == 401) {
           throw const TmdbException(
             'TMDb rejected the API key. Add a valid key and rebuild.',
+            messageKey: 'err_api_key',
             statusCode: 401,
           );
         }
 
         if (response.statusCode == 404) {
-          throw const TmdbException('That movie could not be found.', statusCode: 404);
+          throw const TmdbException('That movie could not be found.', messageKey: 'err_not_found', statusCode: 404);
         }
 
         if (response.statusCode == 429) {
           throw const TmdbException(
             'TMDb is rate limiting requests. Try again in a moment.',
+            messageKey: 'err_rate_limited',
             statusCode: 429,
           );
         }
@@ -132,20 +142,23 @@ class TmdbClient {
 
         throw TmdbException(
           'TMDb is having trouble (error ${response.statusCode}).',
+          messageKey: 'err_server',
           statusCode: response.statusCode,
         );
       } on TimeoutException {
         lastError = const TmdbException(
           'The request timed out. Check your connection and try again.',
+          messageKey: 'err_timeout',
           isNetworkIssue: true,
         );
       } on http.ClientException catch (error) {
         lastError = TmdbException(
           'No connection to TMDb. ${error.message}',
+          messageKey: 'err_offline',
           isNetworkIssue: true,
         );
       } on FormatException {
-        throw const TmdbException('TMDb sent data the app could not read.');
+        throw const TmdbException('TMDb sent data the app could not read.', messageKey: 'err_bad_data');
       }
 
       if (attempt < _maxAttempts) {
@@ -154,7 +167,7 @@ class TmdbClient {
     }
 
     if (lastError is TmdbException) throw lastError;
-    throw const TmdbException('Could not reach TMDb.', isNetworkIssue: true);
+    throw const TmdbException('Could not reach TMDb.', messageKey: 'err_offline', isNetworkIssue: true);
   }
 
   String _buildUrl(String path, Map<String, String>? query) {
@@ -162,6 +175,7 @@ class TmdbClient {
     if (key.isEmpty) {
       throw const TmdbException(
         'No TMDb API key is configured. Rebuild with --dart-define=TMDB_API_KEY=your_key.',
+        messageKey: 'err_no_key',
       );
     }
     final params = <String, String>{

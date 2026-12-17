@@ -50,6 +50,24 @@ class LocalizationService {
 
   // Translation map: English and Arabic strings
   static const Map<String, Map<String, String>> translations = {
+    'err_generic': {'en': 'Something went wrong. Try again.', 'ar': 'حصلت مشكلة. حاول تاني.'},
+    'err_no_key': {'en': 'No TMDb API key is configured.', 'ar': 'مفيش مفتاح TMDb متظبط.'},
+    'err_api_key': {'en': 'TMDb rejected the API key.', 'ar': 'TMDb رفض مفتاح الـAPI.'},
+    'err_not_found': {'en': 'That title could not be found.', 'ar': 'العنوان ده مش موجود.'},
+    'err_rate_limited': {'en': 'TMDb is rate limiting requests. Try again in a moment.', 'ar': 'TMDb بيحدد الطلبات دلوقتي. حاول تاني بعد شوية.'},
+    'err_server': {'en': 'TMDb is having trouble right now.', 'ar': 'في مشكلة في TMDb دلوقتي.'},
+    'err_timeout': {'en': 'The request timed out. Check your connection.', 'ar': 'الطلب خد وقت طويل. اتأكد من النت.'},
+    'err_offline': {'en': 'No connection to TMDb.', 'ar': 'مفيش اتصال بـTMDb.'},
+    'err_bad_data': {'en': 'TMDb sent data the app could not read.', 'ar': 'TMDb بعت بيانات التطبيق مش قادر يقراها.'},
+    'trailer': {'en': 'Trailer', 'ar': 'الإعلان'},
+    'where_to_watch': {'en': 'Where to watch', 'ar': 'يتفرج فين'},
+    'included': {'en': 'Included', 'ar': 'ضمن الاشتراك'},
+    'free': {'en': 'Free', 'ar': 'مجاني'},
+    'with_ads': {'en': 'With ads', 'ar': 'بإعلانات'},
+    'rent': {'en': 'Rent', 'ar': 'إيجار'},
+    'buy': {'en': 'Buy', 'ar': 'شراء'},
+    'no_provider_link': {'en': 'No link is available for this provider yet.', 'ar': 'مفيش لينك متاح للمزوّد ده لسه.'},
+    'close': {'en': 'Close', 'ar': 'إغلاق'},
     'select_avatar': {'en': 'Select avatar', 'ar': 'اختار الصورة'},
     'browsing_as_guest': {'en': 'Browsing without an account', 'ar': 'بتتفرج من غير حساب'},
     'trending': {'en': 'Trending', 'ar': 'الرائج'},
@@ -224,7 +242,6 @@ class LocalizationService {
       'ar': 'اكتب أو اضغط الميكروفون...'
     },
     'new_conversation': {'en': 'New Conversation', 'ar': 'محادثة جديدة'},
-    'close': {'en': 'Close', 'ar': 'إغلاق'},
     'cancel': {'en': 'Cancel', 'ar': 'إلغاء'},
     'yes': {'en': 'Yes', 'ar': 'نعم'},
     'genres': {'en': 'Genres', 'ar': 'الأنواع'},

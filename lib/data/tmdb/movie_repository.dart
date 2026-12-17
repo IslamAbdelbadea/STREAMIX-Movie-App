@@ -3,6 +3,7 @@ import '../../core/localization/localization_service.dart';
 import '../models/movie.dart';
 import '../models/movie_details.dart';
 import '../models/paged_movies.dart';
+import '../models/watch_providers.dart';
 import 'tmdb_client.dart';
 
 /// Reads movies from TMDb and returns typed models.
@@ -34,6 +35,16 @@ class MovieRepository {
 
   Future<PagedMovies> similar(int movieId, {int page = 1}) =>
       _paged('/movie/$movieId/similar', page: page);
+
+  /// Where this film can be watched, for one country. TMDb answers per
+  /// country and falls back to the US when it has nothing for the region.
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async {
+    final json = await _client.get(
+      '/movie/$movieId/watch/providers',
+      ttl: ApiConfig.detailCacheTtl,
+    );
+    return WatchProviders.fromJson(json, region);
+  }
 
   /// One movie by TMDb id, cached like everything else.
   Future<Movie> byId(int tmdbId) async {
