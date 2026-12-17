@@ -103,9 +103,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                     sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: 150,
-                        childAspectRatio: 0.53,
+                        mainAxisExtent: MovieCard.heightForWidth(
+                          context,
+                          (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
+                        ),
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 16,
                       ),

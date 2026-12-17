@@ -4,8 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/tmdb/movie_repository.dart';
-import '../../widgets/movie_card.dart';
-import '../../widgets/skeleton.dart';
+import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
 import 'search_cubit.dart';
@@ -114,12 +113,7 @@ class _SearchTabState extends State<SearchTab> {
     }
 
     if (state.isSearching && state.results.isEmpty) {
-      return GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: _gridDelegate,
-        itemCount: 6,
-        itemBuilder: (_, __) => const Skeleton(borderRadius: 14),
-      );
+      return const PosterGrid(movies: [], skeletonCount: 6);
     }
 
     if (state.error != null && state.results.isEmpty) {
@@ -147,26 +141,15 @@ class _SearchTabState extends State<SearchTab> {
           ),
         ),
         Expanded(
-          child: GridView.builder(
+          child: PosterGrid(
+            movies: state.results,
             controller: _scrollController,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            gridDelegate: _gridDelegate,
-            itemCount: state.results.length + (state.isLoadingMore ? 2 : 0),
-            itemBuilder: (context, index) {
-              if (index >= state.results.length) return const Skeleton(borderRadius: 14);
-              return MovieCard(movie: state.results[index], width: double.infinity);
-            },
+            skeletonCount: state.isLoadingMore ? 2 : 0,
           ),
         ),
       ],
     );
   }
 
-  static const SliverGridDelegateWithMaxCrossAxisExtent _gridDelegate =
-      SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: 150,
-    childAspectRatio: 0.53,
-    crossAxisSpacing: 12,
-    mainAxisSpacing: 16,
-  );
 }

@@ -409,7 +409,7 @@ class _Similar extends StatelessWidget {
             actionLabel: fromModel ? LocalizationService().t('from_your_model') : null,
           ),
           SizedBox(
-            height: 246,
+            height: 262,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),

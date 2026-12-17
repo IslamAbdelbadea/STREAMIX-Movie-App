@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+
+import '../data/models/movie.dart';
+import 'movie_card.dart';
+import 'skeleton.dart';
+
+/// A poster grid that sizes its cells from the real column width.
+///
+/// A fixed aspect ratio is what cut long titles in half: the cell was shorter
+/// than the card. Here the row height comes from [MovieCard.heightForWidth],
+/// so every cell fits the poster plus two lines of title on any screen.
+class PosterGrid extends StatelessWidget {
+  const PosterGrid({
+    super.key,
+    required this.movies,
+    this.onTapMovie,
+    this.controller,
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
+    this.maxCrossAxisExtent = 150,
+    this.spacing = 12,
+    this.skeletonCount = 0,
+    this.physics,
+    this.shrinkWrap = false,
+  });
+
+  final List<Movie> movies;
+  final void Function(Movie movie)? onTapMovie;
+  final ScrollController? controller;
+  final EdgeInsets padding;
+  final double maxCrossAxisExtent;
+  final double spacing;
+  final int skeletonCount;
+  final ScrollPhysics? physics;
+  final bool shrinkWrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth - padding.horizontal;
+        final columns = ((available + spacing) / (maxCrossAxisExtent + spacing))
+            .ceil()
+            .clamp(2, 8);
+        final cellWidth = (available - spacing * (columns - 1)) / columns;
+        final cellHeight = MovieCard.heightForWidth(context, cellWidth);
+
+        return GridView.builder(
+          controller: controller,
+          physics: physics,
+          shrinkWrap: shrinkWrap,
+          padding: padding,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisExtent: cellHeight,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: 16,
+          ),
+          itemCount: movies.length + skeletonCount,
+          itemBuilder: (context, index) {
+            if (index >= movies.length) return const Skeleton(borderRadius: 14);
+            final movie = movies[index];
+            return MovieCard(
+              movie: movie,
+              width: cellWidth,
+              onTap: onTapMovie == null ? null : () => onTapMovie!(movie),
+            );
+          },
+        );
+      },
+    );
+  }
+}

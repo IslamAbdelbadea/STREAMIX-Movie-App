@@ -5,8 +5,7 @@ import '../../core/app_assets.dart';
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/tmdb/movie_repository.dart';
-import '../../widgets/movie_card.dart';
-import '../../widgets/skeleton.dart';
+import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
 
@@ -103,12 +102,7 @@ class _BrowseTabState extends State<BrowseTab> {
 
   Widget _buildGrid(BrowseState state) {
     if (state.isLoading && state.movies.isEmpty) {
-      return GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: _gridDelegate,
-        itemCount: 8,
-        itemBuilder: (_, __) => const Skeleton(borderRadius: 14),
-      );
+      return const PosterGrid(movies: [], skeletonCount: 8);
     }
 
     if (state.error != null && state.movies.isEmpty) {
@@ -127,25 +121,13 @@ class _BrowseTabState extends State<BrowseTab> {
       color: AppAssets.primary,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       onRefresh: _cubit.refresh,
-      child: GridView.builder(
+      child: PosterGrid(
+        movies: state.movies,
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        gridDelegate: _gridDelegate,
-        itemCount: state.movies.length + (state.isLoadingMore ? 2 : 0),
-        itemBuilder: (context, index) {
-          if (index >= state.movies.length) return const Skeleton(borderRadius: 14);
-          return MovieCard(movie: state.movies[index], width: double.infinity);
-        },
+        skeletonCount: state.isLoadingMore ? 2 : 0,
       ),
     );
   }
 
-  static const SliverGridDelegateWithMaxCrossAxisExtent _gridDelegate =
-      SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: 150,
-    childAspectRatio: 0.53,
-    crossAxisSpacing: 12,
-    mainAxisSpacing: 16,
-  );
 }

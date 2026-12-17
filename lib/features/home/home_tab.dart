@@ -322,7 +322,7 @@ class _MovieRow extends StatelessWidget {
             actionLabel: LocalizationService().t('see_more'),
           ),
           SizedBox(
-            height: 246,
+            height: 262,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
