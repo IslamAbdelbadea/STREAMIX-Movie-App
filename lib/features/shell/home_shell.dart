@@ -20,6 +20,25 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _index = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    // A language switch has to reach the screens that are already built. The
+    // shell rebuilds itself and the tab stack below it is keyed by language,
+    // so the tabs refetch instead of keeping the old language on screen.
+    LocalizationService().localeNotifier.addListener(_onLocaleChanged);
+  }
+
+  @override
+  void dispose() {
+    LocalizationService().localeNotifier.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
   // IndexedStack keeps each tab alive, so switching tabs never re-fetches.
   static const List<Widget> _tabs = [
     HomeTab(),
@@ -27,6 +46,18 @@ class _MainScreenState extends State<MainScreen> {
     BrowseTab(),
     ProfileScreen(),
   ];
+
+  /// The tabs are rebuilt from scratch when the language changes, so every
+  /// screen refetches and repaints in the new language in one go instead of
+  /// leaving the tabs that are already loaded in the old one.
+  Widget _tabStack() {
+    final language = LocalizationService().currentLocale.languageCode;
+    return IndexedStack(
+      key: ValueKey('tabs-$language'),
+      index: _index,
+      children: _tabs,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +99,7 @@ class _MainScreenState extends State<MainScreen> {
                 ],
               ),
               VerticalDivider(width: 1, color: Theme.of(context).colorScheme.outline),
-              Expanded(child: IndexedStack(index: _index, children: _tabs)),
+              Expanded(child: _tabStack()),
             ],
           ),
         ),
@@ -78,7 +109,7 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(index: _index, children: _tabs),
+        child: _tabStack(),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

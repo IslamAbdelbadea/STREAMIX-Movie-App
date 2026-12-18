@@ -170,6 +170,17 @@ class TmdbClient {
     throw const TmdbException('Could not reach TMDb.', messageKey: 'err_offline', isNetworkIssue: true);
   }
 
+  /// The language parameters every request carries.
+  ///
+  /// ar-SA rather than bare ar: it is the variant TMDb actually populates.
+  /// include_image_language asks for Arabic artwork too, and keeps English and
+  /// textless in the list so a film with no Arabic poster still shows one.
+  @visibleForTesting
+  static Map<String, String> languageParams({required bool arabic}) => {
+        'language': arabic ? 'ar-SA' : 'en-US',
+        'include_image_language': arabic ? 'ar,en,null' : 'en,null',
+      };
+
   String _buildUrl(String path, Map<String, String>? query) {
     final key = ApiConfig.tmdbApiKey;
     if (key.isEmpty) {
@@ -180,9 +191,7 @@ class TmdbClient {
     }
     final params = <String, String>{
       'api_key': key,
-      // TMDb returns translated titles and overviews for the requested language
-      // and falls back to the original when a translation does not exist.
-      'language': LocalizationService().isArabic ? 'ar' : 'en-US',
+      ...languageParams(arabic: LocalizationService().isArabic),
       ...?query,
     };
     final uri = Uri.parse('${ApiConfig.tmdbBaseUrl}$path').replace(queryParameters: params);

@@ -9,10 +9,20 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const String routeName = 'about';
-  static const String version = '1.0.0';
+  /// Kept in step with pubspec.yaml; there is no package_info dependency
+  /// and the build number is what the store and the About screen both show.
+  static const String version = '2.0.1';
 
   @override
   Widget build(BuildContext context) {
+    // Rebuilt on a language switch, so About never paints half in the old one.
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LocalizationService().localeNotifier,
+      builder: (context, _, __) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(LocalizationService().t('about'))),
       body: ListView(

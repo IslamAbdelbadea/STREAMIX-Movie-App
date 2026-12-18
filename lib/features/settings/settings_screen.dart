@@ -25,6 +25,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _isDarkMode = _themeService.isDarkMode;
+    _localization.localeNotifier.addListener(_onLocaleChanged);
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _localization.localeNotifier.removeListener(_onLocaleChanged);
+    super.dispose();
   }
 
   @override

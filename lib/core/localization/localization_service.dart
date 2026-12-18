@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:streamix/data/local/app_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalizationService {
@@ -11,12 +10,14 @@ class LocalizationService {
 
   LocalizationService._internal();
 
-  late Locale _currentLocale = const Locale('en');
-  late ValueNotifier<Locale> _localeNotifier;
+  Locale _currentLocale = const Locale('en');
+
+  /// Always available: screens register a listener in initState, which can run
+  /// before init() has finished reading the saved language.
+  final ValueNotifier<Locale> _localeNotifier = ValueNotifier<Locale>(const Locale('en'));
 
   /// Initialize localization service and load saved locale (if any)
   Future<void> init() async {
-    _localeNotifier = ValueNotifier(_currentLocale);
     try {
       final prefs = await SharedPreferences.getInstance();
       final lang = prefs.getString('app_locale') ?? _currentLocale.languageCode;
@@ -35,10 +36,9 @@ class LocalizationService {
     _currentLocale = locale;
     _localeNotifier.value = locale;
 
-    // Clear app cache when language switches (in background to avoid blocking UI)
-    try {
-      AppCache.clearAll().ignore();
-    } catch (_) {}
+    // The response cache is keyed by URL, and the URL carries the language, so
+    // each language keeps its own entries. Wiping it here threw away the other
+    // language every time and made switching back slow and half-painted.
 
     // Persist the selected language (fire-and-forget, non-blocking)
     try {
