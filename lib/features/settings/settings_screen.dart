@@ -1,13 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_service.dart';
 import '../../core/responsive.dart';
 import '../../data/local/app_cache.dart';
+import '../../data/library/library_repository.dart';
 
 class SettingsScreen extends StatefulWidget {
   static const String routeName = 'settings';
@@ -181,22 +179,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (!confirmed) return;
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('history', []);
-
-    // Firebase is optional; a failed sync does not block the local clear.
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .update({'history': []})
-            .timeout(const Duration(seconds: 3));
-      } catch (error) {
-        debugPrint('History sync skipped: $error');
-      }
-    }
+    // The repository owns history: it holds the in-memory list the screens
+    // paint from, the stored key, and the cloud copy. Writing the preference
+    // directly from here left the in-memory list alive, so the screen kept
+    // showing what had just been "cleared".
+    await LibraryRepository.instance.clearHistory();
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

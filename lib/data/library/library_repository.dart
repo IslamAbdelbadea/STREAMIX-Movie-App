@@ -33,6 +33,16 @@ class LibraryRepository extends ChangeNotifier {
 
   bool get isLoaded => _loaded;
 
+  /// Firebase is optional: the app runs without it, so reading the current user
+  /// must not throw when the app never started.
+  String? get _uid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
   List<int> get watchlistIds => _watchlist.toList();
   List<int> get favoriteIds => _favorites.toList();
   List<int> get historyIds => List.unmodifiable(_history);
@@ -126,7 +136,7 @@ class LibraryRepository extends ChangeNotifier {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
     await prefs.remove(_historyKey);
     notifyListeners();
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _uid;
     if (uid == null) return;
     try {
       await _userDoc(uid).set({'history': <int>[]}, SetOptions(merge: true));
@@ -137,7 +147,7 @@ class LibraryRepository extends ChangeNotifier {
 
   /// Pulls the cloud lists once after sign-in so a new device sees them.
   Future<void> syncFromCloud() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _uid;
     if (uid == null) return;
     try {
       final snapshot = await _userDoc(uid).get().timeout(const Duration(seconds: 6));
@@ -209,7 +219,7 @@ class LibraryRepository extends ChangeNotifier {
       FirebaseFirestore.instance.collection('users').doc(uid);
 
   Future<void> _syncToCloud(String field, Movie movie, {required bool added}) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _uid;
     if (uid == null) return;
     try {
       await _userDoc(uid).set({
