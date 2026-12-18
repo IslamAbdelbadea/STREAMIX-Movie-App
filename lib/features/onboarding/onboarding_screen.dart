@@ -31,40 +31,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _index = 0;
 
-  static const List<_OnboardingPageData> _pages = [
-    _OnboardingPageData(
-      image: 'assets/images/onboarding_1.png',
-      title: 'Every film, one place',
-      description:
-          'Browse thousands of movies with posters, ratings, cast, runtime and trailers. No guessing what something is about.',
-    ),
-    _OnboardingPageData(
-      image: 'assets/images/onboarding_2.png',
-      title: 'Find something for tonight',
-      description:
-          'Browse by genre, sort by what is popular right now, and open any film to see everything you need before you commit.',
-    ),
-    _OnboardingPageData(
-      image: 'assets/images/onboarding_3.png',
-      title: 'Keep your list with you',
-      description:
-          'Add films to your watchlist and favourites. They stay on your device, and follow you to your other devices when you sign in.',
-    ),
-    _OnboardingPageData(
-      image: 'assets/images/onboarding_4.png',
-      title: 'Pick up where you stopped',
-      description:
-          'Everything you open is kept in your history, so you never lose the film you meant to watch.',
-    ),
-    _OnboardingPageData(
-      image: 'assets/images/onboarding_5.png',
-      title: 'Honest data, credited',
-      description:
-          'Movie details and artwork come from The Movie Database (TMDb). Streamix credits it everywhere the data appears.',
-    ),
-  ];
+  /// The copy is read through the localisation service rather than written
+  /// here, so the Arabic app says these words in Arabic.
+  List<_OnboardingPageData> _pages() {
+    final t = LocalizationService();
+    return [
+      _OnboardingPageData(
+        image: 'assets/images/onboarding_1.png',
+        title: t.t('onboard_1_title'),
+        description: t.t('onboard_1_body'),
+      ),
+      _OnboardingPageData(
+        image: 'assets/images/onboarding_2.png',
+        title: t.t('onboard_2_title'),
+        description: t.t('onboard_2_body'),
+      ),
+      _OnboardingPageData(
+        image: 'assets/images/onboarding_3.png',
+        title: t.t('onboard_3_title'),
+        description: t.t('onboard_3_body'),
+      ),
+      _OnboardingPageData(
+        image: 'assets/images/onboarding_4.png',
+        title: t.t('onboard_4_title'),
+        description: t.t('onboard_4_body'),
+      ),
+      _OnboardingPageData(
+        image: 'assets/images/onboarding_5.png',
+        title: t.t('onboard_5_title'),
+        description: t.t('onboard_5_body'),
+      ),
+    ];
+  }
 
-  bool get _isLast => _index == _pages.length - 1;
+  bool get _isLast => _index == _pages().length - 1;
 
   /// Onboarding ends on the account screen, with continuing as a guest
   /// underneath it: an introduction to what an account is for, not a gate.
@@ -103,14 +103,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _controller,
-                itemCount: _pages.length,
+                itemCount: _pages().length,
                 onPageChanged: (index) => setState(() => _index = index),
-                itemBuilder: (context, index) => _OnboardingPage(data: _pages[index]),
+                itemBuilder: (context, index) => _OnboardingPage(data: _pages()[index]),
               ),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_pages.length, (i) {
+              children: List.generate(_pages().length, (i) {
                 final active = i == _index;
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
