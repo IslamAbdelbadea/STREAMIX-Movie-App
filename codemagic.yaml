@@ -56,9 +56,15 @@ workflows:
           "$CHROME_BIN" --version
           "$DRIVER_BIN" --version
           echo "CHROME_EXECUTABLE=$CHROME_BIN" >> "$CM_ENV"
-          echo "PATH=$PATH:$(dirname "$DRIVER_BIN")" >> "$CM_ENV"
+          echo "PATH=$(dirname "$DRIVER_BIN"):$PATH" >> "$CM_ENV"
       - name: Start chromedriver
         script: |
+          set -x
+          echo "PATH=$PATH"
+          which -a chromedriver || true
+          chromedriver --version
+          echo "CHROME_EXECUTABLE=$CHROME_EXECUTABLE"
+          set +x
           chromedriver --port=4444 > "$CM_BUILD_DIR/chromedriver.log" 2>&1 &
           sleep 4
           curl -s http://localhost:4444/status || true
