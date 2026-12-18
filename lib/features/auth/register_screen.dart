@@ -14,9 +14,7 @@ import '../../core/error_messages.dart';
 import '../../core/navigation.dart';
 import 'login_screen.dart';
 import '../../widgets/wordmark.dart';
-
-
-
+import '../../core/responsive.dart';
 
 // Define constants for colors and styles to improve maintainability
 const kBackgroundColor = Color(0xFF0A1220);
@@ -122,8 +120,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     try {
       // Register the user in Firebase Authentication
-      UserCredential userCredential =
-          await auth.createUserWithEmailAndPassword(
+      UserCredential userCredential = await auth.createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
@@ -323,276 +320,290 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         // One group so the phone's password manager saves the new login.
         child: AutofillGroup(
-        child: Column(
-          children: [
-            // Custom AppBar
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  // On the first run there is nothing behind this screen, so no
-                  // back arrow: the two ways forward are an account or a guest.
-                  if (widget.firstRun)
-                    const SizedBox(width: 48)
-                  else
-                    IconButton(
-                      icon: Icon(Icons.arrow_back,
-                          color: Theme.of(context).iconTheme.color),
-                      onPressed: () => goBack(context,
-                          fallbackRoute: LoginScreen.routeName),
-                    ),
-                  Expanded(
-                    child: Text(
-                      // One name for this screen everywhere: the title, the
-                      // button and the link on the sign-in screen all say
-                      // "Create account", in both entry points and in Arabic.
-                      LocalizationService().t('create_account'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 48),
-                ],
-              ),
-            ),
-            // Scrollable content
-            Expanded(
-              child: SingleChildScrollView(
-                // The last field has to be able to scroll clear of the pinned
-                // footer, so the room at the end is the footer's measured
-                // height rather than a guess that breaks in Arabic.
-                padding: EdgeInsets.fromLTRB(24, 24, 24, _footerHeight + 8),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+            child: AppContent(
+          maxWidth: 560,
+          child: AutofillGroup(
+            child: Column(
+              children: [
+                // Custom AppBar
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
                     children: [
-                      SizedBox(height: 20),
-                      // The same wordmark as the home header: the mark on its
-                      // own read as an unfinished logo at this size.
-                      ...[
-                        StreamixWordmark(
-                          markSize: 32,
-                          gap: 10,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                color:
-                                    Theme.of(context).colorScheme.onSurface,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 3,
-                              ),
+                      // On the first run there is nothing behind this screen, so no
+                      // back arrow: the two ways forward are an account or a guest.
+                      if (widget.firstRun)
+                        const SizedBox(width: 48)
+                      else
+                        IconButton(
+                          icon: Icon(Icons.arrow_back,
+                              color: Theme.of(context).iconTheme.color),
+                          onPressed: () => goBack(context,
+                              fallbackRoute: LoginScreen.routeName),
                         ),
-                        const SizedBox(height: 18),
-                      ],
-                      // The one-tap path first, under the mark, where the thumb
-                      // lands; the email form follows it.
-                      _googleSection(),
-                      // A real photo, picked from the gallery, instead of three
-                      // preset faces: the picture someone chooses is their own,
-                      // and it is optional.
-                      _buildPhotoPicker(),
-                      SizedBox(height: 36),
-                      _buildTextField(
-                        controller: _nameController,
-                        hintText: LocalizationService().t('name'),
-                        icon: Icons.person_outline,
-                        autofillHints: const [AutofillHints.name],
-                        keyboardType: TextInputType.name,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return LocalizationService()
-                                .t('please_enter_your_name');
-                          }
-                          if (value.length < 2) {
-                            return '${LocalizationService().t('name')} must be at least 2 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      SizedBox(height: 20),
-                      _buildTextField(
-                        controller: _emailController,
-                        hintText: LocalizationService().t('email'),
-                        icon: Icons.email_outlined,
-                        autofillHints: const [AutofillHints.email],
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return LocalizationService()
-                                .t('please_enter_your_email');
-                          }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                              .hasMatch(value)) {
-                            return LocalizationService().t('invalid_email');
-                          }
-                          return null;
-                        },
-                      ),
-                      SizedBox(height: 20),
-                      ValueListenableBuilder<bool>(
-                        valueListenable: obscurePasswordNotifier,
-                        builder: (context, obscurePassword, child) {
-                          return _buildTextField(
-                            controller: _passwordController,
-                            hintText: LocalizationService().t('password'),
-                            icon: Icons.lock_outline,
-                            obscureText: obscurePassword,
-                            autofillHints: const [AutofillHints.newPassword],
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                obscurePassword
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: Theme.of(context).iconTheme.color,
-                              ),
-                              onPressed: () {
-                                obscurePasswordNotifier.value =
-                                    !obscurePassword;
-                              },
-                            ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return LocalizationService()
-                                    .t('please_enter_password');
-                              }
-                              if (value.length < 6) {
-                                return LocalizationService()
-                                    .t('password_min_length');
-                              }
-                              return null;
-                            },
-                          );
-                        },
-                      ),
-                      SizedBox(height: 20),
-                      ValueListenableBuilder<bool>(
-                        valueListenable: obscureConfirmPasswordNotifier,
-                        builder: (context, obscureConfirmPassword, child) {
-                          return _buildTextField(
-                            controller: _confirmPasswordController,
-                            hintText:
-                                LocalizationService().t('confirm_password'),
-                            icon: Icons.lock_outline,
-                            obscureText: obscureConfirmPassword,
-                            autofillHints: const [AutofillHints.newPassword],
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                obscureConfirmPassword
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: Theme.of(context).iconTheme.color,
-                              ),
-                              onPressed: () {
-                                obscureConfirmPasswordNotifier.value =
-                                    !obscureConfirmPassword;
-                              },
-                            ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return LocalizationService()
-                                    .t('please_confirm_password');
-                              }
-                              if (value != _passwordController.text) {
-                                return LocalizationService()
-                                    .t('passwords_not_match');
-                              }
-                              return null;
-                            },
-                          );
-                        },
-                      ),
-                      SizedBox(height: 20),
-                      _buildTextField(
-                        controller: _phoneController,
-                        hintText: LocalizationService().t('phone'),
-                        icon: Icons.phone_outlined,
-                        autofillHints: const [AutofillHints.telephoneNumber],
-                        keyboardType: TextInputType.phone,
-                        // Optional: anyone outside Egypt has to be able to
-                        // sign up. When something is typed it still has to
-                        // look like a phone number, in any country's format.
-                        validator: (value) =>
-                            isValidPhoneNumber(value ?? '')
-                                ? null
-                                : LocalizationService().t('invalid_phone'),
-                      ),
-                      SizedBox(height: 24),
-                      // Wraps rather than overflows: "already have an account"
-                      // plus the link is longer than a narrow phone in Arabic.
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        children: [
-                          Text(
-                            LocalizationService().t('have_account'),
-                            style: TextStyle(
-                              color:
-                                  Theme.of(context).textTheme.labelSmall?.color,
-                              fontSize: 14,
-                            ),
+                      Expanded(
+                        child: Text(
+                          // One name for this screen everywhere: the title, the
+                          // button and the link on the sign-in screen all say
+                          // "Create account", in both entry points and in Arabic.
+                          LocalizationService().t('create_account'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
                           ),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.pushReplacementNamed(context, 'login');
-                            },
-                            child: Text(
-                              LocalizationService().t('sign_in'),
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                      SizedBox(height: 20),
+                      SizedBox(width: 48),
                     ],
                   ),
                 ),
-              ),
-            ),
-            // A pinned footer needs its own surface: without one, the scroll
-            // viewport's edge cuts the next field and the button looks like it
-            // is lying on top of the form.
-            Container(
-              key: _footerKey,
-              decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                border: Border(
-                  top: BorderSide(
-                    color: Theme.of(context).colorScheme.outline,
-                    width: 1,
+                // Scrollable content
+                Expanded(
+                  child: SingleChildScrollView(
+                    // The last field has to be able to scroll clear of the pinned
+                    // footer, so the room at the end is the footer's measured
+                    // height rather than a guess that breaks in Arabic.
+                    padding: EdgeInsets.fromLTRB(24, 24, 24, _footerHeight + 8),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(height: 20),
+                          // The same wordmark as the home header: the mark on its
+                          // own read as an unfinished logo at this size.
+                          ...[
+                            StreamixWordmark(
+                              markSize: 32,
+                              gap: 10,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 3,
+                                  ),
+                            ),
+                            const SizedBox(height: 18),
+                          ],
+                          // The one-tap path first, under the mark, where the thumb
+                          // lands; the email form follows it.
+                          _googleSection(),
+                          // A real photo, picked from the gallery, instead of three
+                          // preset faces: the picture someone chooses is their own,
+                          // and it is optional.
+                          _buildPhotoPicker(),
+                          SizedBox(height: 36),
+                          _buildTextField(
+                            controller: _nameController,
+                            hintText: LocalizationService().t('name'),
+                            icon: Icons.person_outline,
+                            autofillHints: const [AutofillHints.name],
+                            keyboardType: TextInputType.name,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return LocalizationService()
+                                    .t('please_enter_your_name');
+                              }
+                              if (value.length < 2) {
+                                return '${LocalizationService().t('name')} must be at least 2 characters';
+                              }
+                              return null;
+                            },
+                          ),
+                          SizedBox(height: 20),
+                          _buildTextField(
+                            controller: _emailController,
+                            hintText: LocalizationService().t('email'),
+                            icon: Icons.email_outlined,
+                            autofillHints: const [AutofillHints.email],
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return LocalizationService()
+                                    .t('please_enter_your_email');
+                              }
+                              if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                                  .hasMatch(value)) {
+                                return LocalizationService().t('invalid_email');
+                              }
+                              return null;
+                            },
+                          ),
+                          SizedBox(height: 20),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: obscurePasswordNotifier,
+                            builder: (context, obscurePassword, child) {
+                              return _buildTextField(
+                                controller: _passwordController,
+                                hintText: LocalizationService().t('password'),
+                                icon: Icons.lock_outline,
+                                obscureText: obscurePassword,
+                                autofillHints: const [
+                                  AutofillHints.newPassword
+                                ],
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    obscurePassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: Theme.of(context).iconTheme.color,
+                                  ),
+                                  onPressed: () {
+                                    obscurePasswordNotifier.value =
+                                        !obscurePassword;
+                                  },
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return LocalizationService()
+                                        .t('please_enter_password');
+                                  }
+                                  if (value.length < 6) {
+                                    return LocalizationService()
+                                        .t('password_min_length');
+                                  }
+                                  return null;
+                                },
+                              );
+                            },
+                          ),
+                          SizedBox(height: 20),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: obscureConfirmPasswordNotifier,
+                            builder: (context, obscureConfirmPassword, child) {
+                              return _buildTextField(
+                                controller: _confirmPasswordController,
+                                hintText:
+                                    LocalizationService().t('confirm_password'),
+                                icon: Icons.lock_outline,
+                                obscureText: obscureConfirmPassword,
+                                autofillHints: const [
+                                  AutofillHints.newPassword
+                                ],
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    obscureConfirmPassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: Theme.of(context).iconTheme.color,
+                                  ),
+                                  onPressed: () {
+                                    obscureConfirmPasswordNotifier.value =
+                                        !obscureConfirmPassword;
+                                  },
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return LocalizationService()
+                                        .t('please_confirm_password');
+                                  }
+                                  if (value != _passwordController.text) {
+                                    return LocalizationService()
+                                        .t('passwords_not_match');
+                                  }
+                                  return null;
+                                },
+                              );
+                            },
+                          ),
+                          SizedBox(height: 20),
+                          _buildTextField(
+                            controller: _phoneController,
+                            hintText: LocalizationService().t('phone'),
+                            icon: Icons.phone_outlined,
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber
+                            ],
+                            keyboardType: TextInputType.phone,
+                            // Optional: anyone outside Egypt has to be able to
+                            // sign up. When something is typed it still has to
+                            // look like a phone number, in any country's format.
+                            validator: (value) =>
+                                isValidPhoneNumber(value ?? '')
+                                    ? null
+                                    : LocalizationService().t('invalid_phone'),
+                          ),
+                          SizedBox(height: 24),
+                          // Wraps rather than overflows: "already have an account"
+                          // plus the link is longer than a narrow phone in Arabic.
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            children: [
+                              Text(
+                                LocalizationService().t('have_account'),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.color,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.pushReplacementNamed(
+                                      context, 'login');
+                                },
+                                child: Text(
+                                  LocalizationService().t('sign_in'),
+                                  style: TextStyle(
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                // A soft shadow above the bar reads as a raised surface, so
-                // content clipped at the scroll edge is visibly under it.
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(
-                      alpha: Theme.of(context).brightness == Brightness.dark
-                          ? 0.28
-                          : 0.07,
+                // A pinned footer needs its own surface: without one, the scroll
+                // viewport's edge cuts the next field and the button looks like it
+                // is lying on top of the form.
+                Container(
+                  key: _footerKey,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    border: Border(
+                      top: BorderSide(
+                        color: Theme.of(context).colorScheme.outline,
+                        width: 1,
+                      ),
                     ),
-                    blurRadius: 14,
-                    offset: const Offset(0, -4),
+                    // A soft shadow above the bar reads as a raised surface, so
+                    // content clipped at the scroll edge is visibly under it.
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: Theme.of(context).brightness == Brightness.dark
+                              ? 0.28
+                              : 0.07,
+                        ),
+                        blurRadius: 14,
+                        offset: const Offset(0, -4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: widget.firstRun
-                  ? _guestSection(context)
-                  : _createButton(context),
+                  child: widget.firstRun
+                      ? _guestSection(context)
+                      : _createButton(context),
+                ),
+              ],
             ),
-          ],
-        ),
-        ),
+          ),
+        )),
       ),
     );
   }
@@ -687,42 +698,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-          Row(
-            children: [
-              Expanded(child: Divider(color: scheme.outline)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  LocalizationService().t('or'),
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+              Row(
+                children: [
+                  Expanded(child: Divider(color: scheme.outline)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      LocalizationService().t('or'),
+                      style: TextStyle(
+                          color: scheme.onSurfaceVariant, fontSize: 13),
+                    ),
+                  ),
+                  Expanded(child: Divider(color: scheme.outline)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: _continueAsGuest,
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: scheme.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                  ),
+                  icon: Icon(Icons.explore_outlined, color: scheme.primary),
+                  label: Text(
+                    LocalizationService().t('continue_as_guest'),
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
-              Expanded(child: Divider(color: scheme.outline)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: OutlinedButton.icon(
-              onPressed: _continueAsGuest,
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: scheme.primary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(26),
-                ),
-              ),
-              icon: Icon(Icons.explore_outlined, color: scheme.primary),
-              label: Text(
-                LocalizationService().t('continue_as_guest'),
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
             ],
           ),
         ),
@@ -758,7 +770,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     LocalizationService().t('or'),
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+                    style:
+                        TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
                   ),
                 ),
                 Expanded(child: Divider(color: scheme.outline)),
@@ -862,8 +875,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide:
-              BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+          borderSide: BorderSide(
+              color: Theme.of(context).colorScheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
