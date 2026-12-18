@@ -10,6 +10,8 @@ import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/features/auth/verification_email.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/widgets/google_sign_in_button.dart';
+import '../../core/error_messages.dart';
+
 
 // Define constants for colors and styles to improve maintainability
 const kBackgroundColor = Color(0xFF0A1220);
@@ -293,7 +295,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${LocalizationService().t('error')}: $error'),
+            content: Text(describeError(error)),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: Duration(seconds: 5),
           ),

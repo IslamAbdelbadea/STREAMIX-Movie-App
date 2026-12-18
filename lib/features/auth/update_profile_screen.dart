@@ -5,6 +5,8 @@ import 'package:streamix/core/localization/localization_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/error_messages.dart';
+
 
 class UpdateProfileScreen extends StatefulWidget {
   static const routeName = "update";
@@ -274,7 +276,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${LocalizationService().t('error')}: $e'),
+            content: Text(describeError(e)),
             backgroundColor: Colors.red,
           ),
         );
@@ -368,7 +370,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${LocalizationService().t('error')}: $e'),
+            content: Text(describeError(e)),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 2),
           ),
@@ -543,7 +545,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${LocalizationService().t('error')}: $e'),
+            content: Text(describeError(e)),
             backgroundColor: Colors.red,
           ),
         );
@@ -921,7 +923,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                          '${LocalizationService().t('account_delete_error')}: $e'),
+                                          describeError(e)),
                                       backgroundColor: Colors.red,
                                     ),
                                   );

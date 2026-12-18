@@ -10,6 +10,8 @@ import 'package:streamix/core/theme/theme_service.dart';
 import 'package:streamix/features/auth/verification_email.dart';
 import '../../core/responsive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/error_messages.dart';
+
 
 // Define constants for colors and styles
 const kBackgroundColor = Color(0xFF0A1220);
@@ -237,7 +239,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${LocalizationService().t('error')}: $e',
+              describeError(e),
             ),
             backgroundColor: Colors.red,
             duration: Duration(seconds: 3),
@@ -305,7 +307,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${LocalizationService().t('error')}: $e',
+              describeError(e),
             ),
             backgroundColor: Colors.red,
             duration: Duration(seconds: 3),

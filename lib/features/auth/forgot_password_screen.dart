@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/theme/theme_service.dart';
+import '../../core/error_messages.dart';
+
 
 class ForgotPasswordScreen extends StatefulWidget {
   static const routeName = "forget";
@@ -91,7 +93,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${LocalizationService().t('error_occurred')}: $e'),
+            content: Text(describeError(e)),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
