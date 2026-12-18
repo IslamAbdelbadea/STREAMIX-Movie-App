@@ -10,6 +10,35 @@ import 'package:streamix/features/settings/settings_screen.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('every settings row carries an icon that means it', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await LocalizationService().init();
+    LocalizationService().setLocale(const Locale('en'));
+    addTearDown(() => LocalizationService().setLocale(const Locale('en')));
+
+    tester.view.physicalSize = const Size(390, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark(),
+      home: const SettingsScreen(),
+    ));
+    await tester.pumpAndSettle();
+
+    IconData iconOf(String label) {
+      final tile = tester.widget<ListTile>(
+          find.ancestor(of: find.text(label), matching: find.byType(ListTile)));
+      return (tile.leading as Icon).icon!;
+    }
+
+    // The poster layout rows used to borrow the language globe.
+    expect(iconOf(LocalizationService().t('view_grid')), AppIcons.grid);
+    expect(iconOf(LocalizationService().t('view_list')), AppIcons.list);
+    expect(iconOf('English'), AppIcons.language);
+    expect(iconOf('العربية'), AppIcons.language);
+  });
+
   testWidgets('clearing history from settings actually clears it', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await LocalizationService().init();

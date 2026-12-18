@@ -60,6 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _card(
             children: [
               _choiceRow(
+                icon: AppIcons.language,
                 label: 'English',
                 selected: !_localization.isArabic,
                 onTap: () {
@@ -69,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _divider(),
               _choiceRow(
+                icon: AppIcons.language,
                 label: 'العربية',
                 selected: _localization.isArabic,
                 onTap: () {
@@ -100,12 +102,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _card(
             children: [
               _choiceRow(
+                icon: AppIcons.grid,
                 label: _localization.t('view_grid'),
                 selected: _viewMode.view == CollectionView.grid,
                 onTap: () => _viewMode.set(CollectionView.grid),
               ),
               _divider(),
               _choiceRow(
+                icon: AppIcons.list,
                 label: _localization.t('view_list'),
                 selected: _viewMode.view == CollectionView.list,
                 onTap: () => _viewMode.set(CollectionView.list),
@@ -156,12 +160,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _divider() => Divider(height: 1, indent: 52, color: Theme.of(context).colorScheme.outline);
 
-  Widget _choiceRow({required String label, required bool selected, required VoidCallback onTap}) {
+  Widget _choiceRow({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
-      leading: Icon(AppIcons.language, color: scheme.onSurfaceVariant, size: 20),
+      leading: Icon(icon, color: scheme.onSurfaceVariant, size: 20),
       title: Text(
         label,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),

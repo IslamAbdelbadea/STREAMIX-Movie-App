@@ -328,6 +328,8 @@ abstract class AppIcons {
   static const IconData language = Icons.language_rounded;
   static const IconData theme = Icons.dark_mode_outlined;
   static const IconData cache = Icons.cleaning_services_outlined;
+  static const IconData grid = Icons.grid_view_rounded;
+  static const IconData list = Icons.view_list_rounded;
   static const IconData empty = Icons.movie_filter_outlined;
 }
 
