@@ -40,7 +40,12 @@ class StarRating extends StatelessWidget {
                     icon: Icon(
                       star <= current ? Icons.star_rounded : Icons.star_outline_rounded,
                       size: size,
-                      color: star <= current ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline,
+                      // An unrated star is a control the person is meant to see and
+                      // hit, so it takes the readable variant colour: the
+                      // outline tone is a 1.3:1 hairline in both themes.
+                      color: star <= current
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 if (showHint)

@@ -56,7 +56,12 @@ class _StreamixAppState extends State<StreamixApp> {
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      initialRoute: SplashScreen.routeName,
+      // QA builds can open straight into the shell: build with
+      // --dart-define=STREAMIX_START=home to skip splash, onboarding and
+      // sign-in. The default build is unchanged.
+      initialRoute: const String.fromEnvironment('STREAMIX_START') == 'home'
+          ? MainScreen.routeName
+          : SplashScreen.routeName,
       routes: {
         SplashScreen.routeName: (_) => const SplashScreen(),
         OnboardingScreen.routeName: (_) => const OnboardingScreen(),
