@@ -139,14 +139,26 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   Widget _body(SearchState state) {
+    // Recent searches sit above whatever the tab is showing, so they are there
+    // every time the field is empty instead of appearing and disappearing with
+    // the results.
+    final showHistory = !state.hasQuery && _history.entries.isNotEmpty;
+    final results = _results(state);
+    if (!showHistory) return results;
+
+    return Column(
+      children: [
+        _historySection(),
+        Expanded(child: results),
+      ],
+    );
+  }
+
+  Widget _results(SearchState state) {
     final t = LocalizationService();
 
     final isEmpty = state.items.isEmpty && state.people.isEmpty;
     final isPeople = state.tab == SearchTabKind.people;
-
-    if (!state.hasQuery && _history.entries.isNotEmpty && isEmpty && !state.isSearching) {
-      return _historyList();
-    }
 
     if (isPeople) return _peopleBody(state);
 
@@ -225,7 +237,7 @@ class _SearchTabState extends State<SearchTab> {
     );
   }
 
-  Widget _historyList() {
+  Widget _historySection() {
     final t = LocalizationService();
     final scheme = Theme.of(context).colorScheme;
 
@@ -233,51 +245,74 @@ class _SearchTabState extends State<SearchTab> {
       listenable: _history,
       builder: (context, _) {
         final entries = _history.entries;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  t.t('recent_searches'),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                TextButton(
-                  onPressed: () => _confirmClearAll(),
-                  child: Text(t.t('clear_all')),
-                ),
-              ],
-            ),
-            for (final entry in entries)
-              Dismissible(
-                key: ValueKey(entry.query),
-                direction: DismissDirection.endToStart,
-                onDismissed: (_) => _history.remove(entry.query),
-                background: Container(
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 16),
-                  color: scheme.error.withValues(alpha: 0.15),
-                  child: Icon(Icons.delete_outline_rounded, color: scheme.error),
-                ),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.history_rounded, color: scheme.onSurfaceVariant),
-                  title: Text(entry.query),
-                  trailing: IconButton(
-                    tooltip: t.t('delete'),
-                    icon: Icon(Icons.close_rounded, size: 18, color: scheme.onSurfaceVariant),
-                    onPressed: () => _history.remove(entry.query),
-                  ),
-                  onTap: () {
-                    _controller.text = entry.query;
-                    _cubit.submit(entry.query);
-                  },
+        if (entries.isEmpty) return const SizedBox.shrink();
+
+        return Container(
+          constraints: const BoxConstraints(maxHeight: 232),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: scheme.outline, width: 1)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      t.t('recent_searches'),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    TextButton(
+                      onPressed: () => _confirmClearAll(),
+                      child: Text(t.t('clear_all')),
+                    ),
+                  ],
                 ),
               ),
-          ],
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 4),
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) => _historyRow(entries[index], t, scheme),
+                ),
+              ),
+            ],
+          ),
         );
       },
+    );
+  }
+
+  Widget _historyRow(SearchHistoryEntry entry, LocalizationService t, ColorScheme scheme) {
+    return Dismissible(
+      key: ValueKey(entry.query),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => _history.remove(entry.query),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 16),
+        color: scheme.error.withValues(alpha: 0.15),
+        child: Icon(Icons.delete_outline_rounded, color: scheme.error),
+      ),
+      child: ListTile(
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        leading: Icon(Icons.history_rounded, color: scheme.onSurfaceVariant, size: 20),
+        title: Text(entry.query, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: IconButton(
+          tooltip: t.t('delete'),
+          icon: Icon(Icons.close_rounded, size: 18, color: scheme.onSurfaceVariant),
+          onPressed: () => _history.remove(entry.query),
+        ),
+        onTap: () {
+          _controller.text = entry.query;
+          _cubit.submit(entry.query);
+        },
+      ),
     );
   }
 
