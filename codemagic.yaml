@@ -23,3 +23,52 @@ workflows:
           flutter build apk --release --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
+
+  web-integration:
+    name: Integration tests on Chrome
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - tmdb
+      flutter: 3.35.7
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Check that the TMDB key is available
+        script: |
+          if [ -z "${TMDB_API_KEY:-}" ]; then
+            echo "TMDB_API_KEY is not set. Add it to the tmdb variable group in Codemagic."
+            exit 1
+          fi
+          echo "TMDB_API_KEY is present."
+      - name: Start chromedriver
+        script: |
+          flutter config --enable-web
+          chromedriver --port=4444 > "$CM_BUILD_DIR/chromedriver.log" 2>&1 &
+          sleep 3
+          curl -s http://localhost:4444/status || true
+      - name: Integration tests - first run lands in the shell
+        script: |
+          set -o pipefail
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/guest_flow_test.dart \
+            -d chrome \
+            --web-port=8123 \
+            --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
+            2>&1 | tee "$CM_BUILD_DIR/drive-guest.log"
+      - name: Integration tests - app flows
+        script: |
+          set -o pipefail
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/app_flows_test.dart \
+            -d chrome \
+            --web-port=8124 \
+            --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
+            2>&1 | tee "$CM_BUILD_DIR/drive-flows.log"
+    artifacts:
+      - $CM_BUILD_DIR/drive-guest.log
+      - $CM_BUILD_DIR/drive-flows.log
+      - $CM_BUILD_DIR/chromedriver.log
