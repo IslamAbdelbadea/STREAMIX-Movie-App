@@ -149,6 +149,49 @@ void main() {
     }
   }
 
+  /// Scrolls the film page until [finder] is built. The page is a sliver list,
+  /// so anything below the trailer does not exist until it is scrolled to.
+  Future<bool> scrollUntilFound(
+    WidgetTester tester,
+    Finder finder, {
+    int maxSteps = 40,
+    double step = 320,
+  }) async {
+    for (var i = 0; i < maxSteps; i++) {
+      if (finder.evaluate().isNotEmpty) return true;
+      await tester.drag(
+          find.byType(MovieDetailsScreen).first, Offset(0, -step));
+      await pumpFor(tester, const Duration(milliseconds: 350));
+    }
+    return finder.evaluate().isNotEmpty;
+  }
+
+  /// Taps a widget after bringing it fully into view. A widget whose centre is
+  /// outside the viewport cannot be tapped by finder, only by offset.
+  Future<void> tapWidget(WidgetTester tester, Finder finder) async {
+    try {
+      await tester.ensureVisible(finder.first);
+    } catch (_) {
+      // Not inside a scrollable; it is already where it is.
+    }
+    await pumpFor(tester, const Duration(milliseconds: 600));
+    final rect = tester.getRect(finder.first);
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final onScreen = rect.center.dx > 0 &&
+        rect.center.dx < size.width &&
+        rect.center.dy > 0 &&
+        rect.center.dy < size.height;
+    if (onScreen) {
+      await tester.tap(finder.first);
+    } else {
+      await tester.tapAt(Offset(
+        rect.center.dx.clamp(8.0, size.width - 8),
+        rect.center.dy.clamp(8.0, size.height - 8),
+      ));
+    }
+    await pumpFor(tester, const Duration(milliseconds: 800));
+  }
+
   // Each testWidgets on the web starts with an empty tree: integration_test
   // replaces the app between tests, so every test launches it again.
   Future<void> startApp(WidgetTester tester) async {
@@ -191,11 +234,10 @@ void main() {
       await startApp(tester);
       await openFilmViaSearch(tester, 'The Matrix');
       final star = find.byIcon(Icons.star_outline_rounded);
-      if (!await waitFor(tester, star, timeout: const Duration(seconds: 15))) {
+      if (!await scrollUntilFound(tester, star)) {
         throw StateError('the film page shows no rating stars');
       }
-      await tester.tap(star.first);
-      await pumpFor(tester, const Duration(seconds: 2));
+      await tapWidget(tester, star);
       // A recorded rating shows either filled stars or the "your rating: n/5"
       // label, depending on how much room the row has.
       final filled = find.byIcon(Icons.star_rounded);
@@ -219,11 +261,11 @@ void main() {
       await startApp(tester);
       await openFilmViaSearch(tester, 'The Matrix');
       final play = find.byIcon(Icons.play_arrow_rounded);
-      if (!await waitFor(tester, play, timeout: const Duration(seconds: 20))) {
+      if (!await scrollUntilFound(tester, play, maxSteps: 6)) {
         throw StateError(
             'the film page offers no trailer to play (no trailer for this film)');
       }
-      await tester.tap(play.first);
+      await tapWidget(tester, play);
       if (!await waitFor(tester, find.byType(YoutubePlayer),
           timeout: const Duration(seconds: 40))) {
         throw StateError('tapping play did not mount the trailer player');
@@ -240,8 +282,7 @@ void main() {
       await startApp(tester);
       await openFilmViaSearch(tester, 'The Matrix');
       final title = LocalizationService().t('where_to_watch');
-      if (!await waitFor(tester, find.text(title),
-          timeout: const Duration(seconds: 25))) {
+      if (!await scrollUntilFound(tester, find.text(title))) {
         throw StateError(
             'no "$title" row: this film has no providers for the region');
       }
@@ -261,7 +302,7 @@ void main() {
         throw StateError('the film page lists no cast');
       }
       await pumpFor(tester, const Duration(seconds: 1));
-      await tester.tap(find.byType(ActorCard).first, warnIfMissed: false);
+      await tapWidget(tester, find.byType(ActorCard));
       if (!await waitFor(tester, find.byType(PersonScreen),
           timeout: const Duration(seconds: 40))) {
         throw StateError('tapping a cast member did not open a person page');
