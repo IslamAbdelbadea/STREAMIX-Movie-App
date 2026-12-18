@@ -214,7 +214,16 @@ class _FilmHeader extends StatelessWidget {
       children: [
         SizedBox(
           width: posterWidth,
-          child: PosterImage(url: poster, aspectRatio: 2 / 3, borderRadius: 12),
+          child: Container(
+            // A hairline frame, so the poster reads as a poster on a light page
+            // and while its image is still loading.
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: PosterImage(url: poster, aspectRatio: 2 / 3, borderRadius: 12),
+          ),
         ),
         const SizedBox(width: 14),
         Expanded(
