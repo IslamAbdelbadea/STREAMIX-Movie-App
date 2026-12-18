@@ -39,7 +39,16 @@ class SearchRepository {
         'page': '$page',
         'vote_count.gte': '20',
       });
-      return PagedMedia.fromJson(json, type: MediaType.movie);
+      final page1 = PagedMedia.fromJson(json, type: MediaType.movie);
+      if (!excludeAnime) return page1;
+      // TMDb has no "without this language" filter, so a Japanese title still
+      // comes back in the cartoons list. Dropping it here is the only way to
+      // keep anime out of cartoons.
+      return PagedMedia(
+        items: page1.items.where((item) => !item.isAnime).toList(),
+        page: page1.page,
+        totalPages: page1.totalPages,
+      );
     }
 
     final json = await _client.get('/search/movie', query: {'query': query, 'page': '$page'});
@@ -64,6 +73,27 @@ class SearchRepository {
       page: (json['page'] as num?)?.toInt() ?? 1,
       totalPages: (json['total_pages'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Popular people, for the People tab while the field is empty. TMDb's
+  /// person search cannot browse, but it does have a popular list.
+  Future<PagedPeople> popularPeople({int page = 1}) async {
+    final json = await _client.get('/person/popular', query: {'page': '$page'});
+    final results = (json['results'] as List?) ?? const [];
+    return PagedPeople(
+      people: results
+          .whereType<Map<String, dynamic>>()
+          .map(Person.fromJson)
+          .where((p) => p.id > 0 && p.name.isNotEmpty)
+          .toList(),
+      page: (json['page'] as num?)?.toInt() ?? 1,
+      totalPages: (json['total_pages'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<PagedMedia> trendingMovies({int page = 1}) async {
+    final json = await _client.get('/trending/movie/week', query: {'page': '$page'});
+    return PagedMedia.fromJson(json, type: MediaType.movie);
   }
 
   Future<PagedMedia> trendingSeries({int page = 1}) async {

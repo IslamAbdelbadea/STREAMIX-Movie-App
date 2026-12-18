@@ -107,7 +107,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _header(signedIn)),
-                SliverToBoxAdapter(child: _stats()),
                 SliverToBoxAdapter(child: _tabs()),
                 if (_selecting)
                   SliverToBoxAdapter(
@@ -401,51 +400,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _stats() {
-    final scheme = Theme.of(context).colorScheme;
-    final type = Theme.of(context).textTheme;
-
-    Widget stat(String label, int value) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Column(
-              children: [
-                Text('$value', style: type.titleLarge),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.labelSmall,
-                ),
-              ],
-            ),
-          ),
-        );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          stat(LocalizationService().t('watch_list'), _library.watchlistCount),
-          const SizedBox(width: AppSpacing.sm),
-          stat(LocalizationService().t('favorites'), _library.favoriteCount),
-          const SizedBox(width: AppSpacing.sm),
-          stat(LocalizationService().t('history'), _library.historyCount),
-        ],
-      ),
-    );
-  }
-
   Widget _tabs() {
     final labels = [
       LocalizationService().t('watch_list'),
       LocalizationService().t('favorites'),
       LocalizationService().t('history'),
+    ];
+    final counts = [
+      _library.watchlistCount,
+      _library.favoriteCount,
+      _library.historyCount,
     ];
 
     return Padding(
@@ -456,6 +420,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Expanded(
               child: _Segment(
                 label: labels[i],
+                count: counts[i],
                 selected: _tab == i,
                 onTap: () => setState(() => _tab = i),
               ),
@@ -548,9 +513,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 /// One third of a segmented control.
 class _Segment extends StatelessWidget {
-  const _Segment({required this.label, required this.selected, required this.onTap});
+  const _Segment({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
+  final int count;
   final bool selected;
   final VoidCallback onTap;
 
@@ -565,15 +536,32 @@ class _Segment extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '$count',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: selected
+                          ? scheme.onPrimary.withValues(alpha: 0.8)
+                          : scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
           ),
         ),
       ),
