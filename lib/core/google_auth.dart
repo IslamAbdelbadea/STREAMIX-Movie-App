@@ -71,6 +71,17 @@ class GoogleAuth {
     if (override != null) return override();
 
     try {
+      // On the web the sign-in is Firebase's own popup: the browser session is
+      // the authority there, and the popup needs no client id of ours. The
+      // native SDKs below cannot open a browser session, so they keep their own
+      // path.
+      if (kIsWeb) {
+        final result =
+            await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider());
+        state.value = GoogleAuthState.ready;
+        return result.user;
+      }
+
       // Android needs the web client as serverClientId to get an id token back;
       // the web build passes it as its client id.
       final google = GoogleSignIn(
@@ -91,7 +102,13 @@ class GoogleAuth {
       state.value = GoogleAuthState.ready;
       return result.user;
     } on FirebaseAuthException catch (error) {
+      // The person closing the popup is a normal answer, not a failure.
+      if (error.code == 'popup-closed-by-user' ||
+          error.code == 'cancelled-popup-request') {
+        return null;
+      }
       if (error.code == 'operation-not-allowed' ||
+          error.code == 'unauthorized-domain' ||
           error.code == 'internal-error' ||
           (error.message?.contains('configuration') ?? false)) {
         state.value = GoogleAuthState.unavailable;

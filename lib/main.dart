@@ -46,7 +46,9 @@ Future<void> _loadRecommender() async {
 /// and keeps a local watchlist, so a backend hiccup never blanks the screen.
 Future<void> _initFirebase() async {
   try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    final app =
+        await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    debugPrint('Firebase started: ${app.name} (project ${app.options.projectId})');
   } catch (error) {
     debugPrint('Firebase did not start: $error');
   }
