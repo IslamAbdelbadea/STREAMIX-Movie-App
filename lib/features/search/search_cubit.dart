@@ -6,15 +6,17 @@ import '../../core/config/api_config.dart';
 import '../../core/error_messages.dart';
 import '../../data/local/search_history_repository.dart';
 import '../../data/models/media_item.dart';
+import '../../data/models/person.dart';
 import '../../data/tmdb/search_repository.dart';
 
-enum SearchTabKind { films, series, anime, cartoons }
+enum SearchTabKind { films, series, anime, cartoons, people }
 
 class SearchState {
   const SearchState({
     this.tab = SearchTabKind.films,
     this.query = '',
     this.items = const [],
+    this.people = const [],
     this.page = 0,
     this.hasMore = false,
     this.isSearching = false,
@@ -25,6 +27,7 @@ class SearchState {
   final SearchTabKind tab;
   final String query;
   final List<MediaItem> items;
+  final List<Person> people;
   final int page;
   final bool hasMore;
   final bool isSearching;
@@ -41,6 +44,7 @@ class SearchState {
     SearchTabKind? tab,
     String? query,
     List<MediaItem>? items,
+    List<Person>? people,
     int? page,
     bool? hasMore,
     bool? isSearching,
@@ -52,6 +56,7 @@ class SearchState {
       tab: tab ?? this.tab,
       query: query ?? this.query,
       items: items ?? this.items,
+      people: people ?? this.people,
       page: page ?? this.page,
       hasMore: hasMore ?? this.hasMore,
       isSearching: isSearching ?? this.isSearching,
@@ -117,6 +122,20 @@ class SearchCubit extends Cubit<SearchState> {
     if (remember) unawaited(_history.add(query));
 
     try {
+      if (tab == SearchTabKind.people) {
+        final people = query.isEmpty
+            ? const PagedPeople.empty()
+            : await _repository.people(query, page: 1);
+        if (id != _requestId) return;
+        emit(SearchState(
+          tab: tab,
+          query: query,
+          people: people.people,
+          page: people.people.isEmpty ? 0 : 1,
+          hasMore: people.hasMore,
+        ));
+        return;
+      }
       final page = await _fetch(tab, query, 1);
       if (id != _requestId) return;
       emit(SearchState(
@@ -140,6 +159,18 @@ class SearchCubit extends Cubit<SearchState> {
     emit(current.copyWith(isLoadingMore: true));
     final id = _requestId;
     try {
+      if (current.tab == SearchTabKind.people) {
+        final next = await _repository.people(current.query, page: current.page + 1);
+        if (id != _requestId) return;
+        final seenPeople = current.people.map((p) => p.id).toSet();
+        emit(current.copyWith(
+          people: [...current.people, ...next.people.where((p) => !seenPeople.contains(p.id))],
+          page: current.page + 1,
+          hasMore: next.hasMore,
+          isLoadingMore: false,
+        ));
+        return;
+      }
       final next = await _fetch(current.tab, current.query, current.page + 1);
       if (id != _requestId) return;
       final seen = current.items.map((i) => '${i.type.name}:${i.id}').toSet();
@@ -160,6 +191,7 @@ class SearchCubit extends Cubit<SearchState> {
   Future<PagedMedia> _fetch(SearchTabKind tab, String query, int page) {
     if (query.trim().isEmpty) {
       return switch (tab) {
+        SearchTabKind.people => Future.value(const PagedMedia.empty()),
         SearchTabKind.films => _repository.trendingSeries(page: page),
         SearchTabKind.series => _repository.trendingSeries(page: page),
         SearchTabKind.anime => _repository.animation(animeOnly: true, excludeAnime: false, page: page),
@@ -167,6 +199,7 @@ class SearchCubit extends Cubit<SearchState> {
       };
     }
     return switch (tab) {
+      SearchTabKind.people => Future.value(const PagedMedia.empty()),
       SearchTabKind.films => _repository.movies(query, page: page),
       SearchTabKind.series => _repository.series(query, page: page),
       SearchTabKind.anime => _repository.animation(

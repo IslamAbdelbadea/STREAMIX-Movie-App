@@ -7,6 +7,7 @@ class Person {
     this.biography = '',
     this.profilePath,
     this.knownFor = '',
+    this.knownForTitles = '',
     this.birthday,
     this.placeOfBirth,
   });
@@ -16,6 +17,9 @@ class Person {
   final String biography;
   final String? profilePath;
   final String knownFor;
+
+  /// The films a search result is best known for, as one line.
+  final String knownForTitles;
   final String? birthday;
   final String? placeOfBirth;
 
@@ -27,6 +31,12 @@ class Person {
             ? json['profile_path'] as String
             : null,
         knownFor: (json['known_for_department'] ?? '') as String,
+        knownForTitles: ((json['known_for'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map((m) => (m['title'] ?? m['name'] ?? '') as String)
+            .where((t) => t.isNotEmpty)
+            .take(3)
+            .join(', '),
         birthday: json['birthday'] as String?,
         placeOfBirth: json['place_of_birth'] as String?,
       );
@@ -84,6 +94,21 @@ class Credit {
 
   /// What the person did here: their character when acting, their job otherwise.
   String get role => character.isNotEmpty ? character : job;
+}
+
+class PagedPeople {
+  const PagedPeople({required this.people, required this.page, required this.totalPages});
+
+  const PagedPeople.empty()
+      : people = const [],
+        page = 1,
+        totalPages = 0;
+
+  final List<Person> people;
+  final int page;
+  final int totalPages;
+
+  bool get hasMore => page < totalPages;
 }
 
 class PersonCredits {

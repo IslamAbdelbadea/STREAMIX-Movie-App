@@ -5,11 +5,13 @@ import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/local/search_history_repository.dart';
 import '../../data/models/media_item.dart';
+import '../../data/models/person.dart';
 import '../../core/services.dart';
 import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
 import '../details/movie_details_screen.dart';
+import '../person/person_screen.dart';
 import 'search_cubit.dart';
 
 class SearchTab extends StatefulWidget {
@@ -109,24 +111,24 @@ class _SearchTabState extends State<SearchTab> {
       SearchTabKind.series: t.t('series'),
       SearchTabKind.anime: t.t('anime'),
       SearchTabKind.cartoons: t.t('cartoons'),
+      SearchTabKind.people: t.t('people'),
     };
 
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+    // Five tabs share the width so none of them hides off the edge of a phone.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      child: Row(
         children: [
-          for (final entry in labels.entries)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
+          for (final entry in labels.entries) ...[
+            Expanded(
+              child: _TabPill(
+                label: entry.value,
                 selected: state.tab == entry.key,
-                showCheckmark: false,
-                label: Text(entry.value),
-                onSelected: (_) => _cubit.setTab(entry.key),
+                onTap: () => _cubit.setTab(entry.key),
               ),
             ),
+            if (entry.key != labels.keys.last) const SizedBox(width: 5),
+          ],
         ],
       ),
     );
@@ -135,19 +137,24 @@ class _SearchTabState extends State<SearchTab> {
   Widget _body(SearchState state) {
     final t = LocalizationService();
 
-    if (!state.hasQuery && _history.entries.isNotEmpty && state.items.isEmpty && !state.isSearching) {
+    final isEmpty = state.items.isEmpty && state.people.isEmpty;
+    final isPeople = state.tab == SearchTabKind.people;
+
+    if (!state.hasQuery && _history.entries.isNotEmpty && isEmpty && !state.isSearching) {
       return _historyList();
     }
 
-    if (state.isSearching && state.items.isEmpty) {
+    if (isPeople) return _peopleBody(state);
+
+    if (state.isSearching && isEmpty) {
       return const PosterGrid(movies: [], skeletonCount: 6);
     }
 
-    if (state.error != null && state.items.isEmpty) {
+    if (state.error != null && isEmpty) {
       return ErrorView(message: state.error!, onRetry: _cubit.retry, retryLabel: t.t('retry'));
     }
 
-    if (state.items.isEmpty) {
+    if (isEmpty) {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -173,6 +180,43 @@ class _SearchTabState extends State<SearchTab> {
           movie,
           isTv: item?.type == MediaType.tv,
         );
+      },
+    );
+  }
+
+  Widget _peopleBody(SearchState state) {
+    final t = LocalizationService();
+    final scheme = Theme.of(context).colorScheme;
+
+    if (state.isSearching && state.people.isEmpty) {
+      return const PosterGrid(movies: [], skeletonCount: 6);
+    }
+
+    if (state.error != null && state.people.isEmpty) {
+      return ErrorView(message: state.error!, onRetry: _cubit.retry, retryLabel: t.t('retry'));
+    }
+
+    if (state.people.isEmpty) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Image.asset(AppAssets.emptySearch, width: 110, height: 110),
+          const SizedBox(height: 12),
+          Text(t.t('no_results'), style: TextStyle(color: scheme.onSurfaceVariant)),
+          const Spacer(),
+          const Padding(padding: EdgeInsets.only(bottom: 16), child: TmdbCredit()),
+        ],
+      );
+    }
+
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      itemCount: state.people.length + (state.isLoadingMore ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index >= state.people.length) return const PersonRowSkeleton();
+        final person = state.people[index];
+        return _PersonRow(person: person);
       },
     );
   }
@@ -247,5 +291,173 @@ class _SearchTabState extends State<SearchTab> {
       ),
     );
     if (confirmed == true) await _history.clear();
+  }
+}
+
+/// One person in the search results: photo, name and what they are known for.
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({required this.person});
+
+  final Person person;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final subtitle = person.knownForTitles.isNotEmpty ? person.knownForTitles : person.knownFor;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => PersonScreen.open(context, person.id, name: person.name),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            PersonAvatar(person: person, size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    person.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The round photo a person appears with, with initials when TMDb has none.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar({super.key, required this.person, this.size = 56});
+
+  final Person person;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final url = person.thumbUrl;
+    final initials = person.name
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w.substring(0, 1).toUpperCase())
+        .join();
+
+    return ClipOval(
+      child: Container(
+        width: size,
+        height: size,
+        color: scheme.surfaceContainerHighest,
+        alignment: Alignment.center,
+        child: url == null
+            ? Text(
+                initials,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: size * 0.34,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            : Image.network(
+                url,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.person_rounded,
+                  color: scheme.onSurfaceVariant,
+                  size: size * 0.5,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class PersonRowSkeleton extends StatelessWidget {
+  const PersonRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final block = scheme.surfaceContainerHighest;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          CircleAvatar(radius: 28, backgroundColor: block),
+          const SizedBox(width: 14),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(width: 120, height: 12, color: block),
+              const SizedBox(height: 8),
+              Container(width: 170, height: 10, color: block),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A compact filter pill. The five tabs have to fit across a phone, so this is
+/// sized to its text instead of a chip's fixed minimum.
+class _TabPill extends StatelessWidget {
+  const _TabPill({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+          child: Text(
+            label,
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import '../models/media_item.dart';
+import '../models/person.dart';
 import 'tmdb_client.dart';
 
 /// One place for every kind of search the app offers.
@@ -48,6 +49,21 @@ class SearchRepository {
       return animeOnly ? item.originalLanguage == 'ja' : !item.isAnime;
     }).toList();
     return PagedMedia(items: filtered, page: page1.page, totalPages: page1.totalPages);
+  }
+
+  /// People search returns people, not titles: a result opens their page.
+  Future<PagedPeople> people(String query, {int page = 1}) async {
+    final json = await _client.get('/search/person', query: {'query': query, 'page': '$page'});
+    final results = (json['results'] as List?) ?? const [];
+    return PagedPeople(
+      people: results
+          .whereType<Map<String, dynamic>>()
+          .map(Person.fromJson)
+          .where((p) => p.id > 0 && p.name.isNotEmpty)
+          .toList(),
+      page: (json['page'] as num?)?.toInt() ?? 1,
+      totalPages: (json['total_pages'] as num?)?.toInt() ?? 0,
+    );
   }
 
   Future<PagedMedia> trendingSeries({int page = 1}) async {
