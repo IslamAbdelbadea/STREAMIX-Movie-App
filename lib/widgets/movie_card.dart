@@ -16,12 +16,20 @@ class MovieCard extends StatelessWidget {
     this.width = 132,
     this.showMeta = true,
     this.onTap,
+    this.onLongPress,
+    this.selected = false,
   });
 
   final Movie movie;
   final double width;
   final bool showMeta;
   final VoidCallback? onTap;
+
+  /// Long press starts a selection; the grid decides what that means.
+  final VoidCallback? onLongPress;
+
+  /// Drawn with a check and a tint while the card is part of a selection.
+  final bool selected;
 
   static const double posterAspect = 2 / 3;
   static const double titleLineHeight = 1.35;
@@ -75,11 +83,34 @@ class MovieCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap ?? () => MovieDetailsScreen.open(context, movie),
+        onLongPress: onLongPress,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            LocalizedPoster(movie: movie, aspectRatio: posterAspect),
+            Stack(
+              children: [
+                LocalizedPoster(movie: movie, aspectRatio: posterAspect),
+                if (selected)
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: scheme.primary.withValues(alpha: 0.22),
+                        border: Border.all(color: scheme.primary, width: 2),
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(Icons.check_circle_rounded,
+                              size: 22, color: scheme.primary),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             if (showMeta) ...[
               SizedBox(

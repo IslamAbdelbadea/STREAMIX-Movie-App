@@ -7,6 +7,8 @@ import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/responsive.dart';
 import '../../data/library/library_repository.dart';
+import '../details/movie_details_screen.dart';
+import '../../data/models/movie.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/status_views.dart';
 import '../about/about_screen.dart';
@@ -24,6 +26,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final LibraryRepository _library = LibraryRepository.instance;
   int _tab = 0;
+  final Set<int> _selected = {};
+  bool _selecting = false;
   String _name = '';
   String _email = '';
   String? _avatar;
@@ -99,6 +103,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverToBoxAdapter(child: _header(signedIn)),
                 SliverToBoxAdapter(child: _stats()),
                 SliverToBoxAdapter(child: _tabs()),
+                if (_selecting)
+                  SliverToBoxAdapter(
+                    child: _selectionBar(movies.length),
+                  ),
                 if (movies.isEmpty)
                   // Compact, not full height: the menu below has to stay
                   // reachable without scrolling past a wall of empty space.
@@ -134,7 +142,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         mainAxisSpacing: AppSpacing.lg,
                       ),
                       delegate: SliverChildBuilderDelegate(
-                        (context, index) => MovieCard(movie: movies[index], width: double.infinity),
+                        (context, index) {
+                          final movie = movies[index];
+                          return MovieCard(
+                            movie: movie,
+                            width: double.infinity,
+                            selected: _selected.contains(movie.id),
+                            onLongPress: () => _startSelection(movie),
+                            onTap: _selecting
+                                ? () => _toggleSelection(movie)
+                                : () => MovieDetailsScreen.open(context, movie),
+                          );
+                        },
                         childCount: movies.length,
                       ),
                     ),
@@ -144,6 +163,115 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  LibraryList get _currentList => switch (_tab) {
+        0 => LibraryList.watchlist,
+        1 => LibraryList.favorites,
+        _ => LibraryList.history,
+      };
+
+  List<Movie> get _currentMovies => switch (_tab) {
+        0 => _library.watchlist,
+        1 => _library.favorites,
+        _ => _library.history,
+      };
+
+  void _startSelection(Movie movie) {
+    setState(() {
+      _selecting = true;
+      _selected
+        ..clear()
+        ..add(movie.id);
+    });
+  }
+
+  void _toggleSelection(Movie movie) {
+    setState(() {
+      if (!_selected.remove(movie.id)) _selected.add(movie.id);
+      if (_selected.isEmpty) _selecting = false;
+    });
+  }
+
+  void _selectAll() {
+    setState(() {
+      _selected
+        ..clear()
+        ..addAll(_currentMovies.map((m) => m.id));
+    });
+  }
+
+  void _deselectAll() {
+    setState(() {
+      _selected.clear();
+      _selecting = false;
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    final list = _currentList;
+    final removed = _currentMovies.where((m) => _selected.contains(m.id)).toList();
+    if (removed.isEmpty) return;
+
+    setState(() {
+      _selected.clear();
+      _selecting = false;
+    });
+    await _library.removeMany(list, removed);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(LocalizationService()
+            .t('removed_count')
+            .replaceFirst('%n', '${removed.length}')),
+        action: SnackBarAction(
+          label: LocalizationService().t('undo'),
+          onPressed: () => _library.restoreMany(list, removed),
+        ),
+      ),
+    );
+  }
+
+  Widget _selectionBar(int total) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = LocalizationService();
+    final all = _selected.length == total && total > 0;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: t.t('cancel'),
+              icon: const Icon(Icons.close_rounded, size: 20),
+              onPressed: _deselectAll,
+            ),
+            Expanded(
+              child: Text(
+                t.t('selected_count').replaceFirst('%n', '${_selected.length}'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            TextButton(
+              onPressed: all ? _deselectAll : _selectAll,
+              child: Text(t.t(all ? 'deselect_all' : 'select_all')),
+            ),
+            IconButton(
+              tooltip: t.t('delete'),
+              icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+              onPressed: _selected.isEmpty ? null : _deleteSelected,
+            ),
+          ],
         ),
       ),
     );

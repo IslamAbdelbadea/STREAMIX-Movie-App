@@ -14,6 +14,9 @@ import '../models/movie.dart';
 /// offline and without an account. When someone is signed in, every change is
 /// mirrored to Firestore with `arrayUnion`/`arrayRemove`, which cannot race
 /// with a second device the way a read-modify-write can.
+/// The three lists a person keeps.
+enum LibraryList { watchlist, favorites, history }
+
 class LibraryRepository extends ChangeNotifier {
   LibraryRepository._();
 
@@ -118,6 +121,69 @@ class LibraryRepository extends ChangeNotifier {
     notifyListeners();
     unawaited(_syncToCloud(_favoritesKey, movie, added: added));
     return added;
+  }
+
+  /// Which list a bulk change is aimed at.
+  Future<void> removeMany(LibraryList list, Iterable<Movie> movies) async {
+    final ids = movies.map((m) => m.id).toSet();
+    if (ids.isEmpty) return;
+
+    switch (list) {
+      case LibraryList.watchlist:
+        _watchlist.removeAll(ids);
+        await _saveList(_watchlistKey, _watchlist);
+      case LibraryList.favorites:
+        _favorites.removeAll(ids);
+        await _saveList(_favoritesKey, _favorites);
+      case LibraryList.history:
+        _history.removeWhere(ids.contains);
+        final prefs = _prefs ??= await SharedPreferences.getInstance();
+        await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+    }
+
+    notifyListeners();
+    for (final movie in movies) {
+      final field = switch (list) {
+        LibraryList.watchlist => _watchlistKey,
+        LibraryList.favorites => _favoritesKey,
+        LibraryList.history => _historyKey,
+      };
+      unawaited(_syncToCloud(field, movie, added: false));
+    }
+  }
+
+  /// Puts films back where they were, for undo.
+  Future<void> restoreMany(LibraryList list, List<Movie> movies) async {
+    if (movies.isEmpty) return;
+
+    switch (list) {
+      case LibraryList.watchlist:
+        _watchlist.addAll(movies.map((m) => m.id));
+        await _saveList(_watchlistKey, _watchlist);
+      case LibraryList.favorites:
+        _favorites.addAll(movies.map((m) => m.id));
+        await _saveList(_favoritesKey, _favorites);
+      case LibraryList.history:
+        // Restored in the order they were shown, newest first.
+        final ids = movies.map((m) => m.id).toList();
+        _history.removeWhere(ids.contains);
+        _history.insertAll(0, ids);
+        final prefs = _prefs ??= await SharedPreferences.getInstance();
+        await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+    }
+
+    for (final movie in movies) {
+      await _persistMovie(movie);
+    }
+    notifyListeners();
+    for (final movie in movies) {
+      final field = switch (list) {
+        LibraryList.watchlist => _watchlistKey,
+        LibraryList.favorites => _favoritesKey,
+        LibraryList.history => _historyKey,
+      };
+      unawaited(_syncToCloud(field, movie, added: true));
+    }
   }
 
   /// Records that a movie was opened. Newest first, capped so it stays useful.
