@@ -156,6 +156,9 @@ class LocalizationService {
     'get_started': {'en': 'Get started', 'ar': 'يلا نبدأ'},
     'browse_as_guest': {'en': 'Browse without an account', 'ar': 'اتفرج من غير حساب'},
     'continue_as_guest': {'en': 'Continue as guest', 'ar': 'كمّل كزائر'},
+    'choose_from_gallery': {'en': 'Choose a photo from the gallery', 'ar': 'اختار صورة من المعرض'},
+    'remove_photo': {'en': 'Remove the photo', 'ar': 'شيل الصورة'},
+    'photo_not_changed': {'en': 'No photo was picked, so the avatar stays as it was.', 'ar': 'مفيش صورة اتاختارت، فالصورة زي ما هي.'},
     'accounts_unavailable': {
       'en': 'Accounts are unavailable right now. You can browse as a guest.',
       'ar': 'الحسابات مش متاحة دلوقتي. تقدر تتفرج كزائر.',

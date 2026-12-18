@@ -312,6 +312,9 @@ class _LoginScreenState extends State<LoginScreen> {
           maxWidth: 460,
           child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
+          // One group so the phone's password manager can save and refill the
+          // pair together instead of treating them as two loose boxes.
+          child: AutofillGroup(
           child: Form(
             key: _formKey,
             child: Column(
@@ -387,6 +390,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(height: 60),
                 TextFormField(
                   controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.username, AutofillHints.email],
                   style: TextStyle(
                       color: Theme.of(context).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
@@ -411,6 +417,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
                   style: TextStyle(
                       color: Theme.of(context).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
@@ -533,6 +541,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           ),
         ),
+      ),
       ),
     );
   }

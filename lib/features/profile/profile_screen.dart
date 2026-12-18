@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/profile_photo.dart';
 import '../../core/responsive.dart';
 import '../../core/view_mode.dart';
 import '../../data/library/library_repository.dart';
@@ -12,6 +13,7 @@ import '../details/movie_details_screen.dart';
 import '../../data/models/movie.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_list_tile.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/status_views.dart';
 import '../about/about_screen.dart';
 import '../auth/login_screen.dart';
@@ -187,6 +189,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// A photo from the gallery, or back to the preset. The preset picker lives
+  /// on the edit-profile screen; this sheet is the one-tap way to either.
+  Future<void> _chooseAvatar() async {
+    final photo = ProfilePhoto.instance;
+    final hasPhoto = photo.hasPhoto;
+
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.photo_library_outlined,
+                  color: Theme.of(sheetContext).colorScheme.primary),
+              title: Text(LocalizationService().t('choose_from_gallery')),
+              onTap: () => Navigator.pop(sheetContext, 'gallery'),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded,
+                    color: Theme.of(sheetContext).colorScheme.error),
+                title: Text(LocalizationService().t('remove_photo')),
+                onTap: () => Navigator.pop(sheetContext, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (choice == null || !mounted) return;
+
+    if (choice == 'remove') {
+      await photo.clear();
+      return;
+    }
+
+    final picked = await photo.pickFromGallery();
+    if (!picked && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocalizationService().t('photo_not_changed'))),
+      );
+    }
+  }
+
   LibraryList get _currentList => switch (_tab) {
         0 => LibraryList.watchlist,
         1 => LibraryList.favorites,
@@ -297,7 +348,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _header(bool signedIn) {
-    final scheme = Theme.of(context).colorScheme;
     final type = Theme.of(context).textTheme;
     final label = signedIn ? (_name.isNotEmpty ? _name : _email) : LocalizationService().t('guest');
 
@@ -310,18 +360,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: scheme.surfaceContainerHighest,
-              image: _avatar != null ? DecorationImage(image: AssetImage(_avatar!), fit: BoxFit.cover) : null,
-            ),
-            alignment: Alignment.center,
-            child: _avatar == null
-                ? Icon(AppIcons.profile, size: 28, color: scheme.onSurfaceVariant)
-                : null,
+          // The photo from the gallery wins, the preset is the fallback, and
+          // tapping it is how either changes.
+          ProfileAvatar(
+            presetAsset: _avatar,
+            size: 60,
+            onTap: _chooseAvatar,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

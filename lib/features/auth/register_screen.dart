@@ -296,6 +296,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
+        // One group so the phone's password manager saves the new login.
+        child: AutofillGroup(
         child: Column(
           children: [
             // Custom AppBar
@@ -365,6 +367,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _nameController,
                         hintText: LocalizationService().t('name'),
                         icon: Icons.person_outline,
+                        autofillHints: const [AutofillHints.name],
+                        keyboardType: TextInputType.name,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return LocalizationService()
@@ -381,6 +385,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _emailController,
                         hintText: LocalizationService().t('email'),
                         icon: Icons.email_outlined,
+                        autofillHints: const [AutofillHints.email],
                         keyboardType: TextInputType.emailAddress,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
@@ -403,6 +408,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hintText: LocalizationService().t('password'),
                             icon: Icons.lock_outline,
                             obscureText: obscurePassword,
+                            autofillHints: const [AutofillHints.newPassword],
                             suffixIcon: IconButton(
                               icon: Icon(
                                 obscurePassword
@@ -439,6 +445,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 LocalizationService().t('confirm_password'),
                             icon: Icons.lock_outline,
                             obscureText: obscureConfirmPassword,
+                            autofillHints: const [AutofillHints.newPassword],
                             suffixIcon: IconButton(
                               icon: Icon(
                                 obscureConfirmPassword
@@ -470,6 +477,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _phoneController,
                         hintText: LocalizationService().t('phone'),
                         icon: Icons.phone_outlined,
+                        autofillHints: const [AutofillHints.telephoneNumber],
                         keyboardType: TextInputType.phone,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
@@ -549,6 +557,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             if (widget.firstRun) _guestSection(context),
           ],
+        ),
         ),
       ),
     );
@@ -649,12 +658,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool obscureText = false,
     Widget? suffixIcon,
     String? Function(String?)? validator,
+    Iterable<String>? autofillHints,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       obscureText: obscureText,
       validator: validator,
+      // What the phone's password manager is allowed to fill in. Without these
+      // every field is an anonymous box, so nothing is offered or saved.
+      autofillHints: autofillHints,
+      textInputAction: TextInputAction.next,
       style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
       decoration: InputDecoration(
         hintText: hintText,

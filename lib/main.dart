@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'core/firebase_options.dart';
 import 'core/localization/localization_service.dart';
+import 'core/profile_photo.dart';
 import 'core/theme/theme_service.dart';
 import 'core/view_mode.dart';
 import 'data/library/library_repository.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   await ThemeService().init();
   await LocalizationService().init();
   await ViewModeService().init();
+  await ProfilePhoto.instance.load();
   await LibraryRepository.instance.load();
   await RatingRepository.instance.load();
   await SearchHistoryRepository.instance.load();
