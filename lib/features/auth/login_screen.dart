@@ -22,7 +22,12 @@ final kBorder = OutlineInputBorder(
 class LoginScreen extends StatefulWidget {
   static const String routeName = "login";
 
-  const LoginScreen({super.key});
+  /// When the screen was opened from inside the app (Profile, as a guest),
+  /// a successful sign-in returns to the shell that is already running
+  /// instead of replacing it with a second one.
+  const LoginScreen({super.key, this.popOnSuccess = false});
+
+  final bool popOnSuccess;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -187,7 +192,11 @@ class _LoginScreenState extends State<LoginScreen> {
               duration: Duration(seconds: 2),
             ),
           );
-          Navigator.pushReplacementNamed(context, MainScreen.routeName);
+          if (widget.popOnSuccess) {
+            Navigator.of(context).pop(true);
+          } else {
+            Navigator.pushReplacementNamed(context, MainScreen.routeName);
+          }
         }
       }
     } on FirebaseAuthException catch (e) {

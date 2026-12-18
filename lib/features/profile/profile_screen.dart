@@ -343,11 +343,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _goToLogin() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
+  /// Signing in is an upgrade from guest, not a replacement for the app:
+  /// the shell stays underneath, so backing out of sign-in costs nothing.
+  Future<void> _goToLogin() async {
+    final signedIn = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const LoginScreen(popOnSuccess: true)),
     );
+    if (!mounted) return;
+    if (signedIn == true) await _loadProfile();
   }
 }
 

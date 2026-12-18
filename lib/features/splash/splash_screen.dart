@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_assets.dart';
-import '../auth/login_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../shell/home_shell.dart';
 
@@ -37,7 +35,6 @@ class _SplashScreenState extends State<SplashScreen> {
     }
     final hasOnboarded = seenOnboarding || legacyFlag;
 
-    final User? user = _currentUser();
     final elapsed = DateTime.now().difference(started);
     const minimum = Duration(milliseconds: 900);
     if (elapsed < minimum) {
@@ -47,18 +44,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!hasOnboarded) {
       _go(const OnboardingScreen());
-    } else if (user != null) {
-      _go(const MainScreen());
     } else {
-      _go(const LoginScreen());
-    }
-  }
-
-  User? _currentUser() {
-    try {
-      return FirebaseAuth.instance.currentUser;
-    } catch (_) {
-      return null;
+      // Browsing is open: a signed-out visitor lands in the shell as a guest.
+      // Signing in is a choice made from Profile, never a gate at the door.
+      _go(const MainScreen());
     }
   }
 

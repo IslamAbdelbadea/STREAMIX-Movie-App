@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
-import '../auth/login_screen.dart';
 import '../shell/home_shell.dart';
 
 class _OnboardingPageData {
@@ -67,15 +66,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool get _isLast => _index == _pages.length - 1;
 
-  Future<void> _finish({required bool asGuest}) async {
+  /// Onboarding ends in the app itself. There is no sign-in gate: an account
+  /// is something a person adds later from Profile, if they want one.
+  Future<void> _finish() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(OnboardingScreen.completedKey, true);
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => asGuest ? const MainScreen() : const LoginScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const MainScreen()),
     );
   }
 
@@ -97,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => _finish(asGuest: false),
+                onPressed: () => _finish(),
                 child: Text(localizations.t('skip')),
               ),
             ),
@@ -135,7 +134,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: FilledButton(
                       onPressed: () {
                         if (_isLast) {
-                          _finish(asGuest: false);
+                          _finish();
                         } else {
                           _controller.nextPage(
                             duration: const Duration(milliseconds: 280),
@@ -155,10 +154,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () => _finish(asGuest: true),
-                    child: Text(localizations.t('browse_as_guest')),
                   ),
                 ],
               ),
