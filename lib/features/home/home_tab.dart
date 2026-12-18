@@ -284,8 +284,10 @@ class _HeroCard extends StatelessWidget {
                     movie.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                    // The hero sits on artwork behind a dark scrim, so its
+                    // text stays light in both themes.
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ),
                   ),
@@ -305,7 +307,7 @@ class _HeroCard extends StatelessWidget {
                       if (movie.year != null)
                         Text(
                           '  ·  ${movie.year}',
-                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+                          style: const TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                       const Spacer(),
                       Container(

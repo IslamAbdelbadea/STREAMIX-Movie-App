@@ -177,7 +177,7 @@ class _BackdropAppBar extends StatelessWidget {
                   colors: [
                     Colors.black.withValues(alpha: 0.35),
                     Colors.transparent,
-                    AppAssets.black,
+                    Theme.of(context).colorScheme.surface,
                   ],
                   stops: const [0, 0.45, 1],
                 ),
