@@ -8,9 +8,11 @@ import '../../data/models/movie.dart';
 import '../../data/models/movie_details.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/view_mode.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
+import '../../widgets/movie_list_tile.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/rating_label.dart';
 import '../../widgets/section_header.dart';
@@ -499,15 +501,32 @@ class _Similar extends StatelessWidget {
             title: LocalizationService().t('similar_movies'),
             actionLabel: fromModel ? LocalizationService().t('from_your_model') : null,
           ),
-          SizedBox(
-            height: 262,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: movies.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) => MovieCard(movie: movies[index]),
-            ),
+          // Same rule as the home shelves: a strip in the poster layout, a
+          // vertical list in the row layout.
+          ValueListenableBuilder<CollectionView>(
+            valueListenable: ViewModeService().notifier,
+            builder: (context, view, _) {
+              if (view == CollectionView.list) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Column(
+                    children: [
+                      for (final movie in movies) MovieListTile(movie: movie),
+                    ],
+                  ),
+                );
+              }
+              return SizedBox(
+                height: 262,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: movies.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => MovieCard(movie: movies[index]),
+                ),
+              );
+            },
           ),
         ],
       ),
