@@ -2,36 +2,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:streamix/features/auth/login_screen.dart';
+import 'package:streamix/features/home/home_tab.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/main.dart' as app;
 
-/// Runs on a real engine in a real browser (chrome, driven by chromedriver),
-/// not the widget tester. The widget test proves the callback navigates; this
-/// proves the button is on screen, hit-testable and navigates once the app is
-/// actually built and running.
+/// Runs on a real Flutter engine in a real browser (chrome, driven by
+/// chromedriver), not the widget tester. Nothing here is mocked: the app
+/// boots for real, reads its local stores, loads the bundled model and talks
+/// to TMDb over the network.
+///
+/// Rewritten for guest-by-default (5cc6b31). The old version asserted the
+/// sign-in screen and tapped "Browse without an account"; that gate is gone,
+/// so first run now lands straight in the shell.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the sign-in screen lets a person browse without an account',
+  testWidgets('first run lands in the shell with no sign-in gate',
       (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_complete', true);
 
     await app.main();
-    for (var i = 0; i < 24; i++) {
+
+    final shell = find.byType(MainScreen);
+    for (var i = 0; i < 120 && shell.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
 
-    final guest = find.text('Browse without an account');
-    expect(guest, findsWidgets,
-        reason: 'the guest button must be on the first screen a visitor sees');
-
-    await tester.tap(guest.first);
-    for (var i = 0; i < 24; i++) {
-      await tester.pump(const Duration(milliseconds: 250));
-    }
-
-    expect(find.byType(MainScreen), findsOneWidget,
-        reason: 'tapping browse-without-account must land in the shell');
+    expect(shell, findsOneWidget,
+        reason: 'first run must land in the shell');
+    expect(find.byType(LoginScreen), findsNothing,
+        reason: 'there must be no sign-in gate on first run');
+    expect(find.byType(HomeTab), findsOneWidget,
+        reason: 'the home tab is the landing surface');
   });
 }
