@@ -42,32 +42,64 @@ workflows:
             exit 1
           fi
           echo "TMDB_API_KEY is present."
+      - name: Install Chrome and a matching chromedriver
+        script: |
+          set -e
+          flutter config --enable-web
+          node --version || true
+          npx --yes @puppeteer/browsers install chrome@stable --path "$CM_BUILD_DIR/browsers"
+          npx --yes @puppeteer/browsers install chromedriver@stable --path "$CM_BUILD_DIR/browsers"
+          CHROME_BIN=$(find "$CM_BUILD_DIR/browsers/chrome" -type f -name "Google Chrome for Testing" | head -1)
+          DRIVER_BIN=$(find "$CM_BUILD_DIR/browsers/chromedriver" -type f -name chromedriver | head -1)
+          echo "chrome: $CHROME_BIN"
+          echo "driver: $DRIVER_BIN"
+          "$CHROME_BIN" --version
+          "$DRIVER_BIN" --version
+          echo "CHROME_EXECUTABLE=$CHROME_BIN" >> "$CM_ENV"
+          echo "PATH=$PATH:$(dirname "$DRIVER_BIN")" >> "$CM_ENV"
       - name: Start chromedriver
         script: |
-          flutter config --enable-web
           chromedriver --port=4444 > "$CM_BUILD_DIR/chromedriver.log" 2>&1 &
-          sleep 3
+          sleep 4
           curl -s http://localhost:4444/status || true
+          echo
+          cat "$CM_BUILD_DIR/chromedriver.log" || true
       - name: Integration tests - first run lands in the shell
         script: |
           set -o pipefail
-          flutter drive \
+          timeout 480 flutter drive \
             --driver=test_driver/integration_test.dart \
             --target=integration_test/guest_flow_test.dart \
             -d chrome \
             --web-port=8123 \
             --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
             2>&1 | tee "$CM_BUILD_DIR/drive-guest.log"
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "=== drive exited $status; last 200 log lines ==="
+            tail -200 "$CM_BUILD_DIR/drive-guest.log"
+            echo "=== chromedriver.log ==="
+            tail -60 "$CM_BUILD_DIR/chromedriver.log" || true
+            exit "$status"
+          fi
       - name: Integration tests - app flows
         script: |
           set -o pipefail
-          flutter drive \
+          timeout 600 flutter drive \
             --driver=test_driver/integration_test.dart \
             --target=integration_test/app_flows_test.dart \
             -d chrome \
             --web-port=8124 \
             --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
             2>&1 | tee "$CM_BUILD_DIR/drive-flows.log"
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "=== drive exited $status; last 200 log lines ==="
+            tail -200 "$CM_BUILD_DIR/drive-flows.log"
+            echo "=== chromedriver.log ==="
+            tail -60 "$CM_BUILD_DIR/chromedriver.log" || true
+            exit "$status"
+          fi
     artifacts:
       - $CM_BUILD_DIR/drive-guest.log
       - $CM_BUILD_DIR/drive-flows.log
