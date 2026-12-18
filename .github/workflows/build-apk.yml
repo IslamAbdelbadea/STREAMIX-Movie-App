@@ -1,4 +1,6 @@
-name: Build and check
+# Release APKs are built on Codemagic, where the signing keystore lives, so this
+# workflow guards the code itself: static analysis and unit tests.
+name: Analyse and test
 
 on:
   workflow_dispatch:
@@ -26,39 +28,3 @@ jobs:
         run: flutter analyze
       - name: Unit tests
         run: flutter test
-
-  build:
-    name: Build release APK
-    needs: check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.35.7'
-          channel: stable
-          cache: true
-      - name: Check that the TMDB key secret exists
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: |
-          if [ -z "$TMDB_API_KEY" ]; then
-            echo "::error::The TMDB_API_KEY repository secret is not set. Add it in Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-          echo "TMDB_API_KEY secret is present."
-      - run: flutter pub get
-      - name: Build release APK
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: flutter build apk --release --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: streamix-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
