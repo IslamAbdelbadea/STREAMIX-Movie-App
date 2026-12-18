@@ -174,7 +174,7 @@ class _BackdropAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = movie.backdropUrl(size: 'w780') ?? movie.posterUrl(size: 'w500');
+    final image = movie.backdropUrl(size: 'w1280') ?? movie.posterUrl(size: 'w780');
 
     return SliverAppBar(
       expandedHeight: 320,
@@ -239,7 +239,7 @@ class _FilmHeader extends StatelessWidget {
     // The poster and the text beside it should read as one block: a poster
     // much taller than its text leaves a dead gap under the meta line.
     final posterWidth = compact ? 96.0 : 116.0;
-    final poster = movie.posterUrl(size: 'w342');
+    final poster = movie.posterUrl(size: 'w500');
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

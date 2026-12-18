@@ -273,8 +273,8 @@ class _HeroCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             PosterImage(
-              url: movie.backdropUrl(size: 'w780') ??
-                  movie.posterUrl(size: 'w500'),
+              url: movie.backdropUrl(size: 'w1280') ??
+                  movie.posterUrl(size: 'w780'),
               borderRadius: 0,
             ),
             DecoratedBox(
