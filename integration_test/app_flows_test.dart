@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+
+import 'package:streamix/core/localization/localization_service.dart';
+import 'package:streamix/features/details/movie_details_screen.dart';
+import 'package:streamix/features/person/person_screen.dart';
+import 'package:streamix/features/shell/home_shell.dart';
+import 'package:streamix/main.dart' as app;
+import 'package:streamix/widgets/actor_card.dart';
+import 'package:streamix/widgets/movie_card.dart';
+
+/// End-to-end flows on a real engine (chrome, driven by chromedriver).
+/// Nothing is mocked: real TMDb calls, real asset reads, the real bundled
+/// model. Every wait is wall-clock because network and image work happen
+/// between frames.
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> pumpFor(
+    WidgetTester tester,
+    Duration duration, {
+    Duration step = const Duration(milliseconds: 250),
+  }) async {
+    final end = DateTime.now().add(duration);
+    while (DateTime.now().isBefore(end)) {
+      await tester.pump(step);
+    }
+  }
+
+  Future<bool> waitFor(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 40),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(end)) {
+      if (finder.evaluate().isNotEmpty) return true;
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    return finder.evaluate().isNotEmpty;
+  }
+
+  void dumpText(WidgetTester tester, String label) {
+    final seen = <String>[];
+    for (final element in find.byType(Text).evaluate()) {
+      final widget = element.widget as Text;
+      final data = widget.data ?? widget.textSpan?.toPlainText();
+      if (data != null && data.trim().isNotEmpty) seen.add(data.trim());
+    }
+    debugPrint('--- visible text at failure: $label ---');
+    debugPrint(seen.take(80).join(' | '));
+    debugPrint('--- end $label ---');
+  }
+
+  Finder tabLabel(String label) => find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => widget is NavigationBar || widget is NavigationRail,
+        ),
+        matching: find.text(label),
+      );
+
+  Future<void> goToTab(WidgetTester tester, String label) async {
+    final tab = tabLabel(label);
+    if (!await waitFor(tester, tab, timeout: const Duration(seconds: 15))) {
+      throw StateError('no navigation tab labelled "$label"');
+    }
+    await tester.tap(tab.first);
+    await pumpFor(tester, const Duration(seconds: 2));
+  }
+
+  Future<void> openFirstFilm(WidgetTester tester) async {
+    if (find.byType(MovieDetailsScreen).evaluate().isNotEmpty) return;
+    await goToTab(tester, LocalizationService().t('home'));
+    final cards = find.byType(MovieCard);
+    if (!await waitFor(tester, cards, timeout: const Duration(seconds: 60))) {
+      throw StateError('the home feed rendered no films');
+    }
+    try {
+      await tester.ensureVisible(cards.first);
+    } catch (_) {
+      // The card is already on screen in most layouts.
+    }
+    await tester.tap(cards.first, warnIfMissed: false);
+    if (!await waitFor(tester, find.byType(MovieDetailsScreen),
+        timeout: const Duration(seconds: 40))) {
+      throw StateError('tapping a film did not open the film page');
+    }
+    // Trailer, providers and rating arrive from TMDb after the page paints.
+    await pumpFor(tester, const Duration(seconds: 8));
+  }
+
+  testWidgets('the app starts and the home feed loads films', (tester) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboarding_complete', true);
+
+      await app.main();
+
+      if (!await waitFor(tester, find.byType(MainScreen),
+          timeout: const Duration(seconds: 40))) {
+        throw StateError('the shell never appeared');
+      }
+      if (!await waitFor(tester, find.byType(MovieCard),
+          timeout: const Duration(seconds: 60))) {
+        throw StateError('no film card appeared on the home feed');
+      }
+    } catch (_) {
+      dumpText(tester, 'home feed');
+      rethrow;
+    }
+  });
+
+  testWidgets('opening a film shows the film page', (tester) async {
+    try {
+      await openFirstFilm(tester);
+      expect(find.byType(MovieDetailsScreen), findsOneWidget);
+    } catch (_) {
+      dumpText(tester, 'open film');
+      rethrow;
+    }
+  });
+
+  testWidgets('rating a film records the rating', (tester) async {
+    try {
+      await openFirstFilm(tester);
+      final star = find.byIcon(Icons.star_outline_rounded);
+      if (!await waitFor(tester, star, timeout: const Duration(seconds: 15))) {
+        throw StateError('the film page shows no rating stars');
+      }
+      await tester.tap(star.first);
+      await pumpFor(tester, const Duration(seconds: 2));
+      expect(find.textContaining('/5'), findsWidgets,
+          reason: 'rating a film must show the rating that was set');
+    } catch (_) {
+      dumpText(tester, 'rate film');
+      rethrow;
+    }
+  });
+
+  testWidgets('the trailer surface opens', (tester) async {
+    try {
+      await openFirstFilm(tester);
+      final play = find.byIcon(Icons.play_arrow_rounded);
+      if (!await waitFor(tester, play, timeout: const Duration(seconds: 20))) {
+        throw StateError(
+            'the film page offers no trailer to play (no trailer for this film)');
+      }
+      await tester.tap(play.first);
+      if (!await waitFor(tester, find.byType(YoutubePlayer),
+          timeout: const Duration(seconds: 40))) {
+        throw StateError('tapping play did not mount the trailer player');
+      }
+      expect(find.byType(YoutubePlayer), findsWidgets);
+    } catch (_) {
+      dumpText(tester, 'trailer');
+      rethrow;
+    }
+  });
+
+  testWidgets('the where-to-watch row is on the film page', (tester) async {
+    try {
+      await openFirstFilm(tester);
+      final title = LocalizationService().t('where_to_watch');
+      if (!await waitFor(tester, find.text(title),
+          timeout: const Duration(seconds: 25))) {
+        throw StateError(
+            'no "$title" row: this film has no providers for the region');
+      }
+      expect(find.text(title), findsWidgets);
+    } catch (_) {
+      dumpText(tester, 'where to watch');
+      rethrow;
+    }
+  });
+
+  testWidgets('a person page opens from the cast', (tester) async {
+    try {
+      await openFirstFilm(tester);
+      final scrollable = find
+          .descendant(
+            of: find.byType(MovieDetailsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.byType(ActorCard).first,
+        320,
+        scrollable: scrollable,
+        maxScrolls: 60,
+      );
+      await pumpFor(tester, const Duration(seconds: 1));
+      await tester.tap(find.byType(ActorCard).first, warnIfMissed: false);
+      if (!await waitFor(tester, find.byType(PersonScreen),
+          timeout: const Duration(seconds: 40))) {
+        throw StateError('tapping a cast member did not open a person page');
+      }
+      expect(find.byType(PersonScreen), findsOneWidget);
+    } catch (_) {
+      dumpText(tester, 'person page');
+      rethrow;
+    }
+  });
+
+  testWidgets('search submits and returns films', (tester) async {
+    try {
+      // Leave the film page if the earlier flow left one open.
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      while (navigator.canPop()) {
+        navigator.pop();
+        await pumpFor(tester, const Duration(milliseconds: 600));
+      }
+      await pumpFor(tester, const Duration(seconds: 1));
+
+      await goToTab(tester, LocalizationService().t('search'));
+      final field = find.byType(TextField);
+      if (!await waitFor(tester, field, timeout: const Duration(seconds: 20))) {
+        throw StateError('the search tab has no text field');
+      }
+      await tester.enterText(field.first, 'matrix');
+      await pumpFor(tester, const Duration(milliseconds: 800));
+      try {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+      } catch (_) {
+        // On web the real platform text input handles submit; the debounced
+        // search below covers the same path.
+      }
+      if (!await waitFor(tester, find.byType(MovieCard),
+          timeout: const Duration(seconds: 60))) {
+        throw StateError('searching for "matrix" returned no films');
+      }
+      expect(find.byType(MovieCard), findsWidgets);
+    } catch (_) {
+      dumpText(tester, 'search');
+      rethrow;
+    }
+  });
+}
