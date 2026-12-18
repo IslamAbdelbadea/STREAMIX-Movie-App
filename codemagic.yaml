@@ -42,20 +42,21 @@ workflows:
             exit 1
           fi
           echo "TMDB_API_KEY is present."
-      - name: Install Chrome and a matching chromedriver
+      - name: Install a chromedriver that matches the installed Chrome
         script: |
           set -e
           flutter config --enable-web
           node --version || true
-          npx --yes @puppeteer/browsers install chrome@stable --path "$CM_BUILD_DIR/browsers"
-          npx --yes @puppeteer/browsers install chromedriver@stable --path "$CM_BUILD_DIR/browsers"
-          CHROME_BIN=$(find "$CM_BUILD_DIR/browsers/chrome" -type f -name "Google Chrome for Testing" | head -1)
-          DRIVER_BIN=$(find "$CM_BUILD_DIR/browsers/chromedriver" -type f -name chromedriver | head -1)
-          echo "chrome: $CHROME_BIN"
-          echo "driver: $DRIVER_BIN"
+          CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
           "$CHROME_BIN" --version
+          FULL=$("$CHROME_BIN" --version | sed -E 's/.* ([0-9][0-9.]*).*/\1/')
+          MAJOR=${FULL%%.*}
+          echo "installed chrome: $FULL (major $MAJOR)"
+          npx --yes @puppeteer/browsers install "chromedriver@$FULL" --path "$CM_BUILD_DIR/browsers" \
+            || npx --yes @puppeteer/browsers install "chromedriver@$MAJOR" --path "$CM_BUILD_DIR/browsers"
+          DRIVER_BIN=$(find "$CM_BUILD_DIR/browsers/chromedriver" -type f -name chromedriver | head -1)
+          echo "driver: $DRIVER_BIN"
           "$DRIVER_BIN" --version
-          echo "CHROME_EXECUTABLE=$CHROME_BIN" >> "$CM_ENV"
           echo "PATH=$(dirname "$DRIVER_BIN"):$PATH" >> "$CM_ENV"
       - name: Start chromedriver
         script: |
