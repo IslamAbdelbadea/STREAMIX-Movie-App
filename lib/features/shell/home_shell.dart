@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/wordmark.dart';
 import '../browse/browse_tab.dart';
 import '../home/home_tab.dart';
 import '../profile/profile_screen.dart';
@@ -133,19 +134,12 @@ class _Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset('assets/images/logo.png', width: 26, height: 26),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          'STREAMIX',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: 2.4,
-              ),
-        ),
-      ],
+    return StreamixWordmark(
+      gap: AppSpacing.sm,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 2.4,
+          ),
     );
   }
 }

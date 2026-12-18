@@ -8,7 +8,7 @@ import '../../data/models/media_item.dart';
 import '../../data/models/person.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
-import '../../widgets/poster_grid.dart';
+import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
 import '../details/movie_details_screen.dart';
@@ -70,18 +70,24 @@ class _SearchTabState extends State<SearchTab> {
                     decoration: InputDecoration(
                       hintText: t.t('search_hint'),
                       prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _controller,
-                        builder: (context, value, _) {
-                          if (value.text.isEmpty) return const SizedBox.shrink();
-                          return IconButton(
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _controller.clear();
-                              _cubit.queryChanged('');
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _controller,
+                            builder: (context, value, _) {
+                              if (value.text.isEmpty) return const SizedBox.shrink();
+                              return IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () {
+                                  _controller.clear();
+                                  _cubit.queryChanged('');
+                                },
+                              );
                             },
-                          );
-                        },
+                          ),
+                          const CollectionViewToggle(),
+                        ],
                       ),
                     ),
                   ),
@@ -163,7 +169,7 @@ class _SearchTabState extends State<SearchTab> {
     if (isPeople) return _peopleBody(state);
 
     if (state.isSearching && isEmpty) {
-      return const PosterGrid(movies: [], skeletonCount: 6);
+      return const MovieCollection(movies: [], skeletonCount: 6);
     }
 
     if (state.error != null && isEmpty) {
@@ -185,7 +191,7 @@ class _SearchTabState extends State<SearchTab> {
 
     final byId = {for (final item in state.items) item.id: item};
 
-    return PosterGrid(
+    return MovieCollection(
       movies: state.items.map((i) => i.toMovie()).toList(),
       controller: _scrollController,
       skeletonCount: state.isLoadingMore ? 2 : 0,
@@ -205,7 +211,7 @@ class _SearchTabState extends State<SearchTab> {
     final scheme = Theme.of(context).colorScheme;
 
     if (state.isSearching && state.people.isEmpty) {
-      return const PosterGrid(movies: [], skeletonCount: 6);
+      return const MovieCollection(movies: [], skeletonCount: 6);
     }
 
     if (state.error != null && state.people.isEmpty) {

@@ -6,10 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/responsive.dart';
+import '../../core/view_mode.dart';
 import '../../data/library/library_repository.dart';
 import '../details/movie_details_screen.dart';
 import '../../data/models/movie.dart';
 import '../../widgets/movie_card.dart';
+import '../../widgets/movie_list_tile.dart';
 import '../../widgets/status_views.dart';
 import '../about/about_screen.dart';
 import '../auth/login_screen.dart';
@@ -89,7 +91,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: _library,
+          // Both the saved lists and the grid/list choice repaint this tab.
+          listenable: Listenable.merge([_library, ViewModeService().notifier]),
           builder: (context, _) {
             final movies = switch (_tab) {
               0 => _library.watchlist,
@@ -131,32 +134,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       AppSpacing.lg,
                       AppSpacing.lg,
                     ),
-                    sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 150,
-                        mainAxisExtent: MovieCard.heightForWidth(
-                          context,
-                          (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
-                        ),
-                        crossAxisSpacing: AppSpacing.md,
-                        mainAxisSpacing: AppSpacing.lg,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final movie = movies[index];
-                          return MovieCard(
-                            movie: movie,
-                            width: double.infinity,
-                            selected: _selected.contains(movie.id),
-                            onLongPress: () => _startSelection(movie),
-                            onTap: _selecting
-                                ? () => _toggleSelection(movie)
-                                : () => MovieDetailsScreen.open(context, movie),
-                          );
-                        },
-                        childCount: movies.length,
-                      ),
-                    ),
+                    sliver: ViewModeService().isList
+                        ? SliverList.separated(
+                            itemCount: movies.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 2),
+                            itemBuilder: (context, index) {
+                              final movie = movies[index];
+                              return MovieListTile(
+                                movie: movie,
+                                selected: _selected.contains(movie.id),
+                                onLongPress: () => _startSelection(movie),
+                                onTap: _selecting
+                                    ? () => _toggleSelection(movie)
+                                    : () => MovieDetailsScreen.open(context, movie),
+                              );
+                            },
+                          )
+                        : SliverGrid(
+                            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 150,
+                              mainAxisExtent: MovieCard.heightForWidth(
+                                context,
+                                (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
+                              ),
+                              crossAxisSpacing: AppSpacing.md,
+                              mainAxisSpacing: AppSpacing.lg,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final movie = movies[index];
+                                return MovieCard(
+                                  movie: movie,
+                                  width: double.infinity,
+                                  selected: _selected.contains(movie.id),
+                                  onLongPress: () => _startSelection(movie),
+                                  onTap: _selecting
+                                      ? () => _toggleSelection(movie)
+                                      : () => MovieDetailsScreen.open(context, movie),
+                                );
+                              },
+                              childCount: movies.length,
+                            ),
+                          ),
                   ),
                 SliverToBoxAdapter(child: _menu(signedIn)),
               ],

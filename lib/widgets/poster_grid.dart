@@ -14,6 +14,8 @@ class PosterGrid extends StatelessWidget {
     super.key,
     required this.movies,
     this.onTapMovie,
+    this.onLongPressMovie,
+    this.selectedIds = const <int>{},
     this.controller,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
     this.maxCrossAxisExtent = 150,
@@ -25,6 +27,10 @@ class PosterGrid extends StatelessWidget {
 
   final List<Movie> movies;
   final void Function(Movie movie)? onTapMovie;
+  final void Function(Movie movie)? onLongPressMovie;
+
+  /// Films drawn with a check and a tint while they are part of a selection.
+  final Set<int> selectedIds;
   final ScrollController? controller;
   final EdgeInsets padding;
   final double maxCrossAxisExtent;
@@ -62,7 +68,11 @@ class PosterGrid extends StatelessWidget {
             return MovieCard(
               movie: movie,
               width: cellWidth,
+              selected: selectedIds.contains(movie.id),
               onTap: onTapMovie == null ? null : () => onTapMovie!(movie),
+              onLongPress: onLongPressMovie == null
+                  ? null
+                  : () => onLongPressMovie!(movie),
             );
           },
         );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_service.dart';
+import '../../core/view_mode.dart';
 import '../../core/responsive.dart';
 import '../../data/local/app_cache.dart';
 import '../../data/library/library_repository.dart';
@@ -20,12 +21,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _isDarkMode;
   final LocalizationService _localization = LocalizationService();
   final ThemeService _themeService = ThemeService();
+  final ViewModeService _viewMode = ViewModeService();
 
   @override
   void initState() {
     super.initState();
     _isDarkMode = _themeService.isDarkMode;
     _localization.localeNotifier.addListener(_onLocaleChanged);
+    _viewMode.notifier.addListener(_onLocaleChanged);
   }
 
   void _onLocaleChanged() {
@@ -35,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _localization.localeNotifier.removeListener(_onLocaleChanged);
+    _viewMode.notifier.removeListener(_onLocaleChanged);
     super.dispose();
   }
 
@@ -89,6 +93,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _localization.t('darkMode'),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
+              ),
+            ],
+          ),
+          _sectionTitle(_localization.t('poster_layout')),
+          _card(
+            children: [
+              _choiceRow(
+                label: _localization.t('view_grid'),
+                selected: _viewMode.view == CollectionView.grid,
+                onTap: () => _viewMode.set(CollectionView.grid),
+              ),
+              _divider(),
+              _choiceRow(
+                label: _localization.t('view_list'),
+                selected: _viewMode.view == CollectionView.list,
+                onTap: () => _viewMode.set(CollectionView.list),
               ),
             ],
           ),

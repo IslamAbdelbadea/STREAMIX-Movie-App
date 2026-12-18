@@ -8,6 +8,8 @@ import '../../data/ratings/rating_repository.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
 import '../../widgets/movie_card.dart';
+import '../../widgets/movie_collection.dart';
+import '../../widgets/wordmark.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
@@ -161,16 +163,17 @@ class _HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          Image.asset('assets/images/logo.png', width: 30, height: 30),
-          const SizedBox(width: 10),
-          Text(
-            'STREAMIX',
+          StreamixWordmark(
+            markSize: 30,
+            gap: 10,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 3,
                 ),
           ),
+          const Spacer(),
+          const CollectionViewToggle(),
         ],
       ),
     );

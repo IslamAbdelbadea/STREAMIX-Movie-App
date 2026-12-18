@@ -4,11 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/view_mode.dart';
 import '../../data/models/media_item.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/person.dart';
 
 import '../../widgets/movie_card.dart';
+import '../../widgets/movie_list_tile.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_views.dart';
@@ -38,12 +40,20 @@ class _PersonScreenState extends State<PersonScreen> {
 
   @override
   void initState() {
+    // The grid/list choice is app-wide, so this screen has to repaint when it
+    // changes rather than waiting for the next visit.
+    ViewModeService().notifier.addListener(_onLayoutChanged);
     super.initState();
     _cubit = PersonCubit(Services.person, widget.personId)..load();
   }
 
+  void _onLayoutChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ViewModeService().notifier.removeListener(_onLayoutChanged);
     _cubit.close();
     super.dispose();
   }
@@ -96,22 +106,29 @@ class _PersonScreenState extends State<PersonScreen> {
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 150,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 18,
-                      mainAxisExtent: MovieCard.heightForWidth(
-                            context,
-                            (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
-                          ) +
-                          22,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) => _CreditPoster(credit: list[index]),
-                      childCount: list.length,
-                    ),
-                  ),
+                  sliver: ViewModeService().isList
+                      ? SliverList.separated(
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 2),
+                          itemBuilder: (context, index) =>
+                              _CreditRow(credit: list[index]),
+                        )
+                      : SliverGrid(
+                          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 150,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 18,
+                            mainAxisExtent: MovieCard.heightForWidth(
+                                  context,
+                                  (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
+                                ) +
+                                22,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) => _CreditPoster(credit: list[index]),
+                            childCount: list.length,
+                          ),
+                        ),
                 ),
               const SliverToBoxAdapter(
                 child: Padding(
@@ -236,6 +253,36 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// A credit as the app's own film model, so both layouts draw the same film.
+Movie _movieFor(Credit credit) => Movie(
+      id: credit.id,
+      title: credit.title,
+      posterPath: credit.posterPath,
+      releaseDate: credit.year == null ? null : '${credit.year}-01-01',
+      voteAverage: credit.voteAverage,
+    );
+
+class _CreditRow extends StatelessWidget {
+  const _CreditRow({required this.credit});
+
+  final Credit credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final movie = _movieFor(credit);
+    final note = credit.character.isNotEmpty ? credit.character : credit.job;
+    return MovieListTile(
+      movie: movie,
+      note: note,
+      onTap: () => MovieDetailsScreen.open(
+        context,
+        movie,
+        isTv: credit.type == MediaType.tv,
+      ),
+    );
+  }
+}
+
 class _CreditPoster extends StatelessWidget {
   const _CreditPoster({required this.credit});
 
@@ -244,13 +291,7 @@ class _CreditPoster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final movie = Movie(
-      id: credit.id,
-      title: credit.title,
-      posterPath: credit.posterPath,
-      releaseDate: credit.year == null ? null : '${credit.year}-01-01',
-      voteAverage: credit.voteAverage,
-    );
+    final movie = _movieFor(credit);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

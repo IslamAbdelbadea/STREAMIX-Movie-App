@@ -6,7 +6,7 @@ import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
-import '../../widgets/poster_grid.dart';
+import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
 
@@ -65,12 +65,28 @@ class _BrowseTabState extends State<BrowseTab> {
     if (widget.title == null) return Scaffold(body: SafeArea(child: body));
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title!)),
+      appBar: AppBar(
+        title: Text(widget.title!),
+        actions: const [CollectionViewToggle(), SizedBox(width: 4)],
+      ),
       body: body,
     );
   }
 
   Widget _buildGenreBar(BrowseState state) {
+    // The layout switch sits at the end of the genre row: this tab is the main
+    // place posters are browsed, so the choice belongs on it, not only on the
+    // see-all screens.
+    return Row(
+      children: [
+        Expanded(child: _genreChips(state)),
+        const CollectionViewToggle(),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  Widget _genreChips(BrowseState state) {
     return SizedBox(
       height: 56,
       child: ListView.separated(
@@ -105,7 +121,7 @@ class _BrowseTabState extends State<BrowseTab> {
 
   Widget _buildGrid(BrowseState state) {
     if (state.isLoading && state.movies.isEmpty) {
-      return const PosterGrid(movies: [], skeletonCount: 8);
+      return const MovieCollection(movies: [], skeletonCount: 8);
     }
 
     if (state.error != null && state.movies.isEmpty) {
@@ -124,7 +140,7 @@ class _BrowseTabState extends State<BrowseTab> {
       color: AppAssets.primary,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       onRefresh: _cubit.refresh,
-      child: PosterGrid(
+      child: MovieCollection(
         movies: state.movies,
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),

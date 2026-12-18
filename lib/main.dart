@@ -5,6 +5,7 @@ import 'app.dart';
 import 'core/firebase_options.dart';
 import 'core/localization/localization_service.dart';
 import 'core/theme/theme_service.dart';
+import 'core/view_mode.dart';
 import 'data/library/library_repository.dart';
 import 'data/local/search_history_repository.dart';
 import 'data/ratings/rating_repository.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   await _initFirebase();
   await ThemeService().init();
   await LocalizationService().init();
+  await ViewModeService().init();
   await LibraryRepository.instance.load();
   await RatingRepository.instance.load();
   await SearchHistoryRepository.instance.load();

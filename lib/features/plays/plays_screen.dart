@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
-import '../../widgets/poster_grid.dart';
+import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
 import '../details/movie_details_screen.dart';
@@ -97,7 +97,7 @@ class _PlaysScreenState extends State<PlaysScreen> {
 
   Widget _body(PlaysState state, LocalizationService t) {
     if (state.isLoading || state.isSearching) {
-      return const PosterGrid(movies: [], skeletonCount: 8);
+      return const MovieCollection(movies: [], skeletonCount: 8);
     }
 
     if (state.error != null && state.visible.isEmpty) {
@@ -127,7 +127,7 @@ class _PlaysScreenState extends State<PlaysScreen> {
             ),
           ),
         Expanded(
-          child: PosterGrid(
+          child: MovieCollection(
             movies: state.visible,
             onTapMovie: (movie) => MovieDetailsScreen.open(context, movie),
           ),
