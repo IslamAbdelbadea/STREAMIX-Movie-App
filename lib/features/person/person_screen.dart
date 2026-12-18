@@ -8,6 +8,7 @@ import '../../data/models/media_item.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/person.dart';
 
+import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_views.dart';
@@ -93,10 +94,24 @@ class _PersonScreenState extends State<PersonScreen> {
                   child: EmptyView(message: t.t('no_results'), icon: Icons.movie_filter_outlined),
                 )
               else
-                SliverList.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, index) => _CreditTile(credit: list[index]),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 150,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 18,
+                      mainAxisExtent: MovieCard.heightForWidth(
+                            context,
+                            (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
+                          ) +
+                          22,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _CreditPoster(credit: list[index]),
+                      childCount: list.length,
+                    ),
+                  ),
                 ),
               const SliverToBoxAdapter(
                 child: Padding(
@@ -221,48 +236,50 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _CreditTile extends StatelessWidget {
-  const _CreditTile({required this.credit});
+class _CreditPoster extends StatelessWidget {
+  const _CreditPoster({required this.credit});
 
   final Credit credit;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final movie = Movie(
+      id: credit.id,
+      title: credit.title,
+      posterPath: credit.posterPath,
+      releaseDate: credit.year == null ? null : '${credit.year}-01-01',
+      voteAverage: credit.voteAverage,
+    );
 
-    return ListTile(
-      onTap: () => MovieDetailsScreen.open(
-        context,
-        Movie(
-          id: credit.id,
-          title: credit.title,
-          posterPath: credit.posterPath,
-          releaseDate: credit.year == null ? null : '${credit.year}-01-01',
-          voteAverage: credit.voteAverage,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MovieCard(
+          movie: movie,
+          width: double.infinity,
+          onTap: () => MovieDetailsScreen.open(
+            context,
+            movie,
+            isTv: credit.type == MediaType.tv,
+          ),
         ),
-        isTv: credit.type == MediaType.tv,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      leading: SizedBox(
-        width: 46,
-        child: PosterImage(url: credit.posterUrl, borderRadius: 8, aspectRatio: 2 / 3),
-      ),
-      title: Text(
-        credit.title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: scheme.onSurface, fontSize: 14, fontWeight: FontWeight.w500),
-      ),
-      subtitle: Text(
-        [
-          if (credit.role.isNotEmpty) credit.role,
-          if (credit.year != null) credit.year!,
-          if (credit.type == MediaType.tv) LocalizationService().t('series'),
-        ].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-      ),
+        if (credit.role.isNotEmpty)
+          SizedBox(
+            height: 16,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                credit.role,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11, height: 1.2),
+              ),
+            ),
+          ),
+      ],
     );
   }
+
 }

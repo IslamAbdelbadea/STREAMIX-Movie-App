@@ -124,7 +124,9 @@ void main() {
     expect(find.text('Keanu Reeves'), findsWidgets);
     expect(find.textContaining('Beirut'), findsOneWidget);
     expect(find.text('The Matrix'), findsOneWidget);
-    expect(find.text('John Wick'), findsOneWidget);
+    // The character he plays in it is also called John Wick, and the poster
+    // tile now shows both the title and the role.
+    expect(find.text('John Wick'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
