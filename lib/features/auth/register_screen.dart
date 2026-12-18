@@ -3,9 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/first_run.dart';
-import 'package:streamix/core/theme/app_theme.dart';
+import 'package:streamix/core/profile_photo.dart';
+import 'package:streamix/widgets/profile_avatar.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/features/shell/home_shell.dart';
+import 'package:streamix/widgets/google_sign_in_button.dart';
 
 // Define constants for colors and styles to improve maintainability
 const kBackgroundColor = Color(0xFF0A1220);
@@ -51,7 +53,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final obscurePasswordNotifier = ValueNotifier<bool>(true);
   final obscureConfirmPasswordNotifier = ValueNotifier<bool>(true);
 
-  int _selectedAvatar = 1;
   bool _isLoading = false;
 
   /// Firebase is optional at startup, so asking for the instances must not
@@ -128,7 +129,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             'phone': _phoneController.text.trim(),
             'gender': 'not_selected',
             'about_me': '',
-            'avatar_index': _selectedAvatar,
             'created_at': DateTime.now().toIso8601String(),
             'watchlist': [],
             'history': [],
@@ -345,24 +345,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Image.asset('assets/images/logo.png', height: 44),
                         const SizedBox(height: 18),
                       ],
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _buildAvatarOption(0, '👨‍💼', AppTheme.brand),
-                          _buildAvatarOption(1, '👨', AppTheme.brandDeep),
-                          _buildAvatarOption(2, '👨‍🦰',
-                              Theme.of(context).colorScheme.primary),
-                        ],
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        LocalizationService().t('pick_avatar'),
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.labelSmall?.color,
-                          fontSize: 14,
-                        ),
-                      ),
-                      SizedBox(height: 40),
+                      // A real photo, picked from the gallery, instead of three
+                      // preset faces: the picture someone chooses is their own,
+                      // and it is optional.
+                      _buildPhotoPicker(),
+                      SizedBox(height: 36),
                       _buildTextField(
                         controller: _nameController,
                         hintText: LocalizationService().t('name'),
@@ -522,6 +509,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      GoogleSignInButton(onSignedIn: _signedInWithGoogle),
                       SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -561,6 +550,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       ),
     );
+  }
+
+  /// A Google account is an account: the first-run screen is done with, and the
+  /// person lands in the app signed in.
+  Future<void> _signedInWithGoogle(User user) async {
+    await FirstRun.markSeen();
+    try {
+      final firestore = _firestore;
+      if (firestore != null) {
+        await firestore.collection('users').doc(user.uid).set({
+          'name': user.displayName ?? '',
+          'email': user.email ?? '',
+          'lastSeen': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    } catch (error) {
+      // The account exists either way; a failed profile write is not a reason
+      // to keep someone on the sign-up screen.
+      debugPrint('Google profile write failed: $error');
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(MainScreen.routeName);
   }
 
   /// The guest way in, pinned under the form rather than buried at the bottom
@@ -621,33 +632,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Navigator.of(context).pushReplacementNamed(MainScreen.routeName);
   }
 
-  Widget _buildAvatarOption(int index, String emoji, Color borderColor) {
-    bool isSelected = _selectedAvatar == index;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedAvatar = index;
-        });
-      },
-      child: Container(
-        width: isSelected ? 80 : 60,
-        height: isSelected ? 80 : 60,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: borderColor.withValues(alpha: 0.2),
-          border: Border.all(
-            color: isSelected ? borderColor : Colors.transparent,
-            width: 3,
-          ),
+  /// A photo from the gallery, or an invitation to pick one. No preset faces:
+  /// the avatar is either the person's own picture or nothing yet.
+  Widget _buildPhotoPicker() {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          children: [
+            ProfileAvatar(size: 88, onTap: _pickPhoto),
+            PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              child: GestureDetector(
+                onTap: _pickPhoto,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.primary,
+                    border: Border.all(
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(Icons.photo_camera_rounded,
+                      size: 16, color: scheme.onPrimary),
+                ),
+              ),
+            ),
+          ],
         ),
-        child: Center(
+        const SizedBox(height: 10),
+        TextButton(
+          onPressed: _pickPhoto,
           child: Text(
-            emoji,
-            style: TextStyle(fontSize: isSelected ? 32 : 24),
+            LocalizationService().t('add_profile_photo'),
+            style: TextStyle(color: scheme.primary, fontSize: 14),
           ),
         ),
-      ),
+      ],
     );
+  }
+
+  Future<void> _pickPhoto() async {
+    final picked = await ProfilePhoto.instance.pickFromGallery();
+    if (!picked && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocalizationService().t('photo_not_changed'))),
+      );
+    }
   }
 
   Widget _buildTextField({

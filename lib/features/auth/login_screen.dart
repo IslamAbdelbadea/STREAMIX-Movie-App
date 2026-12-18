@@ -5,6 +5,7 @@ import 'package:streamix/features/auth/forgot_password_screen.dart';
 import 'package:streamix/features/auth/register_screen.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/core/localization/localization_service.dart';
+import 'package:streamix/widgets/google_sign_in_button.dart';
 import 'package:streamix/core/theme/theme_service.dart';
 import '../../core/responsive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -303,6 +304,17 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Google is just another way in: same landing as the email form, including
+  /// the case where this screen was opened from Profile.
+  void _signedInWithGoogle(User user) {
+    if (!mounted) return;
+    if (widget.popOnSuccess) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.pushReplacementNamed(context, MainScreen.routeName);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -491,6 +503,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: kHintTextStyle)),
                   Expanded(child: Divider(color: Colors.grey[700])),
                 ]),
+                SizedBox(height: 14),
+                GoogleSignInButton(onSignedIn: _signedInWithGoogle),
                 SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,

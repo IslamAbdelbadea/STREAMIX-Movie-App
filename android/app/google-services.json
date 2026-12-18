@@ -12,7 +12,20 @@
           "package_name": "com.streamix.movies"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "27402467934-ua51hpmam30mmujsvr3ftvdbka381gab.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.streamix.movies",
+            "certificate_hash": "82839c3c4f7b6b4fe7dd7ebaee8095c515d4295b"
+          }
+        },
+        {
+          "client_id": "27402467934-38988jotdkn58n8mn7df4nm9tjfiphnf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCkqO3nYx2__0336qJtFpkPxDayBIcBaV8"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "27402467934-38988jotdkn58n8mn7df4nm9tjfiphnf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

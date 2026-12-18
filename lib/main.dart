@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'core/firebase_options.dart';
+import 'core/google_auth.dart';
 import 'core/localization/localization_service.dart';
 import 'core/profile_photo.dart';
 import 'core/theme/theme_service.dart';
@@ -20,6 +21,9 @@ Future<void> main() async {
   await LocalizationService().init();
   await ViewModeService().init();
   await ProfilePhoto.instance.load();
+  // The only thing knowable without a tap: whether this build has what Google
+  // needs. A build without it hides the button instead of failing on it.
+  GoogleAuth.instance.probe();
   await LibraryRepository.instance.load();
   await RatingRepository.instance.load();
   await SearchHistoryRepository.instance.load();

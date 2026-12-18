@@ -156,8 +156,14 @@ class LocalizationService {
     'get_started': {'en': 'Get started', 'ar': 'يلا نبدأ'},
     'browse_as_guest': {'en': 'Browse without an account', 'ar': 'اتفرج من غير حساب'},
     'continue_as_guest': {'en': 'Continue as guest', 'ar': 'كمّل كزائر'},
+    'add_profile_photo': {'en': 'Add a profile photo', 'ar': 'ضيف صورة للبروفايل'},
     'choose_from_gallery': {'en': 'Choose a photo from the gallery', 'ar': 'اختار صورة من المعرض'},
     'remove_photo': {'en': 'Remove the photo', 'ar': 'شيل الصورة'},
+    'continue_with_google': {'en': 'Continue with Google', 'ar': 'كمّل بحساب جوجل'},
+    'google_failed': {
+      'en': 'Google could not sign you in. Check your connection and try again.',
+      'ar': 'جوجل مش عارف يسجّل دخولك. اتأكد من الاتصال وجرّب تاني.',
+    },
     'photo_not_changed': {'en': 'No photo was picked, so the avatar stays as it was.', 'ar': 'مفيش صورة اتاختارت، فالصورة زي ما هي.'},
     'accounts_unavailable': {
       'en': 'Accounts are unavailable right now. You can browse as a guest.',
@@ -284,8 +290,8 @@ class LocalizationService {
       'ar': 'يجب أن تكون كلمة المرور 6 أحرف على الأقل'
     },
     'google_unavailable': {
-      'en': 'Google sign-in is currently unavailable',
-      'ar': 'تسجيل الدخول عبر جوجل غير متاح حالياً'
+      'en': 'Google sign-in is not set up in this build yet. Use your email, or continue as a guest.',
+      'ar': 'تسجيل الدخول بجوجل مش متظبط في النسخة دي لسه. استخدم بريدك، أو كمّل كزائر.'
     },
     'add_to_watchlist': {
       'en': 'Add to Watchlist',
