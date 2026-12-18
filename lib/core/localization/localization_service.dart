@@ -87,6 +87,7 @@ class LocalizationService {
     'with_ads': {'en': 'With ads', 'ar': 'بإعلانات'},
     'rent': {'en': 'Rent', 'ar': 'إيجار'},
     'buy': {'en': 'Buy', 'ar': 'شراء'},
+    'image_unavailable': {'en': 'This image could not be loaded.', 'ar': 'الصورة دي مش راضية تتحمّل.'},
     'select_all': {'en': 'Select all', 'ar': 'اختر الكل'},
     'deselect_all': {'en': 'Deselect all', 'ar': 'إلغاء الاختيار'},
     'selected_count': {'en': '%n selected', 'ar': 'مختار: %n'},

@@ -17,6 +17,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/star_rating.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
+import '../../widgets/full_screen_image.dart';
 import '../../widgets/trailer_player.dart';
 import '../../widgets/watch_providers_row.dart';
 import 'movie_details_cubit.dart';
@@ -179,7 +180,10 @@ class _BackdropAppBar extends StatelessWidget {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            PosterImage(url: image, borderRadius: 0),
+            GestureDetector(
+              onTap: () => FullScreenImage.open(context, url: image),
+              child: PosterImage(url: image, borderRadius: 0),
+            ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -233,7 +237,10 @@ class _FilmHeader extends StatelessWidget {
               border: Border.all(color: Theme.of(context).colorScheme.outline),
             ),
             clipBehavior: Clip.antiAlias,
-            child: PosterImage(url: poster, aspectRatio: 2 / 3, borderRadius: 12),
+            child: GestureDetector(
+              onTap: () => FullScreenImage.open(context, url: poster),
+              child: PosterImage(url: poster, aspectRatio: 2 / 3, borderRadius: 12),
+            ),
           ),
         ),
         const SizedBox(width: 14),
