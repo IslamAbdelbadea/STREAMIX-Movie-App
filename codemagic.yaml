@@ -42,59 +42,61 @@ workflows:
             exit 1
           fi
           echo "TMDB_API_KEY is present."
-      - name: Install a matched Chrome for Testing and chromedriver
+      - name: Write the driver helper and stop Chrome updating itself
         script: |
           set -e
           flutter config --enable-web
-          # Chrome on this image updates itself mid-build, and then the driver no
-          # longer matches it. A Chrome for Testing build never updates, and both
-          # it and the driver come from the same stable channel, so they match.
+          # Chrome on this image updates itself, and flutter drive always launches
+          # the system Chrome, so the driver has to be matched to whatever
+          # version is installed at the moment the suite starts.
           launchctl bootout "gui/$(id -u)/com.google.keystone.agent" 2>/dev/null || true
           defaults write com.google.Keystone.Agent checkInterval -int 0 2>/dev/null || true
-          npx --yes @puppeteer/browsers install "chrome@stable" --path "$CM_BUILD_DIR/browsers"
-          npx --yes @puppeteer/browsers install "chromedriver@stable" --path "$CM_BUILD_DIR/browsers"
-          CHROME_BIN=$(find "$CM_BUILD_DIR/browsers/chrome" -type f -name "Google Chrome for Testing" | head -1)
-          DRIVER_BIN=$(find "$CM_BUILD_DIR/browsers/chromedriver" -type f -name chromedriver | head -1)
-          if [ -z "$CHROME_BIN" ] || [ -z "$DRIVER_BIN" ]; then
-            echo "Could not install a matched Chrome and chromedriver."
-            exit 1
-          fi
-          echo "pinned chrome: $("$CHROME_BIN" --version)"
-          echo "pinned driver: $("$DRIVER_BIN" --version)"
-          {
-            echo "CHROME_EXECUTABLE=$CHROME_BIN"
-            echo "PATH=$(dirname "$DRIVER_BIN"):$PATH"
-          } >> "$CM_ENV"
-      - name: Start chromedriver
-        script: |
-          chromedriver --version
-          echo "chrome in use: $("$CHROME_EXECUTABLE" --version)"
+          cat > "$CM_BUILD_DIR/with_matched_driver.sh" <<'HELPER'
+          #!/usr/bin/env bash
+          # Installs the chromedriver that matches the installed Chrome, starts it,
+          # and runs the given command with that driver first on PATH.
+          set -e
+          CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          FULL=$("$CHROME_BIN" --version | sed -E 's/.* ([0-9][0-9.]*).*/\1/')
+          MAJOR=${FULL%%.*}
+          echo "installed chrome: $FULL (major $MAJOR)"
+          npx --yes @puppeteer/browsers install "chromedriver@$FULL" --path "$CM_BUILD_DIR/drivers" \
+            || npx --yes @puppeteer/browsers install "chromedriver@$MAJOR" --path "$CM_BUILD_DIR/drivers"
+          DRIVER_BIN=$(find "$CM_BUILD_DIR/drivers/chromedriver" -type f -name chromedriver | head -1)
+          echo "driver: $("$DRIVER_BIN" --version)"
+          export PATH="$(dirname "$DRIVER_BIN"):$PATH"
+          pkill -f "chromedriver --port=4444" 2>/dev/null || true
+          sleep 1
           chromedriver --port=4444 > "$CM_BUILD_DIR/chromedriver.log" 2>&1 &
           sleep 4
           curl -s http://localhost:4444/status || true
           echo
+          "$@"
+          HELPER
+          chmod +x "$CM_BUILD_DIR/with_matched_driver.sh"
+          echo "system chrome: $("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version)"
       - name: Integration tests - first run lands in the shell
         script: |
           set -o pipefail
-          echo "driver in use: $(chromedriver --version)"
-          timeout 480 flutter drive \
-            --driver=test_driver/integration_test.dart \
-            --target=integration_test/guest_flow_test.dart \
-            -d chrome \
-            --web-port=8123 \
-            --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
+          bash "$CM_BUILD_DIR/with_matched_driver.sh" \
+            timeout 480 flutter drive \
+              --driver=test_driver/integration_test.dart \
+              --target=integration_test/guest_flow_test.dart \
+              -d chrome \
+              --web-port=8123 \
+              --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
             2>&1 | tee "$CM_BUILD_DIR/drive-guest.log"
           echo "guest drive exit: $? (kept so the next step still runs)"
       - name: Integration tests - app flows
         script: |
           set -o pipefail
-          echo "driver in use: $(chromedriver --version)"
-          timeout 900 flutter drive \
-            --driver=test_driver/integration_test.dart \
-            --target=integration_test/app_flows_test.dart \
-            -d chrome \
-            --web-port=8124 \
-            --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
+          bash "$CM_BUILD_DIR/with_matched_driver.sh" \
+            timeout 900 flutter drive \
+              --driver=test_driver/integration_test.dart \
+              --target=integration_test/app_flows_test.dart \
+              -d chrome \
+              --web-port=8124 \
+              --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
             2>&1 | tee "$CM_BUILD_DIR/drive-flows.log"
           echo "flows drive exit: $? (kept so the summary still runs)"
       - name: Summarise the integration results
@@ -106,8 +108,8 @@ workflows:
           echo "===== failures seen ====="
           grep -h -E "Some tests failed|Test failed|EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK|Bad state|Expected:|Actual:|Which:" \
             "$CM_BUILD_DIR/drive-guest.log" "$CM_BUILD_DIR/drive-flows.log" || echo "none"
-          echo "===== chromedriver tail ====="
-          tail -20 "$CM_BUILD_DIR/chromedriver.log" || true
+          echo "===== driver tail ====="
+          tail -5 "$CM_BUILD_DIR/chromedriver.log" || true
           if grep -q -E "Some tests failed|EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK" \
             "$CM_BUILD_DIR/drive-guest.log" "$CM_BUILD_DIR/drive-flows.log"; then
             echo "Integration run reported failures; see the logs above and the artifacts."
