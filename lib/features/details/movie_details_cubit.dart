@@ -10,6 +10,10 @@ import '../../data/models/movie_details.dart';
 import '../../data/models/watch_providers.dart';
 import '../../data/tmdb/movie_repository.dart';
 
+/// Where the provider lookup has got to. Explicit, so the film page can show a
+/// skeleton, a row, an honest empty line or a retry instead of a gap.
+enum ProvidersStatus { loading, ready, empty, failed }
+
 class DetailsState {
   const DetailsState({
     this.details,
@@ -17,6 +21,7 @@ class DetailsState {
     this.error,
     this.similarFromModel,
     this.providers,
+    this.providersStatus = ProvidersStatus.loading,
   });
 
   final MovieDetails? details;
@@ -30,6 +35,8 @@ class DetailsState {
   /// Where to watch, once TMDb has answered.
   final WatchProviders? providers;
 
+  final ProvidersStatus providersStatus;
+
   /// Two async paths write this state: the provider lookup and the on-device
   /// model row. Each one merges into what is already there, so whichever
   /// answers last cannot wipe the other.
@@ -40,6 +47,7 @@ class DetailsState {
     bool clearError = false,
     List<Movie>? similarFromModel,
     WatchProviders? providers,
+    ProvidersStatus? providersStatus,
   }) {
     return DetailsState(
       details: details ?? this.details,
@@ -47,6 +55,7 @@ class DetailsState {
       error: clearError ? null : (error ?? this.error),
       similarFromModel: similarFromModel ?? this.similarFromModel,
       providers: providers ?? this.providers,
+      providersStatus: providersStatus ?? this.providersStatus,
     );
   }
 }
@@ -60,13 +69,25 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
   final MovieRepository _repository;
   final int movieId;
 
+  /// Public so the page can offer a retry without reloading the whole film.
+  Future<void> reloadProviders() async {
+    if (isClosed) return;
+    emit(state.copyWith(providersStatus: ProvidersStatus.loading));
+    await _loadProviders();
+  }
+
   Future<void> _loadProviders() async {
     try {
       final providers = await _repository.watchProviders(movieId);
       if (isClosed) return;
-      emit(state.copyWith(providers: providers));
+      emit(state.copyWith(
+        providers: providers,
+        providersStatus: providers.isEmpty ? ProvidersStatus.empty : ProvidersStatus.ready,
+      ));
     } catch (error) {
       debugPrint('Watch providers unavailable: $error');
+      if (isClosed) return;
+      emit(state.copyWith(providersStatus: ProvidersStatus.failed));
     }
   }
 

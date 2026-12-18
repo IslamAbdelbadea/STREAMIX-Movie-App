@@ -86,14 +86,14 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                   ),
                 ),
               SliverToBoxAdapter(child: _Actions(movie: movie)),
-              if (state.providers != null && !state.providers!.isEmpty)
+              if (details != null)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 22),
-                    child: WatchProvidersRow(
-                      providers: state.providers!,
-                      tmdbId: movie.id,
-                      title: movie.title,
+                    child: _ProvidersSection(
+                      state: state,
+                      movie: movie,
+                      onRetry: _cubit.reloadProviders,
                     ),
                   ),
                 ),
@@ -426,6 +426,93 @@ class _Similar extends StatelessWidget {
               itemBuilder: (context, index) => MovieCard(movie: movies[index]),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Where to watch, in one of four states. The page never leaves a silent gap
+/// where the row should be: it shows a skeleton while it looks, the row when
+/// there is something, and one honest line with a retry when there is not.
+class _ProvidersSection extends StatelessWidget {
+  const _ProvidersSection({
+    required this.state,
+    required this.movie,
+    required this.onRetry,
+  });
+
+  final DetailsState state;
+  final Movie movie;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = LocalizationService();
+    final providers = state.providers;
+
+    if (state.providersStatus == ProvidersStatus.ready && providers != null && !providers.isEmpty) {
+      return WatchProvidersRow(providers: providers, tmdbId: movie.id, title: movie.title);
+    }
+
+    if (state.providersStatus == ProvidersStatus.loading) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 140,
+              height: 14,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (var i = 0; i < 4; i++)
+                  Container(
+                    width: 56,
+                    height: 56,
+                    margin: const EdgeInsetsDirectional.only(end: 12),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    final failed = state.providersStatus == ProvidersStatus.failed;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Icon(
+            failed ? Icons.cloud_off_rounded : Icons.play_disabled_rounded,
+            size: 18,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t.t(failed ? 'providers_failed' : 'providers_empty'),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+          ),
+          if (failed)
+            TextButton(
+              onPressed: () => onRetry(),
+              child: Text(t.t('retry')),
+            ),
         ],
       ),
     );

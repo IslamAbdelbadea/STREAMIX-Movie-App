@@ -18,6 +18,26 @@ import 'package:streamix/widgets/watch_providers_row.dart';
 
 const _film = Movie(id: 603, title: 'The Matrix', overview: '', voteAverage: 8.2, voteCount: 10);
 
+class _Flaky extends MovieRepository {
+  _Flaky({this.fail = true, this.providers = const []});
+
+  bool fail;
+  final List<WatchProvider> providers;
+
+  @override
+  Future<MovieDetails> details(int movieId, {bool isTv = false}) async =>
+      const MovieDetails(movie: _film, cast: [], videos: [], similar: []);
+
+  @override
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async {
+    if (fail) throw Exception('network is down');
+    return WatchProviders(region: 'EG', providers: providers);
+  }
+
+  @override
+  Future<List<Movie>> byIds(List<int> tmdbIds) async => const [];
+}
+
 class _Fake extends MovieRepository {
   _Fake({this.modelGate});
 
@@ -79,6 +99,30 @@ void main() {
     expect(state.similarFromModel, isNotNull, reason: 'the model row arrived');
     expect(state.providers, isNotNull, reason: 'the provider row survived it');
     expect(state.providers!.providers.single.name, 'Netflix');
+    await cubit.close();
+  });
+
+  test('where to watch reports loading, then failed, empty, then ready', () async {
+    final providers = <WatchProvider>[];
+    final repository = _Flaky(providers: providers);
+    Services.useMovie(repository);
+    final cubit = MovieDetailsCubit(repository, _film.id);
+
+    expect(cubit.state.providersStatus, ProvidersStatus.loading);
+    await cubit.load();
+    expect(cubit.state.providersStatus, ProvidersStatus.failed,
+        reason: 'a failed lookup says so instead of showing nothing');
+
+    repository.fail = false;
+    await cubit.reloadProviders();
+    expect(cubit.state.providersStatus, ProvidersStatus.empty,
+        reason: 'TMDb answering with no providers is empty, not an error');
+
+    providers.add(const WatchProvider(id: 8, name: 'Netflix'));
+    await cubit.reloadProviders();
+    expect(cubit.state.providersStatus, ProvidersStatus.ready);
+    expect(cubit.state.providers!.providers.single.name, 'Netflix');
+
     await cubit.close();
   });
 

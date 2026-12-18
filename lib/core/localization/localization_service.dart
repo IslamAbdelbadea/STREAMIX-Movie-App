@@ -87,6 +87,14 @@ class LocalizationService {
     'with_ads': {'en': 'With ads', 'ar': 'بإعلانات'},
     'rent': {'en': 'Rent', 'ar': 'إيجار'},
     'buy': {'en': 'Buy', 'ar': 'شراء'},
+    'providers_empty': {
+      'en': 'Not streaming in Egypt right now.',
+      'ar': 'مش متاح على منصات في مصر دلوقتي.'
+    },
+    'providers_failed': {
+      'en': 'Could not check where to watch.',
+      'ar': 'معرفناش نتأكد من منصات المشاهدة.'
+    },
     'no_provider_link': {'en': 'No link is available for this provider yet.', 'ar': 'مفيش لينك متاح للمزوّد ده لسه.'},
     'close': {'en': 'Close', 'ar': 'إغلاق'},
     'select_avatar': {'en': 'Select avatar', 'ar': 'اختار الصورة'},
