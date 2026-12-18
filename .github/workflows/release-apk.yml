@@ -26,6 +26,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install the release keystore
         env:
           KEYSTORE_B64: ${{ secrets.STREAMIX_KEYSTORE_B64 }}
@@ -39,13 +49,30 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/maven-mirror.gradle <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
           def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
-          settingsEvaluated { settings ->
-              settings.pluginManagement.repositories.maven { url = mirrorUrl }
+
+          def swap = { repositories ->
+              repositories.withType(MavenArtifactRepository).configureEach { repo ->
+                  def current = repo.url.toString()
+                  if (current.contains("repo.maven.apache.org") || current.contains("repo1.maven.org")) {
+                      repo.url = mirrorUrl
+                  }
+              }
           }
+
+          settingsEvaluated { settings ->
+              swap(settings.pluginManagement.repositories)
+              try {
+                  swap(settings.dependencyResolutionManagement.repositories)
+              } catch (Exception ignored) {
+              }
+          }
+
           gradle.beforeProject { project ->
-              project.buildscript.repositories.maven { url = mirrorUrl }
-              project.repositories.maven { url = mirrorUrl }
+              swap(project.buildscript.repositories)
+              swap(project.repositories)
           }
           GRADLE
 
@@ -55,7 +82,18 @@ jobs:
           CM_KEYSTORE_PASSWORD: ${{ secrets.STREAMIX_KEYSTORE_PASSWORD }}
           CM_KEY_ALIAS: ${{ secrets.STREAMIX_KEY_ALIAS }}
           CM_KEY_PASSWORD: ${{ secrets.STREAMIX_KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: |
+          for attempt in 1 2 3; do
+            echo "build attempt $attempt"
+            if flutter build apk --release; then
+              echo "build succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "attempt $attempt failed"
+            sleep 15
+          done
+          echo "::error::release build failed after 3 attempts"
+          exit 1
 
       - name: Verify signature and print hashes
         run: |
