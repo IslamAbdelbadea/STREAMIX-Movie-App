@@ -21,6 +21,10 @@ class StreamixApp extends StatefulWidget {
   State<StreamixApp> createState() => _StreamixAppState();
 }
 
+/// Empty in a normal build; set with --dart-define=STREAMIX_START=ROUTE.
+const String _qaStart = String.fromEnvironment('STREAMIX_START');
+const String _qaStartRoute = _qaStart == '' ? SplashScreen.routeName : _qaStart;
+
 class _StreamixAppState extends State<StreamixApp> {
   final ThemeService _themeService = ThemeService();
   final LocalizationService _localization = LocalizationService();
@@ -56,12 +60,10 @@ class _StreamixAppState extends State<StreamixApp> {
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      // QA builds can open straight into the shell: build with
-      // --dart-define=STREAMIX_START=home to skip splash, onboarding and
-      // sign-in. The default build is unchanged.
-      initialRoute: const String.fromEnvironment('STREAMIX_START') == 'home'
-          ? MainScreen.routeName
-          : SplashScreen.routeName,
+      // QA builds can open on any declared route: build with
+      // --dart-define=STREAMIX_START=Home (or about, settings) to skip the
+      // splash and land there. Without the define the app starts normally.
+      initialRoute: _qaStartRoute,
       routes: {
         SplashScreen.routeName: (_) => const SplashScreen(),
         OnboardingScreen.routeName: (_) => const OnboardingScreen(),

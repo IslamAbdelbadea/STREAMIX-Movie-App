@@ -69,6 +69,38 @@ class AboutScreen extends StatelessWidget {
           const Divider(),
           const SizedBox(height: 12),
           Text(
+            LocalizationService().t('about_credits'),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            LocalizationService().t('about_credits_body'),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.6),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            LocalizationService().t('about_ml_title'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            LocalizationService().t('about_ml_body'),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.6),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            LocalizationService().t('about_ml_citation'),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5, fontSize: 12),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            LocalizationService().t('about_justwatch'),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.6),
+          ),
+          const SizedBox(height: 20),
+          const Divider(),
+          const SizedBox(height: 12),
+          Text(
             LocalizationService().t('about_footer'),
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5, fontSize: 12),
           ),

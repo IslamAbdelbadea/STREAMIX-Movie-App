@@ -1,0 +1,61 @@
+Streamix
+========
+
+This file covers the third-party data and models that ship with, or feed, this app.
+The source code's own licence (MIT) is in LICENSE, and it does not extend to the
+model artifact described below.
+
+1. The Movie Database (TMDb)
+----------------------------
+Movie information, posters, artwork, cast and streaming availability are supplied by
+The Movie Database. This product uses the TMDb API but is not endorsed or certified
+by TMDb. The credit TMDb asks for appears in the app wherever their data is shown.
+
+Streaming availability data is provided by JustWatch, through TMDb.
+
+2. MovieLens 32M, GroupLens Research, University of Minnesota
+-------------------------------------------------------------
+The recommender model bundled at assets/model/streamix_model.bin is derived from the
+MovieLens 32M dataset (ml-32m), published by the GroupLens Research Group in the
+Department of Computer Science and Engineering at the University of Minnesota.
+
+The dataset's usage licence (https://files.grouplens.org/datasets/movielens/ml-32m-README.html)
+states, verbatim:
+
+  "The data set may be used for any research purposes under the following conditions:
+
+   - The user may not state or imply any endorsement from the University of Minnesota
+     or the GroupLens Research Group.
+   - The user must acknowledge the use of the data set in publications resulting from
+     the use of the data set (see below for citation information).
+   - The user may redistribute the data set, including transformations, so long as it
+     is distributed under these same license conditions.
+   - The user may not use this information for any commercial or revenue-bearing
+     purposes without first obtaining permission from a faculty member of the
+     GroupLens Research Project at the University of Minnesota."
+
+The model artifact is a transformation of that data, so it is redistributed under those
+same conditions. It is not MIT licensed. The same terms are repeated next to the
+artifact itself, in assets/model/LICENSE.
+
+Acknowledgment and citation
+---------------------------
+This app uses the MovieLens dataset. GroupLens and the University of Minnesota do not
+endorse this app, and nothing here should be read as implying that they do.
+
+  F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and
+  Context. ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1-19:19.
+  https://doi.org/10.1145/2827872
+
+Commercial use
+--------------
+The GroupLens terms allow the data to be used for research purposes, and redistribution
+of it and of transformations of it under the same conditions, but not commercial or
+revenue-bearing use without permission from a GroupLens faculty member. Streamix is a
+personal, non-revenue project. If it is ever monetised, permission must be obtained from
+GroupLens before this model is shipped.
+
+--------------------------------------------------------------------------------
+This licence applies to the model artifact in this directory, which is derived from
+MovieLens 32M. It does not apply to the Streamix source code, which is MIT licensed
+(see the LICENSE file at the repository root).

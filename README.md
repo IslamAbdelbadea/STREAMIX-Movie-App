@@ -71,4 +71,18 @@ About screen.
 
 ## License
 
-MIT. See `LICENSE`.
+The app's source code is MIT licensed. See `LICENSE`.
+
+The recommender model bundled at `assets/model/streamix_model.bin` is **not** MIT. It is
+derived from the MovieLens 32M dataset and is redistributed under the GroupLens usage
+licence, which allows redistribution of the data, including transformations of it, only
+under those same conditions. The full terms, the required acknowledgment and the citation
+are in [`NOTICE`](NOTICE); the artifact's own directory carries the same terms in
+[`assets/model/LICENSE`](assets/model/LICENSE).
+
+What the GroupLens terms require, in short: no statement or implication of endorsement by
+the University of Minnesota or GroupLens; acknowledgment of the dataset (Harper & Konstan
+2015); the same conditions on any redistribution, including transformed data such as this
+model; and no commercial or revenue-bearing use without permission from a GroupLens
+faculty member. Streamix is a personal, non-revenue project. Monetising it would require
+that permission first.

@@ -104,6 +104,27 @@ class LocalizationService {
     'about_body': {'en': 'Streamix helps you decide what to watch: browse by genre, search any title, keep a watchlist that follows you between devices, and see everything about a film before you start it.', 'ar': 'Streamix بيساعدك تقرر تتفرج على إيه: اتصفح بالنوع، دوّر على أي عنوان، احتفظ بقائمة مشاهدة بتتبعك على أجهزتك، وشوف كل حاجة عن الفيلم قبل ما تبدأه.'},
     'about_data': {'en': 'All movie information, posters and artwork are supplied by The Movie Database (TMDb). Streamix stores none of it and shows the credit TMDb asks for wherever their data appears.', 'ar': 'كل معلومات الأفلام والبوسترات والصور مقدمة من The Movie Database (TMDb). Streamix مش بيخزنها وبيحط الكريدت اللي TMDb بيطلبه في كل مكان بتظهر فيه بياناتهم.'},
     'about_where_data': {'en': 'Where the data comes from', 'ar': 'البيانات جاية منين'},
+    'about_credits': {'en': 'Credits and licences', 'ar': 'الكريدت والتراخيص'},
+    'about_credits_body': {
+      'en': 'The app code is MIT licensed. The recommender model inside the app is not: it is built from the MovieLens 32M dataset and carries the terms of that dataset.',
+      'ar': 'كود التطبيق مرخّص بـ MIT. أما موديل الترشيحات اللي جوه التطبيق فمش كده: هو مبني على بيانات MovieLens 32M وبيمشي بشروط الرخصة بتاعة البيانات دي.'
+    },
+    'about_ml_title': {
+      'en': 'MovieLens 32M, GroupLens Research',
+      'ar': 'مجموعة أبحاث GroupLens (MovieLens 32M)'
+    },
+    'about_ml_body': {
+      'en': 'Recommendations use a model derived from the MovieLens 32M dataset, published by GroupLens Research at the University of Minnesota. It is used and redistributed under the GroupLens usage licence, which is published at files.grouplens.org/datasets/movielens/ml-32m-README.html. GroupLens and the University of Minnesota do not endorse this app.',
+      'ar': 'الترشيحات بتستخدم موديل مبني على بيانات MovieLens 32M اللي بتنشرها مجموعة أبحاث GroupLens في جامعة مينيسوتا. بنستخدمه وبنعيد توزيعه تحت رخصة استخدام GroupLens المنشورة على files.grouplens.org/datasets/movielens/ml-32m-README.html. GroupLens وجامعة مينيسوتا مش بيدعموا التطبيق ده ولا بيأيدوه.'
+    },
+    'about_ml_citation': {
+      'en': 'F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems 5, 4: 19:1-19:19. https://doi.org/10.1145/2827872',
+      'ar': 'F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems 5, 4: 19:1-19:19. https://doi.org/10.1145/2827872'
+    },
+    'about_justwatch': {
+      'en': 'Streaming availability comes from JustWatch, through TMDb.',
+      'ar': 'بيانات توفر المشاهدة جاية من JustWatch عن طريق TMDb.'
+    },
     'about_footer': {'en': 'Built with Flutter. Streamix is an independent project and is not affiliated with TMDb.', 'ar': 'مبني بـ Flutter. Streamix مشروع مستقل ومش تابع لـ TMDb.'},
     'version': {'en': 'Version', 'ar': 'الإصدار'},
     'skip': {'en': 'Skip', 'ar': 'تخطي'},
