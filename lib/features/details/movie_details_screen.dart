@@ -65,27 +65,33 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
           final movie = details?.movie ?? widget.movie;
 
           return AppContent(
-            maxWidth: 1000,
+            maxWidth: 760,
             child: CustomScrollView(
             slivers: [
               _BackdropAppBar(movie: movie),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: _FilmHeader(movie: movie),
+                  child: _FilmHeader(movie: movie, actions: _Actions(movie: movie)),
                 ),
               ),
               if (details != null && details.videos.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: TrailerPlayer(
-                      videos: details.trailerCandidates,
-                      posterUrl: movie.posterUrl(size: 'w780'),
+                    child: Center(
+                      child: ConstrainedBox(
+                        // A 16:9 card the width of a tablet is a wall of video;
+                        // cap it and let it sit in the column.
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: TrailerPlayer(
+                          videos: details.trailerCandidates,
+                          posterUrl: movie.posterUrl(size: 'w780'),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              SliverToBoxAdapter(child: _Actions(movie: movie)),
               if (details != null)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -199,14 +205,17 @@ class _BackdropAppBar extends StatelessWidget {
 /// rather than only in the wide one. A Row follows the ambient text direction,
 /// so the poster sits on the right in Arabic without a second layout.
 class _FilmHeader extends StatelessWidget {
-  const _FilmHeader({required this.movie});
+  const _FilmHeader({required this.movie, required this.actions});
 
   final Movie movie;
+  final Widget actions;
 
   @override
   Widget build(BuildContext context) {
     final compact = Window.of(context).isCompact;
-    final posterWidth = compact ? 104.0 : 148.0;
+    // The poster and the text beside it should read as one block: a poster
+    // much taller than its text leaves a dead gap under the meta line.
+    final posterWidth = compact ? 96.0 : 116.0;
     final poster = movie.posterUrl(size: 'w342');
 
     return Row(
@@ -229,7 +238,15 @@ class _FilmHeader extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: _MetaLine(movie: movie),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _MetaLine(movie: movie),
+                const SizedBox(height: 12),
+                actions,
+              ],
+            ),
           ),
         ),
       ],
