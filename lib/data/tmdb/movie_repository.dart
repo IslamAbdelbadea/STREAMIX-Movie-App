@@ -79,6 +79,26 @@ class MovieRepository {
     return WatchProviders.fromJson(json, region);
   }
 
+  /// The Arabic poster for one film, or null when TMDb has none.
+  ///
+  /// The list endpoints return a single poster in one language; only this
+  /// per-film images block knows whether an Arabic one exists.
+  Future<String?> arabicPosterPath(int id, {bool isTv = false}) async {
+    final json = await _client.get(
+      '${isTv ? '/tv' : '/movie'}/$id/images',
+      query: {'include_image_language': 'ar'},
+      ttl: ApiConfig.detailCacheTtl,
+    );
+    final posters = (json['posters'] as List?) ?? const [];
+    for (final poster in posters) {
+      if (poster is! Map<String, dynamic>) continue;
+      if (poster['iso_639_1'] != 'ar') continue;
+      final path = poster['file_path'];
+      if (path is String && path.isNotEmpty) return path;
+    }
+    return null;
+  }
+
   /// One movie by TMDb id, cached like everything else.
   Future<Movie> byId(int tmdbId) async {
     final json = await _client.get('/movie/$tmdbId', ttl: ApiConfig.detailCacheTtl);

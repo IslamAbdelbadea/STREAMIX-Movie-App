@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models/movie.dart';
 import '../features/details/movie_details_screen.dart';
-import 'poster_image.dart';
+import 'localized_poster.dart';
 
 /// A poster with its title and key facts underneath.
 ///
@@ -79,7 +79,7 @@ class MovieCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            PosterImage(url: movie.posterUrl(), aspectRatio: posterAspect),
+            LocalizedPoster(movie: movie, aspectRatio: posterAspect),
             const SizedBox(height: 8),
             if (showMeta) ...[
               SizedBox(

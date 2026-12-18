@@ -40,6 +40,7 @@ flutter:
     - assets/model_ai/
     - assets/model/
     - assets/providers_eg.json
+    - assets/netflix_ids.json
 
 flutter_launcher_icons:
   android: true

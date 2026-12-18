@@ -1,0 +1,125 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../core/localization/localization_service.dart';
+import '../core/services.dart';
+import '../data/models/movie.dart';
+import 'poster_image.dart';
+
+/// Shows a film's poster, in Arabic when the app is in Arabic and TMDb has an
+/// Arabic poster for that film.
+///
+/// The lookup is lazy and per card: one request the first time a card becomes
+/// visible, cached afterwards for the rest of the session, so a row of twenty
+/// films costs nothing until its cards are actually on screen. When TMDb has no
+/// Arabic poster the default one stays, rather than the card going blank.
+class LocalizedPoster extends StatefulWidget {
+  const LocalizedPoster({
+    super.key,
+    required this.movie,
+    this.borderRadius = 14,
+    this.aspectRatio,
+  });
+
+  final Movie movie;
+  final double borderRadius;
+  final double? aspectRatio;
+
+  /// Clears the session cache. Tests use it; the app never needs to.
+  @visibleForTesting
+  static void clearCache() => _ArabicPosters.clear();
+
+  @override
+  State<LocalizedPoster> createState() => _LocalizedPosterState();
+}
+
+class _LocalizedPosterState extends State<LocalizedPoster> {
+  String? _arabicPath;
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (LocalizationService().isArabic) _lookUp();
+  }
+
+  Future<void> _lookUp() async {
+    if (_asked) return;
+    _asked = true;
+    final path = await _ArabicPosters.pathFor(widget.movie.id);
+    if (!mounted || path == null) return;
+    setState(() => _arabicPath = path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final path = _arabicPath;
+    final url = path == null ? widget.movie.posterUrl() : 'https://image.tmdb.org/t/p/w342$path';
+    return PosterImage(
+      url: url,
+      borderRadius: widget.borderRadius,
+      aspectRatio: widget.aspectRatio,
+    );
+  }
+}
+
+/// One request per film, cached, and only a few in flight at a time so a fast
+/// scroll does not open thirty sockets at once.
+class _ArabicPosters {
+  static final Map<int, String?> _cache = {};
+  static final Map<int, Future<String?>> _inFlight = {};
+  static int _active = 0;
+  static const int _maxConcurrent = 3;
+  static final List<Completer<void>> _waiting = [];
+
+  static void clear() {
+    _cache.clear();
+    _inFlight.clear();
+  }
+
+  static Future<String?> pathFor(int id) {
+    if (_cache.containsKey(id)) return Future.value(_cache[id]);
+    final existing = _inFlight[id];
+    if (existing != null) return existing;
+
+    final completer = Completer<String?>();
+    _inFlight[id] = completer.future;
+    unawaited(_run(id, completer));
+    return completer.future;
+  }
+
+  static Future<void> _run(int id, Completer<String?> completer) async {
+    await _slot();
+    try {
+      final path = await Services.movie.arabicPosterPath(id);
+      _cache[id] = path;
+      completer.complete(path);
+    } catch (_) {
+      // A failed lookup just leaves the default poster; it is not an error the
+      // person needs to see.
+      _cache[id] = null;
+      completer.complete(null);
+    } finally {
+      _release();
+    }
+  }
+
+  static Future<void> _slot() {
+    if (_active < _maxConcurrent) {
+      _active++;
+      return Future.value();
+    }
+    final completer = Completer<void>();
+    _waiting.add(completer);
+    return completer.future;
+  }
+
+  static void _release() {
+    if (_waiting.isNotEmpty) {
+      _waiting.removeAt(0).complete();
+      return;
+    }
+    _active--;
+  }
+}
