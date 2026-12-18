@@ -79,10 +79,12 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Center(
+                    child: Align(
+                      // A 16:9 card the width of a tablet is a wall of video,
+                      // so it caps - but it lines up with the poster and the
+                      // summary rather than floating in the middle.
+                      alignment: AlignmentDirectional.centerStart,
                       child: ConstrainedBox(
-                        // A 16:9 card the width of a tablet is a wall of video;
-                        // cap it and let it sit in the column.
                         constraints: const BoxConstraints(maxWidth: 560),
                         child: TrailerPlayer(
                           videos: details.trailerCandidates,
