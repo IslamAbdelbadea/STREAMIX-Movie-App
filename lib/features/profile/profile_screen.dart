@@ -32,8 +32,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadProfile();
   }
 
+  /// Firebase is optional at startup, so a missing app must not crash the tab.
+  User? _currentUser() {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _loadProfile() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = _currentUser();
     final prefs = await SharedPreferences.getInstance();
 
     var name = user?.displayName ?? '';
@@ -69,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final signedIn = FirebaseAuth.instance.currentUser != null;
+    final signedIn = _currentUser() != null;
 
     return Scaffold(
       body: SafeArea(
@@ -320,7 +329,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    await FirebaseAuth.instance.signOut();
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (error) {
+      debugPrint('Sign out skipped: $error');
+    }
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),

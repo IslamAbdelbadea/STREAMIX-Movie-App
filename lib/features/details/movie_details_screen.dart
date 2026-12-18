@@ -7,7 +7,7 @@ import '../../core/localization/localization_service.dart';
 import '../../data/library/library_repository.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_details.dart';
-import '../../data/tmdb/movie_repository.dart';
+import '../../core/services.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
@@ -44,7 +44,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _cubit = MovieDetailsCubit(MovieRepository(), widget.movie.id, isTv: widget.isTv)..load();
+    _cubit = MovieDetailsCubit(Services.movie, widget.movie.id, isTv: widget.isTv)..load();
     _library.recordOpened(widget.movie);
   }
 

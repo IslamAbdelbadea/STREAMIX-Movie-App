@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/app_assets.dart';
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
-import '../../data/tmdb/movie_repository.dart';
+import '../../core/services.dart';
 import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
@@ -26,7 +26,7 @@ class _BrowseTabState extends State<BrowseTab> {
   @override
   void initState() {
     super.initState();
-    _cubit = BrowseCubit(MovieRepository(), initialGenreId: widget.initialGenreId)..loadInitial();
+    _cubit = BrowseCubit(Services.movie, initialGenreId: widget.initialGenreId)..loadInitial();
     _scrollController.addListener(_onScroll);
   }
 

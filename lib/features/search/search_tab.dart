@@ -5,7 +5,7 @@ import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/local/search_history_repository.dart';
 import '../../data/models/media_item.dart';
-import '../../data/tmdb/search_repository.dart';
+import '../../core/services.dart';
 import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
@@ -28,7 +28,7 @@ class _SearchTabState extends State<SearchTab> {
   @override
   void initState() {
     super.initState();
-    _cubit = SearchCubit(SearchRepository(), _history);
+    _cubit = SearchCubit(Services.search, _history);
     _scrollController.addListener(() {
       if (!_scrollController.hasClients) return;
       if (_scrollController.position.extentAfter < 500) _cubit.loadMore();

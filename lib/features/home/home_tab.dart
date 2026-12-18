@@ -5,7 +5,7 @@ import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/models/movie.dart';
 import '../../data/ratings/rating_repository.dart';
-import '../../data/tmdb/movie_repository.dart';
+import '../../core/services.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/section_header.dart';
@@ -32,7 +32,7 @@ class _HomeTabState extends State<HomeTab> {
   @override
   void initState() {
     super.initState();
-    final repository = MovieRepository();
+    final repository = Services.movie;
     _cubit = HomeCubit(repository)..load();
     _recommendations = RecommendationsCubit(repository, _ratings)..refresh();
     _ratings.addListener(_onRatingsChanged);
