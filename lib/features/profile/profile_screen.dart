@@ -98,15 +98,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverToBoxAdapter(child: _stats()),
                 SliverToBoxAdapter(child: _tabs()),
                 if (movies.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: EmptyView(
-                      message: switch (_tab) {
-                        0 => LocalizationService().t('watchlist_empty'),
-                        1 => LocalizationService().t('favorites_empty'),
-                        _ => LocalizationService().t('history_empty'),
-                      },
-                      icon: AppIcons.empty,
+                  // Compact, not full height: the menu below has to stay
+                  // reachable without scrolling past a wall of empty space.
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                      child: EmptyView(
+                        message: switch (_tab) {
+                          0 => LocalizationService().t('watchlist_empty'),
+                          1 => LocalizationService().t('favorites_empty'),
+                          _ => LocalizationService().t('history_empty'),
+                        },
+                        icon: AppIcons.empty,
+                      ),
                     ),
                   )
                 else
