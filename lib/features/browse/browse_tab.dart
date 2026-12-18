@@ -11,7 +11,8 @@ import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
 
 class BrowseTab extends StatefulWidget {
-  const BrowseTab({super.key, this.source = const BrowseSource.genre(28), this.title});
+  const BrowseTab(
+      {super.key, this.source = const BrowseSource.genre(28), this.title});
 
   final BrowseSource source;
   final String? title;
@@ -49,6 +50,7 @@ class _BrowseTabState extends State<BrowseTab> {
   @override
   Widget build(BuildContext context) {
     final body = AppContent(
+      centered: false,
       child: BlocBuilder<BrowseCubit, BrowseState>(
         bloc: _cubit,
         builder: (context, state) {
@@ -105,13 +107,17 @@ class _BrowseTabState extends State<BrowseTab> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: selected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: selected
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             selectedColor: Theme.of(context).colorScheme.primary,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerHighest,
             side: BorderSide.none,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             onSelected: (_) => _cubit.selectGenre(genre.id),
           );
         },
@@ -148,5 +154,4 @@ class _BrowseTabState extends State<BrowseTab> {
       ),
     );
   }
-
 }

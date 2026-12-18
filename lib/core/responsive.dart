@@ -75,24 +75,63 @@ class Window extends StatelessWidget {
   Widget build(BuildContext context) => builder(context, Window.of(context));
 }
 
+/// The shell's navigation rail takes room from the pages beside it. A page that
+/// opens on top of the shell (details, person, settings) starts on the same
+/// line as the pages under it, so going from a tab to a page never shifts the
+/// left edge of the app.
+abstract class AppShellMetrics {
+  /// NavigationRail's width: extended on a desktop window, icon-only on a
+  /// tablet, plus the divider that separates it from the content.
+  static double railWidth(WindowSize size) => (size.isExpanded ? 190 : 72) + 1;
+
+  /// Where a page's content starts when the rail is (or was) beside it.
+  static double contentInset(WindowSize size) =>
+      railWidth(size) + size.gutter;
+}
+
 /// Centres a page and caps its width, so a desktop window gets a page rather
 /// than a stretched phone column.
 class AppContent extends StatelessWidget {
-  const AppContent({super.key, required this.child, this.maxWidth});
+  const AppContent({
+    super.key,
+    required this.child,
+    this.maxWidth,
+    this.centered = true,
+    this.alignWithRail = false,
+  });
 
   final Widget child;
   final double? maxWidth;
+
+  /// Whether a page narrower than the window sits in the middle of it or
+  /// starts on the same line as every other page. Pages inside the rail line up
+  /// with each other; a standalone page, like a form, is centred.
+  final bool centered;
+
+  /// Whether a page that opens on top of the shell keeps the left edge the
+  /// shell's rail gives the pages beside it.
+  final bool alignWithRail;
 
   @override
   Widget build(BuildContext context) {
     final size = Window.of(context);
     final width = maxWidth ?? size.contentMaxWidth;
     if (width == double.infinity) return child;
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width),
-        child: child,
-      ),
+    Widget box = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: width),
+      child: child,
     );
+    if (alignWithRail && size.usesNavigationRail) {
+      box = Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: AppShellMetrics.contentInset(size),
+        ),
+        child: box,
+      );
+    }
+    if (!centered) {
+      return Align(alignment: AlignmentDirectional.centerStart, child: box);
+    }
+    return Center(child: box);
   }
 }

@@ -94,6 +94,8 @@ class _PersonScreenState extends State<PersonScreen> {
           final list = _tab == 0 ? credits.acting : credits.crew;
           return AppContent(
             maxWidth: 900,
+            centered: false,
+            alignWithRail: true,
             child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Header(person: credits.person)),

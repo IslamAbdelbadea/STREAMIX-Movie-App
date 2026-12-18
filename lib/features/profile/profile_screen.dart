@@ -103,6 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             };
 
             return AppContent(
+            centered: false,
               child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _header(signedIn)),

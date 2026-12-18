@@ -72,76 +72,82 @@ class _HomeTabState extends State<HomeTab> {
 
         final ready = state as HomeReady;
         return AppContent(
+          centered: false,
           child: RefreshIndicator(
-          color: Theme.of(context).colorScheme.primary,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          onRefresh: () => _cubit.load(refresh: true),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              const SliverToBoxAdapter(child: _HomeHeader()),
-              SliverToBoxAdapter(child: _HeroCarousel(movies: ready.feed.trending)),
-              SliverToBoxAdapter(
-                child: BlocBuilder<RecommendationsCubit, RecommendationsState>(
-                  bloc: _recommendations,
-                  builder: (context, state) {
-                    if (state.isLoading && !state.hasMovies) {
-                      return const Padding(
-                        padding: EdgeInsets.only(top: 18, left: 16, right: 16),
-                        child: Skeleton(height: 24, width: 180),
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerHighest,
+            onRefresh: () => _cubit.load(refresh: true),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                const SliverToBoxAdapter(child: _HomeHeader()),
+                SliverToBoxAdapter(
+                    child: _HeroCarousel(movies: ready.feed.trending)),
+                SliverToBoxAdapter(
+                  child:
+                      BlocBuilder<RecommendationsCubit, RecommendationsState>(
+                    bloc: _recommendations,
+                    builder: (context, state) {
+                      if (state.isLoading && !state.hasMovies) {
+                        return const Padding(
+                          padding:
+                              EdgeInsets.only(top: 18, left: 16, right: 16),
+                          child: Skeleton(height: 24, width: 180),
+                        );
+                      }
+                      if (!state.hasMovies) return const SizedBox.shrink();
+                      return _MovieRow(
+                        title: LocalizationService().t('recommended_for_you'),
+                        movies: state.movies,
                       );
-                    }
-                    if (!state.hasMovies) return const SizedBox.shrink();
-                    return _MovieRow(
-                      title: LocalizationService().t('recommended_for_you'),
-                      movies: state.movies,
-                    );
-                  },
+                    },
+                  ),
                 ),
-              ),
-              if (ready.feed.trending.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _MovieRow(
-                    title: LocalizationService().t('trending'),
-                    movies: ready.feed.trending,
-                    onSeeAll: () => _open(
-                      context,
-                      const BrowseSource.trending(),
-                      LocalizationService().t('trending'),
+                if (ready.feed.trending.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _MovieRow(
+                      title: LocalizationService().t('trending'),
+                      movies: ready.feed.trending,
+                      onSeeAll: () => _open(
+                        context,
+                        const BrowseSource.trending(),
+                        LocalizationService().t('trending'),
+                      ),
                     ),
                   ),
-                ),
-              if (ready.feed.topRated.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _MovieRow(
-                    title: LocalizationService().t('top_rated'),
-                    movies: ready.feed.topRated,
-                    onSeeAll: () => _open(
-                      context,
-                      const BrowseSource.topRated(),
-                      LocalizationService().t('top_rated'),
+                if (ready.feed.topRated.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _MovieRow(
+                      title: LocalizationService().t('top_rated'),
+                      movies: ready.feed.topRated,
+                      onSeeAll: () => _open(
+                        context,
+                        const BrowseSource.topRated(),
+                        LocalizationService().t('top_rated'),
+                      ),
                     ),
                   ),
-                ),
-              if (ready.feed.plays.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: _MovieRow(
-                    title: LocalizationService().t('plays'),
-                    movies: ready.feed.plays,
-                    onSeeAll: () => PlaysScreen.open(context),
+                if (ready.feed.plays.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _MovieRow(
+                      title: LocalizationService().t('plays'),
+                      movies: ready.feed.plays,
+                      onSeeAll: () => PlaysScreen.open(context),
+                    ),
                   ),
-                ),
-              for (final row in ready.feed.rows)
-                SliverToBoxAdapter(
-                  child: _MovieRow(
-                    title: row.title,
-                    movies: row.movies,
-                    onSeeAll: () => _open(context, BrowseSource.genre(row.genreId), row.title),
+                for (final row in ready.feed.rows)
+                  SliverToBoxAdapter(
+                    child: _MovieRow(
+                      title: row.title,
+                      movies: row.movies,
+                      onSeeAll: () => _open(
+                          context, BrowseSource.genre(row.genreId), row.title),
+                    ),
                   ),
-                ),
-              const SliverToBoxAdapter(child: _AttributionFooter()),
-            ],
-          ),
+                const SliverToBoxAdapter(child: _AttributionFooter()),
+              ],
+            ),
           ),
         );
       },
@@ -150,7 +156,8 @@ class _HomeTabState extends State<HomeTab> {
 
   void _open(BuildContext context, BrowseSource source, String title) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => BrowseTab(source: source, title: title)),
+      MaterialPageRoute(
+          builder: (_) => BrowseTab(source: source, title: title)),
     );
   }
 }
@@ -164,15 +171,18 @@ class _HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          StreamixWordmark(
-            markSize: 30,
-            gap: 10,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 3,
-                ),
-          ),
+          // The rail carries the brand once there is a rail; a second wordmark
+          // next to it just says the same thing twice.
+          if (!Window.of(context).usesNavigationRail)
+            StreamixWordmark(
+              markSize: 30,
+              gap: 10,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 3,
+                  ),
+            ),
           const Spacer(),
           const CollectionViewToggle(),
         ],
@@ -216,7 +226,8 @@ class _HeroCarouselState extends State<_HeroCarousel> {
               itemBuilder: (context, index) {
                 final movie = widget.movies[index];
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   child: _HeroCard(movie: movie),
                 );
               },
@@ -260,7 +271,8 @@ class _HeroCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             PosterImage(
-              url: movie.backdropUrl(size: 'w780') ?? movie.posterUrl(size: 'w500'),
+              url: movie.backdropUrl(size: 'w780') ??
+                  movie.posterUrl(size: 'w500'),
               borderRadius: 0,
             ),
             DecoratedBox(
@@ -310,19 +322,22 @@ class _HeroCard extends StatelessWidget {
                             '  ·  ${movie.year}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 13),
                           ),
                         ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.black45,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           LocalizationService().t('trending'),
-                          style: const TextStyle(color: Colors.white70, fontSize: 11),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 11),
                         ),
                       ),
                     ],
@@ -369,7 +384,8 @@ class _MovieRow extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: size.gutter),
               itemCount: movies.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) => MovieCard(movie: movies[index], width: cardWidth),
+              itemBuilder: (context, index) =>
+                  MovieCard(movie: movies[index], width: cardWidth),
             ),
           ),
         ],
@@ -408,7 +424,8 @@ class _HomeSkeleton extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             itemCount: 4,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (_, __) => const Skeleton(width: 120, height: 180, borderRadius: 14),
+            itemBuilder: (_, __) =>
+                const Skeleton(width: 120, height: 180, borderRadius: 14),
           ),
         ),
         const SizedBox(height: 24),
@@ -420,7 +437,8 @@ class _HomeSkeleton extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             itemCount: 4,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (_, __) => const Skeleton(width: 120, height: 180, borderRadius: 14),
+            itemBuilder: (_, __) =>
+                const Skeleton(width: 120, height: 180, borderRadius: 14),
           ),
         ),
       ],

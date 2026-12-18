@@ -68,6 +68,8 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
 
           return AppContent(
             maxWidth: 760,
+            centered: false,
+            alignWithRail: true,
             child: CustomScrollView(
             slivers: [
               _BackdropAppBar(movie: movie),

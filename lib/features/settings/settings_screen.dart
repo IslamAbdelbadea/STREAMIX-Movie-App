@@ -48,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(_localization.t('settings'))),
       body: AppContent(
         maxWidth: 720,
+        centered: false,
         child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
