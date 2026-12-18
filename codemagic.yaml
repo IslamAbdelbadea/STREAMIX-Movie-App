@@ -62,7 +62,15 @@ workflows:
           echo "cft build: $CFT"
           sudo rm -rf "/Applications/Google Chrome.app"
           sudo cp -R "$CFT" "/Applications/Google Chrome.app"
-          echo "system chrome now: $("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version)"
+          # The testing build's executable is called "Google Chrome for Testing";
+          # flutter drive launches .../MacOS/Google Chrome, so point that name at it.
+          sudo ln -sf "Google Chrome for Testing" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          if [ ! -x "$CHROME_BIN" ]; then
+            echo "The replacement Chrome is not executable at $CHROME_BIN"
+            exit 1
+          fi
+          echo "system chrome now: $("$CHROME_BIN" --version)"
           cat > "$CM_BUILD_DIR/with_matched_driver.sh" <<'HELPER'
           #!/usr/bin/env bash
           # Installs the chromedriver that matches the installed Chrome, starts it,
