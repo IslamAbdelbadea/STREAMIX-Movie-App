@@ -294,6 +294,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _measureFooter();
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -336,8 +337,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Expanded(
               child: SingleChildScrollView(
                 // The last field has to be able to scroll clear of the pinned
-                // actions, or the button sits on top of it.
-                padding: EdgeInsets.fromLTRB(24, 24, 24, widget.firstRun ? 150 : 96),
+                // footer, so the room at the end is the footer's measured
+                // height rather than a guess that breaks in Arabic.
+                padding: EdgeInsets.fromLTRB(24, 24, 24, _footerHeight + 8),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -520,10 +522,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
             ),
-            if (widget.firstRun)
-              _guestSection(context)
-            else
-              _createButton(context),
+            // A pinned footer needs its own surface: without one, the scroll
+            // viewport's edge cuts the next field and the button looks like it
+            // is lying on top of the form.
+            Container(
+              key: _footerKey,
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                    width: 1,
+                  ),
+                ),
+                // A soft shadow above the bar reads as a raised surface, so
+                // content clipped at the scroll edge is visibly under it.
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: Theme.of(context).brightness == Brightness.dark
+                          ? 0.28
+                          : 0.07,
+                    ),
+                    blurRadius: 14,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: widget.firstRun
+                  ? _guestSection(context)
+                  : _createButton(context),
+            ),
           ],
         ),
         ),
@@ -551,6 +580,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(MainScreen.routeName);
+  }
+
+  /// The footer's height, measured once laid out. The scroll's bottom padding
+  /// uses it, so the last field always clears the footer whatever the text
+  /// scale, language or width.
+  double _footerHeight = 96;
+  final GlobalKey _footerKey = GlobalKey();
+
+  void _measureFooter() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _footerKey.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final height = box.size.height;
+      if ((height - _footerHeight).abs() > 0.5 && mounted) {
+        setState(() => _footerHeight = height);
+      }
+    });
   }
 
   /// The primary action, pinned under the form so it can never scroll away.

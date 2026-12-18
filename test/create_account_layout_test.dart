@@ -6,12 +6,51 @@ import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/theme/app_theme.dart';
 import 'package:streamix/features/auth/register_screen.dart';
 
+/// The last field has to be able to scroll fully clear of the pinned footer,
+/// in either direction and at more than one width.
+Future<void> _lastFieldClearsFooter(WidgetTester tester, Size size, String language) async {
+  await LocalizationService().init();
+  LocalizationService().setLocale(Locale(language));
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(MaterialApp(
+    theme: AppTheme.dark(),
+    home: const RegisterScreen(firstRun: true),
+    routes: {'Home': (_) => const Scaffold(body: Text('home'))},
+  ));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+
+  // Scroll the form to its end.
+  await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -600));
+  await tester.pumpAndSettle();
+
+  final lastFieldBottom = tester.getBottomLeft(find.byType(TextFormField).last).dy;
+  final footerTop = tester
+      .getTopLeft(find.widgetWithText(ElevatedButton, LocalizationService().t('create_account')))
+      .dy;
+
+  expect(lastFieldBottom, lessThanOrEqualTo(footerTop + 0.5),
+      reason: 'the last field must clear the footer in $language at ${size.width} wide');
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     GoogleAuth.instance.resetForTesting();
     GoogleAuth.instance.state.value = GoogleAuthState.ready;
   });
+
+  testWidgets('the last field clears the pinned footer, English, narrow phone',
+      (tester) async => _lastFieldClearsFooter(tester, const Size(360, 780), 'en'));
+
+  testWidgets('the last field clears the pinned footer, Arabic, narrow phone',
+      (tester) async => _lastFieldClearsFooter(tester, const Size(360, 780), 'ar'));
+
+  testWidgets('the last field clears the pinned footer, Arabic, wide phone',
+      (tester) async => _lastFieldClearsFooter(tester, const Size(430, 932), 'ar'));
 
   testWidgets('Google comes first, then the form, and the action never scrolls away',
       (tester) async {
