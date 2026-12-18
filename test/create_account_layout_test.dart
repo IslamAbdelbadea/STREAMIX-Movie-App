@@ -36,6 +36,14 @@ Future<void> _lastFieldClearsFooter(WidgetTester tester, Size size, String langu
       reason: 'the last field must clear the footer in $language at ${size.width} wide');
 }
 
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -51,6 +59,22 @@ void main() {
 
   testWidgets('the last field clears the pinned footer, Arabic, wide phone',
       (tester) async => _lastFieldClearsFooter(tester, const Size(430, 932), 'ar'));
+
+  testWidgets('the guest label is readable on light paper too', (tester) async {
+    await LocalizationService().init();
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: const RegisterScreen(firstRun: true),
+      routes: {'Home': (_) => const Scaffold(body: Text('home'))},
+    ));
+    await tester.pump();
+
+    final label = tester.widget<Text>(find.text(LocalizationService().t('continue_as_guest')));
+    final scheme = Theme.of(tester.element(find.byType(RegisterScreen))).colorScheme;
+    expect(label.style!.color, scheme.primary,
+        reason: 'the pale accent is a 1.9:1 label on light paper');
+    expect(_contrast(label.style!.color!, scheme.surface), greaterThan(4.5));
+  });
 
   testWidgets('Google comes first, then the form, and the action never scrolls away',
       (tester) async {
