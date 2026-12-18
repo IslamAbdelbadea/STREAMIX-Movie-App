@@ -320,9 +320,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         // One group so the phone's password manager saves the new login.
         child: AutofillGroup(
-            child: AppContent(
-          maxWidth: 560,
-          child: AutofillGroup(
+          child: AppContent(
+            maxWidth: 560,
             child: Column(
               children: [
                 // Custom AppBar
@@ -603,7 +602,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ),
           ),
-        )),
+        ),
       ),
     );
   }
