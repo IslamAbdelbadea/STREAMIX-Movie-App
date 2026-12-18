@@ -65,12 +65,13 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCkqO3nYx2__0336qJtFpkPxDayBIcBaV8',
-    appId: '1:27402467934:ios:48b06be1fe529ed0bb92cf',
+    apiKey: 'AIzaSyDX2wH6Iy3KyJ5ynuROQG_ad2EhzBrLFFk',
+    appId: '1:27402467934:ios:7fc9f33fcb05bd38bb92cf',
     messagingSenderId: '27402467934',
     projectId: 'streamix-d25f6',
     storageBucket: 'streamix-d25f6.firebasestorage.app',
-    iosClientId: 'com.streamix.movies',
+    iosClientId:
+        '27402467934-vs974qo7nl56noo8sad1ipv3sr3fnsdc.apps.googleusercontent.com',
     iosBundleId: 'com.streamix.movies',
   );
 }

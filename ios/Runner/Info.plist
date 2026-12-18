@@ -49,5 +49,22 @@
 	<string>نحتاج للوصول للمايك للتعرف على الصوت</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>نحتاج للوصول للتعرف على الكلام</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>نحتاج للوصول لصورك لاختيار صورة الملف الشخصي</string>
+	<key>NSCameraUsageDescription</key>
+	<string>نحتاج للكاميرا لتصوير صورة الملف الشخصي</string>
+	<key>GIDClientID</key>
+	<string>27402467934-vs974qo7nl56noo8sad1ipv3sr3fnsdc.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.27402467934-vs974qo7nl56noo8sad1ipv3sr3fnsdc</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
