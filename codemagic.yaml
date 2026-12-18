@@ -18,6 +18,23 @@ workflows:
             exit 1
           fi
           echo "TMDB_API_KEY is present."
+      - name: Install the release keystore
+        script: |
+          set -e
+          if [ -z "${STREAMIX_KEYSTORE_B64:-}" ]; then
+            echo "STREAMIX_KEYSTORE_B64 is not set. Add it to the tmdb variable group in Codemagic."
+            exit 1
+          fi
+          printf '%s' "$STREAMIX_KEYSTORE_B64" | openssl base64 -d -A -out "$CM_BUILD_DIR/streamix-release.jks"
+          {
+            echo "CM_KEYSTORE_PATH=$CM_BUILD_DIR/streamix-release.jks"
+            echo "CM_KEYSTORE_PASSWORD=$STREAMIX_KEYSTORE_PASSWORD"
+            echo "CM_KEY_ALIAS=$STREAMIX_KEY_ALIAS"
+            echo "CM_KEY_PASSWORD=$STREAMIX_KEY_PASSWORD"
+          } >> "$CM_ENV"
+          keytool -list -v -keystore "$CM_BUILD_DIR/streamix-release.jks" \
+            -storepass "$STREAMIX_KEYSTORE_PASSWORD" -alias "$STREAMIX_KEY_ALIAS" \
+            | grep -E "Alias name|SHA1:|SHA256:"
       - name: Build release APK
         script: |
           flutter build apk --release --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
