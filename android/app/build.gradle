@@ -33,11 +33,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        release {
+            // Codemagic exports these once the release keystore is installed in
+            // the build; locally they are unset and the debug key is used.
+            if (System.getenv("CM_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CM_KEY_ALIAS")
+                keyPassword System.getenv("CM_KEY_PASSWORD")
+                storeType "JKS"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            signingConfig = System.getenv("CM_KEYSTORE_PATH") ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
