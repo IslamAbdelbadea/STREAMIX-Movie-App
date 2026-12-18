@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/app_assets.dart';
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/library/library_repository.dart';
@@ -13,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
+import '../../widgets/rating_label.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/star_rating.dart';
@@ -302,15 +302,10 @@ class _MetaLine extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            const Icon(Icons.star_rounded, size: 18, color: AppAssets.primary),
-            const SizedBox(width: 4),
-            Text(
-              movie.ratingLabel,
-              style: const TextStyle(
-                color: AppAssets.primary,
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
+            RatingLabel(
+              label: movie.ratingLabel,
+              starSize: 18,
+              textStyle: const TextStyle(fontSize: 15),
             ),
             if (facts.isNotEmpty)
               Expanded(

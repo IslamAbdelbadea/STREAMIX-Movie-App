@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../data/models/movie.dart';
 import '../features/details/movie_details_screen.dart';
 import 'localized_poster.dart';
+import 'rating_label.dart';
 import 'movie_card.dart';
 
 /// One film as a row: poster on the leading edge, then its title, its facts and
@@ -127,7 +128,6 @@ class _Meta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final style = MovieCard.metaStyle(context);
     final parts = <String>[
       if (movie.year != null) '${movie.year}',
@@ -136,15 +136,7 @@ class _Meta extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(Icons.star_rounded, size: 14, color: scheme.primary),
-        const SizedBox(width: 4),
-        Text(
-          movie.ratingLabel,
-          style: style.copyWith(
-            color: scheme.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        RatingLabel(label: movie.ratingLabel),
         if (parts.isNotEmpty)
           Expanded(
             child: Text(

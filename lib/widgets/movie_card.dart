@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models/movie.dart';
 import '../features/details/movie_details_screen.dart';
 import 'localized_poster.dart';
+import 'rating_label.dart';
 
 /// A poster with its title and key facts underneath.
 ///
@@ -117,15 +118,7 @@ class MovieCard extends StatelessWidget {
                 height: metaBoxHeight(context),
                 child: Row(
                   children: [
-                    Icon(Icons.star_rounded, size: 14, color: scheme.primary),
-                    const SizedBox(width: 4),
-                    Text(
-                      movie.ratingLabel,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    RatingLabel(label: movie.ratingLabel),
                     if (movie.year != null)
                       Flexible(
                         child: Text(

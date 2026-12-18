@@ -11,6 +11,7 @@ import '../../widgets/movie_card.dart';
 import '../../widgets/movie_collection.dart';
 import '../../widgets/wordmark.dart';
 import '../../widgets/poster_image.dart';
+import '../../widgets/rating_label.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_views.dart';
@@ -297,20 +298,20 @@ class _HeroCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(Icons.star_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        movie.ratingLabel,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                      RatingLabel(
+                        label: movie.ratingLabel,
+                        starSize: 16,
+                        onArtwork: true,
+                        textStyle: const TextStyle(fontSize: 13),
                       ),
                       if (movie.year != null)
-                        Text(
-                          '  ·  ${movie.year}',
-                          style: const TextStyle(color: Colors.white70, fontSize: 13),
+                        Flexible(
+                          child: Text(
+                            '  ·  ${movie.year}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
                         ),
                       const Spacer(),
                       Container(
