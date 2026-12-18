@@ -36,5 +36,7 @@ class ThemeService {
     }
   }
 
-  ThemeData getTheme() => _isDarkMode ? AppTheme.dark() : AppTheme.light();
+  ThemeData getTheme() => _isDarkMode
+      ? AppTheme.dark(arabic: isArabicLocale)
+      : AppTheme.light(arabic: isArabicLocale);
 }

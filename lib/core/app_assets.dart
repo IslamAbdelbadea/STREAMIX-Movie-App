@@ -25,7 +25,7 @@ abstract class AppAssets {
   static const String heart = 'assets/icons/heart.svg';
 
   // Colors
-  static const Color primary = Color(0xFFFFBB3B);
+  static const Color primary = Color(0xFFD9A54A);
   static const Color black = Color(0xFF121312);
   static const Color gray = Color(0xFF282A28);
   static const Color white = Color(0xFFFFFFFF);

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
+import '../../core/theme/app_theme.dart';
 import '../browse/browse_tab.dart';
 import '../home/home_tab.dart';
 import '../profile/profile_screen.dart';
@@ -51,22 +51,22 @@ class _MainScreenState extends State<MainScreen> {
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded, color: AppAssets.primary),
+              selectedIcon: Icon(AppIcons.home, color: Theme.of(context).colorScheme.primary),
               label: localizations.t('home'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.search_outlined),
-              selectedIcon: const Icon(Icons.search_rounded, color: AppAssets.primary),
+              selectedIcon: Icon(AppIcons.search, color: Theme.of(context).colorScheme.primary),
               label: localizations.t('search'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.explore_outlined),
-              selectedIcon: const Icon(Icons.explore_rounded, color: AppAssets.primary),
+              selectedIcon: Icon(AppIcons.browse, color: Theme.of(context).colorScheme.primary),
               label: localizations.t('browse'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.person_outline_rounded),
-              selectedIcon: const Icon(Icons.person_rounded, color: AppAssets.primary),
+              selectedIcon: Icon(AppIcons.profile, color: Theme.of(context).colorScheme.primary),
               label: localizations.t('profile'),
             ),
           ],

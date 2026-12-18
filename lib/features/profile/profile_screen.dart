@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/localization_service.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/library/library_repository.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/status_views.dart';
@@ -105,12 +106,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         1 => LocalizationService().t('favorites_empty'),
                         _ => LocalizationService().t('history_empty'),
                       },
-                      icon: Icons.movie_filter_outlined,
+                      icon: AppIcons.empty,
                     ),
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
                     sliver: SliverGrid(
                       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: 150,
@@ -118,8 +124,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           context,
                           (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
                         ),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 16,
+                        crossAxisSpacing: AppSpacing.md,
+                        mainAxisSpacing: AppSpacing.lg,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => MovieCard(movie: movies[index], width: double.infinity),
@@ -137,51 +143,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _header(bool signedIn) {
-    final label = signedIn
-        ? (_name.isNotEmpty ? _name : _email)
-        : LocalizationService().t('guest');
+    final scheme = Theme.of(context).colorScheme;
+    final type = Theme.of(context).textTheme;
+    final label = signedIn ? (_name.isNotEmpty ? _name : _email) : LocalizationService().t('guest');
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 34,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-            backgroundImage: _avatar != null ? AssetImage(_avatar!) : null,
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: scheme.surfaceContainerHighest,
+              image: _avatar != null ? DecorationImage(image: AssetImage(_avatar!), fit: BoxFit.cover) : null,
+            ),
+            alignment: Alignment.center,
             child: _avatar == null
-                ? Icon(Icons.person_rounded, size: 34, color: Theme.of(context).colorScheme.onSurfaceVariant)
+                ? Icon(AppIcons.profile, size: 28, color: scheme.onSurfaceVariant)
                 : null,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: type.titleMedium),
+                const SizedBox(height: 2),
                 Text(
-                  label,
+                  signedIn && _email.isNotEmpty
+                      ? _email
+                      : LocalizationService().t('browsing_as_guest'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                  style: type.bodySmall,
                 ),
-                if (signedIn && _email.isNotEmpty)
-                  Text(
-                    _email,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
-                  ),
-                if (!signedIn)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      LocalizationService().t('browsing_as_guest'),
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -192,7 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 context,
                 MaterialPageRoute(builder: (_) => const UpdateProfileScreen()),
               ),
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.edit),
             ),
         ],
       ),
@@ -200,38 +203,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _stats() {
+    final scheme = Theme.of(context).colorScheme;
+    final type = Theme.of(context).textTheme;
+
     Widget stat(String label, int value) => Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(14),
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Column(
               children: [
-                Text(
-                  '$value',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text('$value', style: type.titleLarge),
                 const SizedBox(height: 2),
-                Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.labelSmall,
+                ),
               ],
             ),
           ),
         );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
       child: Row(
         children: [
           stat(LocalizationService().t('watch_list'), _library.watchlistCount),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm),
           stat(LocalizationService().t('favorites'), _library.favoriteCount),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm),
           stat(LocalizationService().t('history'), _library.historyCount),
         ],
       ),
@@ -246,32 +250,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++) ...[
             Expanded(
-              child: GestureDetector(
+              child: _Segment(
+                label: labels[i],
+                selected: _tab == i,
                 onTap: () => setState(() => _tab = i),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: _tab == i ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    labels[i],
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: _tab == i ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
               ),
             ),
-            if (i != labels.length - 1) const SizedBox(width: 8),
+            if (i != labels.length - 1) const SizedBox(width: AppSpacing.sm),
           ],
         ],
       ),
@@ -279,52 +269,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _menu(bool signedIn) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      child: Column(
-        children: [
-          _menuTile(
-            icon: Icons.settings_outlined,
-            label: LocalizationService().t('settings'),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            _menuTile(
+              icon: AppIcons.settings,
+              label: LocalizationService().t('settings'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              ),
             ),
-          ),
-          _menuTile(
-            icon: Icons.info_outline_rounded,
-            label: LocalizationService().t('about'),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AboutScreen()),
+            Divider(height: 1, indent: 52, color: scheme.outline),
+            _menuTile(
+              icon: AppIcons.info,
+              label: LocalizationService().t('about'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AboutScreen()),
+              ),
             ),
-          ),
-          _menuTile(
-            icon: signedIn ? Icons.logout_rounded : Icons.login_rounded,
-            label: signedIn
-                ? LocalizationService().t('logout')
-                : LocalizationService().t('sign_in'),
-            onTap: signedIn ? _signOut : _goToLogin,
-          ),
-        ],
+            Divider(height: 1, indent: 52, color: scheme.outline),
+            _menuTile(
+              icon: signedIn ? AppIcons.logout : AppIcons.login,
+              label: signedIn
+                  ? LocalizationService().t('logout')
+                  : LocalizationService().t('sign_in'),
+              onTap: signedIn ? _signOut : _goToLogin,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _menuTile({required IconData icon, required String label, required VoidCallback onTap}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        child: ListTile(
-          onTap: onTap,
-          leading: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
-          title: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14)),
-          trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.outline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
+      leading: Icon(icon, color: scheme.onSurfaceVariant, size: 20),
+      title: Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+      trailing: Icon(AppIcons.chevronRight, color: scheme.outline, size: 20),
     );
   }
 
@@ -345,6 +340,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
+    );
+  }
+}
+
+/// One third of a segmented control.
+class _Segment extends StatelessWidget {
+  const _Segment({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ),
+      ),
     );
   }
 }
