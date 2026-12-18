@@ -21,14 +21,15 @@ import '../../widgets/watch_providers_row.dart';
 import 'movie_details_cubit.dart';
 
 class MovieDetailsScreen extends StatefulWidget {
-  const MovieDetailsScreen({super.key, required this.movie});
+  const MovieDetailsScreen({super.key, required this.movie, this.isTv = false});
 
   final Movie movie;
+  final bool isTv;
 
   /// Opens the details screen from anywhere that shows a movie.
-  static Future<void> open(BuildContext context, Movie movie) {
+  static Future<void> open(BuildContext context, Movie movie, {bool isTv = false}) {
     return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => MovieDetailsScreen(movie: movie)),
+      MaterialPageRoute(builder: (_) => MovieDetailsScreen(movie: movie, isTv: isTv)),
     );
   }
 
@@ -43,7 +44,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _cubit = MovieDetailsCubit(MovieRepository(), widget.movie.id)..load();
+    _cubit = MovieDetailsCubit(MovieRepository(), widget.movie.id, isTv: widget.isTv)..load();
     _library.recordOpened(widget.movie);
   }
 
@@ -237,7 +238,7 @@ class _MetaLine extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: Genres.names(movie.genreIds)
+            children: Genres.names(movie.genreIds, arabic: LocalizationService().isArabic)
                 .map((name) => Chip(
                       label: Text(name, style: const TextStyle(fontSize: 12)),
                       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,

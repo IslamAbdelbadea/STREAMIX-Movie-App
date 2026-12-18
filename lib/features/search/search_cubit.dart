@@ -4,63 +4,83 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/config/api_config.dart';
 import '../../core/error_messages.dart';
-import '../../data/models/movie.dart';
-import '../../data/tmdb/movie_repository.dart';
+import '../../data/local/search_history_repository.dart';
+import '../../data/models/media_item.dart';
+import '../../data/tmdb/search_repository.dart';
+
+enum SearchTabKind { films, series, anime, cartoons }
 
 class SearchState {
   const SearchState({
+    this.tab = SearchTabKind.films,
     this.query = '',
-    this.results = const [],
+    this.items = const [],
     this.page = 0,
     this.hasMore = false,
     this.isSearching = false,
     this.isLoadingMore = false,
     this.error,
-    this.totalResults = 0,
   });
 
+  final SearchTabKind tab;
   final String query;
-  final List<Movie> results;
+  final List<MediaItem> items;
   final int page;
   final bool hasMore;
   final bool isSearching;
   final bool isLoadingMore;
   final String? error;
-  final int totalResults;
 
   bool get hasQuery => query.trim().isNotEmpty;
 
+  /// TMDb cannot search by text inside a genre filter, so the filtered tabs
+  /// browse by filter when the field is empty. The UI says so.
+  bool get isBrowsingFilter => !hasQuery && (tab == SearchTabKind.anime || tab == SearchTabKind.cartoons);
+
   SearchState copyWith({
+    SearchTabKind? tab,
     String? query,
-    List<Movie>? results,
+    List<MediaItem>? items,
     int? page,
     bool? hasMore,
     bool? isSearching,
     bool? isLoadingMore,
     String? error,
     bool clearError = false,
-    int? totalResults,
   }) {
     return SearchState(
+      tab: tab ?? this.tab,
       query: query ?? this.query,
-      results: results ?? this.results,
+      items: items ?? this.items,
       page: page ?? this.page,
       hasMore: hasMore ?? this.hasMore,
       isSearching: isSearching ?? this.isSearching,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       error: clearError ? null : (error ?? this.error),
-      totalResults: totalResults ?? this.totalResults,
     );
   }
 }
 
-/// One request per pause in typing, then one more per page scrolled.
 class SearchCubit extends Cubit<SearchState> {
-  SearchCubit(this._repository) : super(const SearchState());
+  SearchCubit(this._repository, this._history) : super(const SearchState());
 
-  final MovieRepository _repository;
+  final SearchRepository _repository;
+  final SearchHistoryRepository _history;
   Timer? _debounce;
   int _requestId = 0;
+
+  @override
+  Future<void> close() {
+    _debounce?.cancel();
+    return super.close();
+  }
+
+  void setTab(SearchTabKind tab) {
+    if (state.tab == tab) return;
+    _debounce?.cancel();
+    emit(SearchState(tab: tab, query: state.query));
+    _run(state.query, remember: false);
+  }
 
   void queryChanged(String value) {
     final query = value.trim();
@@ -68,39 +88,43 @@ class SearchCubit extends Cubit<SearchState> {
 
     if (query.isEmpty) {
       _requestId++;
-      emit(const SearchState());
+      emit(state.copyWith(query: '', items: const [], page: 0, hasMore: false, isSearching: false, clearError: true));
+      _run('', remember: false);
       return;
     }
 
     emit(state.copyWith(query: query, isSearching: true, clearError: true));
     _debounce = Timer(
       Duration(milliseconds: ApiConfig.searchDebounceMs),
-      () => _search(query),
+      () => _run(query, remember: false),
     );
   }
 
+  /// Called when the keyboard's search key is pressed: this is what goes into
+  /// history, not every pause while typing.
   void submit(String value) {
     _debounce?.cancel();
     final query = value.trim();
-    if (query.isEmpty) {
-      emit(const SearchState());
-      return;
-    }
     emit(state.copyWith(query: query, isSearching: true, clearError: true));
-    _search(query);
+    _run(query, remember: true);
   }
 
-  Future<void> _search(String query) async {
+  void retry() => _run(state.query, remember: false);
+
+  Future<void> _run(String query, {required bool remember}) async {
     final id = ++_requestId;
+    final tab = state.tab;
+    if (remember) unawaited(_history.add(query));
+
     try {
-      final page = await _repository.search(query, page: 1);
-      if (id != _requestId) return; // a newer query already won
+      final page = await _fetch(tab, query, 1);
+      if (id != _requestId) return;
       emit(SearchState(
+        tab: tab,
         query: query,
-        results: page.movies,
-        page: 1,
+        items: page.items,
+        page: page.items.isEmpty ? 0 : 1,
         hasMore: page.hasMore,
-        totalResults: page.totalResults,
       ));
     } catch (error) {
       if (id != _requestId) return;
@@ -111,13 +135,19 @@ class SearchCubit extends Cubit<SearchState> {
   Future<void> loadMore() async {
     final current = state;
     if (!current.hasMore || current.isLoadingMore || current.isSearching) return;
+    if (current.page >= 500) return; // TMDb stops at page 500
 
     emit(current.copyWith(isLoadingMore: true));
+    final id = _requestId;
     try {
-      final next = await _repository.search(current.query, page: current.page + 1);
-      final seen = current.results.map((m) => m.id).toSet();
+      final next = await _fetch(current.tab, current.query, current.page + 1);
+      if (id != _requestId) return;
+      final seen = current.items.map((i) => '${i.type.name}:${i.id}').toSet();
       emit(current.copyWith(
-        results: [...current.results, ...next.movies.where((m) => !seen.contains(m.id))],
+        items: [
+          ...current.items,
+          ...next.items.where((i) => !seen.contains('${i.type.name}:${i.id}')),
+        ],
         page: current.page + 1,
         hasMore: next.hasMore,
         isLoadingMore: false,
@@ -127,9 +157,22 @@ class SearchCubit extends Cubit<SearchState> {
     }
   }
 
-  @override
-  Future<void> close() {
-    _debounce?.cancel();
-    return super.close();
+  Future<PagedMedia> _fetch(SearchTabKind tab, String query, int page) {
+    if (query.trim().isEmpty) {
+      return switch (tab) {
+        SearchTabKind.films => _repository.trendingSeries(page: page),
+        SearchTabKind.series => _repository.trendingSeries(page: page),
+        SearchTabKind.anime => _repository.animation(animeOnly: true, excludeAnime: false, page: page),
+        SearchTabKind.cartoons => _repository.animation(animeOnly: false, excludeAnime: true, page: page),
+      };
+    }
+    return switch (tab) {
+      SearchTabKind.films => _repository.movies(query, page: page),
+      SearchTabKind.series => _repository.series(query, page: page),
+      SearchTabKind.anime => _repository.animation(
+          animeOnly: true, excludeAnime: false, query: query, page: page),
+      SearchTabKind.cartoons => _repository.animation(
+          animeOnly: false, excludeAnime: true, query: query, page: page),
+    };
   }
 }

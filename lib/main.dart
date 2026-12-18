@@ -6,6 +6,7 @@ import 'core/firebase_options.dart';
 import 'core/localization/localization_service.dart';
 import 'core/theme/theme_service.dart';
 import 'data/library/library_repository.dart';
+import 'data/local/search_history_repository.dart';
 import 'data/ratings/rating_repository.dart';
 import 'data/recommender/streamix_model.dart';
 
@@ -17,6 +18,7 @@ Future<void> main() async {
   await LocalizationService().init();
   await LibraryRepository.instance.load();
   await RatingRepository.instance.load();
+  await SearchHistoryRepository.instance.load();
   await _loadRecommender();
 
   runApp(const StreamixApp());

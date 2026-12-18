@@ -50,6 +50,15 @@ class LocalizationService {
 
   // Translation map: English and Arabic strings
   static const Map<String, Map<String, String>> translations = {
+    'films': {'en': 'Films', 'ar': 'أفلام'},
+    'series': {'en': 'Series', 'ar': 'مسلسلات'},
+    'anime': {'en': 'Anime', 'ar': 'أنمي'},
+    'cartoons': {'en': 'Cartoons', 'ar': 'كرتون'},
+    'recent_searches': {'en': 'Recent searches', 'ar': 'آخر ما بحثت عنه'},
+    'clear_all': {'en': 'Clear all', 'ar': 'مسح الكل'},
+    'clear_search_history_confirm': {'en': 'Delete every saved search?', 'ar': 'تحذف كل عمليات البحث المحفوظة؟'},
+    'filter_browse_note': {'en': 'TMDb cannot search inside a genre, so this tab shows the most popular titles in it. Type to search by name.', 'ar': 'TMDb مش بيدعم البحث بالاسم جوه نوع معين، فالتاب ده بيعرض أشهر الأعمال فيه. اكتب للبحث بالاسم.'},
+    'search_by_name_hint': {'en': 'Search films, series, anime and cartoons by name', 'ar': 'دوّر على أفلام ومسلسلات وأنمي وكرتون بالاسم'},
     'availability_by_justwatch': {'en': 'Availability data by JustWatch', 'ar': 'بيانات التوفر من JustWatch'},
     'link_copied': {'en': 'Link copied', 'ar': 'اللينك اتنسخ'},
     'err_generic': {'en': 'Something went wrong. Try again.', 'ar': 'حصلت مشكلة. حاول تاني.'},

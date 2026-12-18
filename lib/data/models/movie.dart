@@ -42,11 +42,14 @@ class Movie {
       overview: (json['overview'] ?? '') as String,
       posterPath: _cleanPath(json['poster_path']),
       backdropPath: _cleanPath(json['backdrop_path']),
-      releaseDate: _cleanDate(json['release_date']),
+      releaseDate: _cleanDate(json['release_date'] ?? json['first_air_date']),
       voteAverage: (json['vote_average'] as num?)?.toDouble() ?? 0,
       voteCount: (json['vote_count'] as num?)?.toInt() ?? 0,
       genreIds: (json['genre_ids'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const [],
-      runtime: (json['runtime'] as num?)?.toInt(),
+      runtime: (json['runtime'] as num?)?.toInt() ??
+          ((json['episode_run_time'] as List?)?.isNotEmpty == true
+              ? ((json['episode_run_time'] as List).first as num?)?.toInt()
+              : null),
       originalLanguage: (json['original_language'] ?? '') as String,
       adult: json['adult'] == true,
       popularity: (json['popularity'] as num?)?.toDouble() ?? 0,

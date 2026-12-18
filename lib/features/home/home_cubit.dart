@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/config/api_config.dart';
 import '../../core/error_messages.dart';
 import '../../core/genres.dart';
+import '../../core/localization/localization_service.dart';
 import '../../data/models/movie.dart';
 import '../../data/tmdb/movie_repository.dart';
 
@@ -79,7 +80,7 @@ class HomeCubit extends Cubit<HomeState> {
         if (movies.isEmpty) continue;
         rows.add(GenreRow(
           genreId: genreIds[i],
-          title: Genres.name(genreIds[i]),
+          title: Genres.localizedName(genreIds[i], arabic: LocalizationService().isArabic),
           movies: movies,
         ));
       }

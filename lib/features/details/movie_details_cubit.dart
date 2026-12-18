@@ -32,7 +32,10 @@ class DetailsState {
 }
 
 class MovieDetailsCubit extends Cubit<DetailsState> {
-  MovieDetailsCubit(this._repository, this.movieId) : super(const DetailsState());
+  MovieDetailsCubit(this._repository, this.movieId, {this.isTv = false})
+      : super(const DetailsState());
+
+  final bool isTv;
 
   final MovieRepository _repository;
   final int movieId;
@@ -56,7 +59,7 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     emit(const DetailsState());
     MovieDetails details;
     try {
-      details = await _repository.details(movieId);
+      details = await _repository.details(movieId, isTv: isTv);
     } catch (error) {
       emit(DetailsState(isLoading: false, error: describeError(error)));
       return;

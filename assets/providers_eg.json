@@ -15,7 +15,9 @@
       "id": "netflix",
       "display_en": "Netflix",
       "display_ar": "نتفليكس",
-      "tmdb_match_names": ["Netflix"],
+      "tmdb_match_names": [
+        "Netflix"
+      ],
       "tmdb_provider_id": null,
       "search_url": "https://www.netflix.com/search?q={query}",
       "title_urls": {
@@ -36,7 +38,12 @@
       "id": "shahid",
       "display_en": "Shahid",
       "display_ar": "شاهد",
-      "tmdb_match_names": ["Shahid VIP", "Shahid", "شاهد VIP", "شاهد"],
+      "tmdb_match_names": [
+        "Shahid VIP",
+        "Shahid",
+        "شاهد VIP",
+        "شاهد"
+      ],
       "tmdb_provider_id": null,
       "search_url": "https://shahid.mbc.net/ar/search?q={query}",
       "title_urls": {
@@ -57,7 +64,11 @@
       "id": "watchit",
       "display_en": "WATCH IT",
       "display_ar": "واتش إت",
-      "tmdb_match_names": ["Watch It", "WATCH IT", "واتش إت"],
+      "tmdb_match_names": [
+        "Watch It",
+        "WATCH IT",
+        "واتش إت"
+      ],
       "tmdb_provider_id": null,
       "search_url": null,
       "title_urls": {
@@ -79,7 +90,11 @@
       "id": "osnplus",
       "display_en": "OSN+",
       "display_ar": "OSN+",
-      "tmdb_match_names": ["OSN+", "OSN Plus", "OSN"],
+      "tmdb_match_names": [
+        "OSN+",
+        "OSN Plus",
+        "OSN"
+      ],
       "tmdb_provider_id": null,
       "search_url": null,
       "title_urls": {
@@ -100,7 +115,10 @@
       "id": "primevideo",
       "display_en": "Prime Video",
       "display_ar": "برايم فيديو",
-      "tmdb_match_names": ["Amazon Prime Video", "Prime Video"],
+      "tmdb_match_names": [
+        "Amazon Prime Video",
+        "Prime Video"
+      ],
       "tmdb_provider_id": null,
       "search_url": "https://www.primevideo.com/search?phrase={query}",
       "title_urls": {
@@ -122,7 +140,10 @@
       "id": "appletv",
       "display_en": "Apple TV",
       "display_ar": "Apple TV",
-      "tmdb_match_names": ["Apple TV", "Apple TV+"],
+      "tmdb_match_names": [
+        "Apple TV",
+        "Apple TV+"
+      ],
       "tmdb_provider_id": null,
       "search_url": "https://tv.apple.com/eg/search?term={query}",
       "title_urls": {
@@ -138,6 +159,38 @@
         "title_urls": "2026-12-18: a wrong slug redirects to the canonical page and returns 200, so the umc id alone is enough; /eg/show/<slug>/umc.cmc.<id> confirmed for series",
         "home_url": "2026-12-18: 200"
       }
+    },
+    {
+      "id": "appletv_store",
+      "display_en": "Apple TV Store",
+      "display_ar": "آبل تي في ستور",
+      "tmdb_match_names": [
+        "Apple TV Store",
+        "Apple TV"
+      ],
+      "search_url": "https://tv.apple.com/eg/search?term={query}",
+      "title_urls": {
+        "movie": "https://tv.apple.com/eg/movie/x/umc.cmc.{umc_id}",
+        "series": "https://tv.apple.com/eg/show/x/umc.cmc.{umc_id}"
+      },
+      "home_url": "https://tv.apple.com/eg",
+      "note": "Search route verified 2026-12-18 (200). Title URLs need a umc id from the page URL, which TMDb does not provide."
+    },
+    {
+      "id": "tod",
+      "display_en": "TOD",
+      "display_ar": "تود",
+      "tmdb_match_names": [
+        "TOD",
+        "TOD TV"
+      ],
+      "search_url": null,
+      "title_urls": {
+        "movie": "https://tod.tv/",
+        "series": "https://tod.tv/"
+      },
+      "home_url": "https://tod.tv/",
+      "note": "tod.tv answers every path with the same single-page shell, so no search route could be verified on 2026-12-18. Home page only until a route is confirmed."
     }
   ]
 }

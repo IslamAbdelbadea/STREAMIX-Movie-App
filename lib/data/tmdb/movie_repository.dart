@@ -65,9 +65,10 @@ class MovieRepository {
   }
 
   /// One request for the whole details screen: details, cast, videos, similar.
-  Future<MovieDetails> details(int movieId) async {
+  Future<MovieDetails> details(int movieId, {bool isTv = false}) async {
+    final path = isTv ? '/tv/$movieId' : '/movie/$movieId';
     final json = await _client.get(
-      '/movie/$movieId',
+      path,
       query: {
         'append_to_response': 'credits,videos,similar,images',
         'include_image_language': 'ar,en,null',
