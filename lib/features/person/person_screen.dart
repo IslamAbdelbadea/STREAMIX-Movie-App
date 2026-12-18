@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
+import '../../core/responsive.dart';
 import '../../data/models/media_item.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/person.dart';
@@ -80,7 +81,9 @@ class _PersonScreenState extends State<PersonScreen> {
           }
 
           final list = _tab == 0 ? credits.acting : credits.crew;
-          return CustomScrollView(
+          return AppContent(
+            maxWidth: 900,
+            child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Header(person: credits.person)),
               SliverToBoxAdapter(child: _tabs(credits)),
@@ -102,6 +105,7 @@ class _PersonScreenState extends State<PersonScreen> {
                 ),
               ),
             ],
+            ),
           );
         },
       ),

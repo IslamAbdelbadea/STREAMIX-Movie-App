@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
+import '../../core/responsive.dart';
 import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
@@ -45,7 +46,8 @@ class _PlaysScreenState extends State<PlaysScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.t('plays'))),
       body: SafeArea(
-        child: BlocBuilder<PlaysCubit, PlaysState>(
+        child: AppContent(
+          child: BlocBuilder<PlaysCubit, PlaysState>(
           bloc: _cubit,
           builder: (context, state) {
             return Column(
@@ -87,6 +89,7 @@ class _PlaysScreenState extends State<PlaysScreen> {
               ],
             );
           },
+          ),
         ),
       ),
     );

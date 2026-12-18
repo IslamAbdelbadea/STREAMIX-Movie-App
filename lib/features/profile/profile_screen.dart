@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/responsive.dart';
 import '../../data/library/library_repository.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/status_views.dart';
@@ -92,7 +93,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _ => _library.history,
             };
 
-            return CustomScrollView(
+            return AppContent(
+              child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _header(signedIn)),
                 SliverToBoxAdapter(child: _stats()),
@@ -139,6 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 SliverToBoxAdapter(child: _menu(signedIn)),
               ],
+              ),
             );
           },
         ),

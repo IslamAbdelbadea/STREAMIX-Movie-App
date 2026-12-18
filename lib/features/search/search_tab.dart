@@ -7,6 +7,7 @@ import '../../data/local/search_history_repository.dart';
 import '../../data/models/media_item.dart';
 import '../../data/models/person.dart';
 import '../../core/services.dart';
+import '../../core/responsive.dart';
 import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
@@ -54,7 +55,9 @@ class _SearchTabState extends State<SearchTab> {
         child: BlocBuilder<SearchCubit, SearchState>(
           bloc: _cubit,
           builder: (context, state) {
-            return Column(
+            return AppContent(
+              maxWidth: Window.of(context).isCompact ? null : 900,
+              child: Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -97,6 +100,7 @@ class _SearchTabState extends State<SearchTab> {
                   ),
                 Expanded(child: _body(state)),
               ],
+            ),
             );
           },
         ),

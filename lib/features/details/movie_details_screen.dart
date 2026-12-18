@@ -8,6 +8,7 @@ import '../../data/library/library_repository.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_details.dart';
 import '../../core/services.dart';
+import '../../core/responsive.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
@@ -63,7 +64,9 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
           final details = state.details;
           final movie = details?.movie ?? widget.movie;
 
-          return CustomScrollView(
+          return AppContent(
+            maxWidth: 1000,
+            child: CustomScrollView(
             slivers: [
               _BackdropAppBar(movie: movie),
               SliverToBoxAdapter(
@@ -139,6 +142,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                 ),
               ),
             ],
+            ),
           );
         },
       ),

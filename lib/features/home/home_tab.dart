@@ -6,6 +6,7 @@ import '../../core/localization/localization_service.dart';
 import '../../data/models/movie.dart';
 import '../../data/ratings/rating_repository.dart';
 import '../../core/services.dart';
+import '../../core/responsive.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/section_header.dart';
@@ -67,7 +68,8 @@ class _HomeTabState extends State<HomeTab> {
         }
 
         final ready = state as HomeReady;
-        return RefreshIndicator(
+        return AppContent(
+          child: RefreshIndicator(
           color: Theme.of(context).colorScheme.primary,
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           onRefresh: () => _cubit.load(refresh: true),
@@ -137,6 +139,7 @@ class _HomeTabState extends State<HomeTab> {
               const SliverToBoxAdapter(child: _AttributionFooter()),
             ],
           ),
+          ),
         );
       },
     );
@@ -198,7 +201,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     if (widget.movies.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 400,
+      height: Window.of(context).heroHeight,
       child: Column(
         children: [
           Expanded(
@@ -337,24 +340,30 @@ class _MovieRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = Window.of(context);
+    final cardWidth = size.rowCardWidth;
+
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(
-            title: title,
-            onSeeAll: onSeeAll,
-            actionLabel: LocalizationService().t('see_more'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: size.gutter),
+            child: SectionHeader(
+              title: title,
+              onSeeAll: onSeeAll,
+              actionLabel: LocalizationService().t('see_more'),
+            ),
           ),
           SizedBox(
-            height: 262,
+            height: MovieCard.heightForWidth(context, cardWidth) + 8,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: size.gutter),
               itemCount: movies.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) => MovieCard(movie: movies[index], width: 132),
+              itemBuilder: (context, index) => MovieCard(movie: movies[index], width: cardWidth),
             ),
           ),
         ],
@@ -389,14 +398,11 @@ class _HomeSkeleton extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 200,
-          child: Row(
-            children: List.generate(
-              3,
-              (i) => const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Skeleton(width: 120, height: 180, borderRadius: 14),
-              ),
-            ),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: 4,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, __) => const Skeleton(width: 120, height: 180, borderRadius: 14),
           ),
         ),
         const SizedBox(height: 24),
@@ -404,14 +410,11 @@ class _HomeSkeleton extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 200,
-          child: Row(
-            children: List.generate(
-              3,
-              (i) => const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Skeleton(width: 120, height: 180, borderRadius: 14),
-              ),
-            ),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: 4,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, __) => const Skeleton(width: 120, height: 180, borderRadius: 14),
           ),
         ),
       ],

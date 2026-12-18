@@ -5,6 +5,7 @@ import '../../core/app_assets.dart';
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
+import '../../core/responsive.dart';
 import '../../widgets/poster_grid.dart';
 import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
@@ -47,16 +48,18 @@ class _BrowseTabState extends State<BrowseTab> {
 
   @override
   Widget build(BuildContext context) {
-    final body = BlocBuilder<BrowseCubit, BrowseState>(
-      bloc: _cubit,
-      builder: (context, state) {
-        return Column(
-          children: [
-            if (widget.source.kind == BrowseKind.genre) _buildGenreBar(state),
-            Expanded(child: _buildGrid(state)),
-          ],
-        );
-      },
+    final body = AppContent(
+      child: BlocBuilder<BrowseCubit, BrowseState>(
+        bloc: _cubit,
+        builder: (context, state) {
+          return Column(
+            children: [
+              if (widget.source.kind == BrowseKind.genre) _buildGenreBar(state),
+              Expanded(child: _buildGrid(state)),
+            ],
+          );
+        },
+      ),
     );
 
     if (widget.title == null) return Scaffold(body: SafeArea(child: body));

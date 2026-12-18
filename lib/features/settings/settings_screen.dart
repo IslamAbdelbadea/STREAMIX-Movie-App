@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_service.dart';
+import '../../core/responsive.dart';
 import '../../data/local/app_cache.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -32,7 +33,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_localization.t('settings'))),
-      body: ListView(
+      body: AppContent(
+        maxWidth: 720,
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.sm,
@@ -97,6 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ],
+        ),
       ),
     );
   }
