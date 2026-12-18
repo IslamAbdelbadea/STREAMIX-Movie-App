@@ -82,6 +82,32 @@ void main() {
     await pumpFor(tester, const Duration(seconds: 2));
   }
 
+  Future<void> tapUntilOpen(WidgetTester tester, Finder cards) async {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (find.byType(MovieDetailsScreen).evaluate().isNotEmpty) return;
+      if (cards.evaluate().isEmpty) {
+        await pumpFor(tester, const Duration(seconds: 2));
+        if (cards.evaluate().isEmpty) {
+          throw StateError('no film card to open');
+        }
+      }
+      try {
+        await tester.ensureVisible(cards.first);
+      } catch (_) {
+        // The card is already on screen.
+      }
+      await pumpFor(tester, const Duration(seconds: 1));
+      await tester.tap(cards.first, warnIfMissed: true);
+      if (await waitFor(tester, find.byType(MovieDetailsScreen),
+          timeout: const Duration(seconds: 15))) {
+        // Trailer, providers and rating arrive from TMDb after the page paints.
+        await pumpFor(tester, const Duration(seconds: 6));
+        return;
+      }
+    }
+    throw StateError('tapping a film did not open the film page');
+  }
+
   Future<void> openFirstFilm(WidgetTester tester) async {
     if (find.byType(MovieDetailsScreen).evaluate().isNotEmpty) return;
     await goToTab(tester, Icons.home_outlined, AppIcons.home, 'home');
@@ -89,18 +115,38 @@ void main() {
     if (!await waitFor(tester, cards, timeout: const Duration(seconds: 60))) {
       throw StateError('the home feed rendered no films');
     }
+    await tapUntilOpen(tester, cards);
+  }
+
+  /// Opens a film with reliable TMDb data (providers, trailer, cast) so the
+  /// flows below do not depend on what the trending row happens to hold.
+  Future<void> openFilmViaSearch(WidgetTester tester, String query) async {
+    await goToTab(tester, Icons.search_outlined, AppIcons.search, 'search');
+    final field = find.byType(TextField);
+    if (!await waitFor(tester, field, timeout: const Duration(seconds: 25))) {
+      throw StateError('the search tab has no text field');
+    }
+    await tester.enterText(field.first, query);
+    await pumpFor(tester, const Duration(milliseconds: 800));
     try {
-      await tester.ensureVisible(cards.first);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
     } catch (_) {
-      // The card is already on screen in most layouts.
+      // On web the platform text input owns submit; the wait below still runs.
     }
-    await tester.tap(cards.first, warnIfMissed: false);
-    if (!await waitFor(tester, find.byType(MovieDetailsScreen),
-        timeout: const Duration(seconds: 40))) {
-      throw StateError('tapping a film did not open the film page');
+    final cards = find.byType(MovieCard);
+    if (!await waitFor(tester, cards, timeout: const Duration(seconds: 60))) {
+      throw StateError('searching for "$query" returned no films');
     }
-    // Trailer, providers and rating arrive from TMDb after the page paints.
-    await pumpFor(tester, const Duration(seconds: 8));
+    await tapUntilOpen(tester, cards);
+  }
+
+  Future<void> scrollToCast(WidgetTester tester) async {
+    for (var i = 0; i < 30; i++) {
+      if (find.byType(ActorCard).evaluate().isNotEmpty) return;
+      await tester.drag(
+          find.byType(MovieDetailsScreen).first, const Offset(0, -400));
+      await pumpFor(tester, const Duration(milliseconds: 400));
+    }
   }
 
   // Each testWidgets on the web starts with an empty tree: integration_test
@@ -143,7 +189,7 @@ void main() {
   testWidgets('rating a film records the rating', (tester) async {
     try {
       await startApp(tester);
-      await openFirstFilm(tester);
+      await openFilmViaSearch(tester, 'The Matrix');
       final star = find.byIcon(Icons.star_outline_rounded);
       if (!await waitFor(tester, star, timeout: const Duration(seconds: 15))) {
         throw StateError('the film page shows no rating stars');
@@ -171,7 +217,7 @@ void main() {
   testWidgets('the trailer surface opens', (tester) async {
     try {
       await startApp(tester);
-      await openFirstFilm(tester);
+      await openFilmViaSearch(tester, 'The Matrix');
       final play = find.byIcon(Icons.play_arrow_rounded);
       if (!await waitFor(tester, play, timeout: const Duration(seconds: 20))) {
         throw StateError(
@@ -192,7 +238,7 @@ void main() {
   testWidgets('the where-to-watch row is on the film page', (tester) async {
     try {
       await startApp(tester);
-      await openFirstFilm(tester);
+      await openFilmViaSearch(tester, 'The Matrix');
       final title = LocalizationService().t('where_to_watch');
       if (!await waitFor(tester, find.text(title),
           timeout: const Duration(seconds: 25))) {
@@ -209,19 +255,11 @@ void main() {
   testWidgets('a person page opens from the cast', (tester) async {
     try {
       await startApp(tester);
-      await openFirstFilm(tester);
-      final scrollable = find
-          .descendant(
-            of: find.byType(MovieDetailsScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first;
-      await tester.scrollUntilVisible(
-        find.byType(ActorCard).first,
-        320,
-        scrollable: scrollable,
-        maxScrolls: 60,
-      );
+      await openFilmViaSearch(tester, 'The Matrix');
+      await scrollToCast(tester);
+      if (find.byType(ActorCard).evaluate().isEmpty) {
+        throw StateError('the film page lists no cast');
+      }
       await pumpFor(tester, const Duration(seconds: 1));
       await tester.tap(find.byType(ActorCard).first, warnIfMissed: false);
       if (!await waitFor(tester, find.byType(PersonScreen),
