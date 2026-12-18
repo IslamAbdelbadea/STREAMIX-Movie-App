@@ -36,7 +36,7 @@ class StarRating extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     constraints: const BoxConstraints(),
                     visualDensity: VisualDensity.compact,
-                    tooltip: '$star star${star == 1 ? '' : 's'}',
+                    tooltip: LocalizationService().t('rate_n_stars').replaceFirst('%n', '$star'),
                     icon: Icon(
                       star <= current ? Icons.star_rounded : Icons.star_outline_rounded,
                       size: size,

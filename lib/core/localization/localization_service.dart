@@ -102,6 +102,11 @@ class LocalizationService {
     'trending': {'en': 'Trending', 'ar': 'الرائج'},
     'recommended_for_you': {'en': 'Recommended for you', 'ar': 'مقترح ليك'},
     'from_your_model': {'en': 'From your model', 'ar': 'من الموديل بتاعك'},
+    'rate_n_stars': {'en': 'Rate %n stars', 'ar': 'قيّم %n نجوم'},
+    'please_enter_your_phone': {
+      'en': 'Please enter your phone number',
+      'ar': 'من فضلك اكتب رقم تليفونك'
+    },
     'rate_it': {'en': 'Rate it', 'ar': 'قيّمه'},
     'your_rating': {'en': 'Your rating', 'ar': 'تقييمك'},
     'because_you_liked': {'en': 'Because you liked', 'ar': 'لأنك حبيت'},
