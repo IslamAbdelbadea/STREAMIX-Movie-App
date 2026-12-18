@@ -56,6 +56,20 @@ void main() {
 
     await app.main();
 
+    // The app opens on the create-account screen, and the guest way in is the
+    // button this walk needs: without it the tour would sit on that screen.
+    var guest = find.text('Continue as guest');
+    if (guest.evaluate().isEmpty) {
+      guest = find.textContaining('guest');
+    }
+    if (await appears(tester, guest, seconds: 60)) {
+      await tester.tap(guest.first);
+      debugPrint('TOUR: tapped the guest way in');
+      await hold(tester, 3);
+    } else {
+      debugPrint('TOUR: no guest button on the first screen');
+    }
+
     final shell = await appears(tester, find.byType(MainScreen), seconds: 90);
     debugPrint('TOUR: shell=$shell');
     await hold(tester, 20); // home: hero carousel and poster rows
