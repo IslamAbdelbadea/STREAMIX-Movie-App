@@ -8,8 +8,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/error_messages.dart';
 import '../../core/navigation.dart';
 import '../shell/home_shell.dart';
-
-
+import '../../core/responsive.dart';
 
 class UpdateProfileScreen extends StatefulWidget {
   static const routeName = "update";
@@ -127,30 +126,32 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(LocalizationService().t('change_email')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: newEmailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: LocalizationService().t('new_email'),
-                  border: OutlineInputBorder(),
-                ),
+        content: AppContent(
+            maxWidth: 560,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: newEmailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      hintText: LocalizationService().t('new_email'),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: passwordController,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      hintText: LocalizationService().t('enter_password'),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: LocalizationService().t('enter_password'),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
+            )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -925,8 +926,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                   // ignore: use_build_context_synchronously
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(
-                                          describeError(e)),
+                                      content: Text(describeError(e)),
                                       backgroundColor: Colors.red,
                                     ),
                                   );
