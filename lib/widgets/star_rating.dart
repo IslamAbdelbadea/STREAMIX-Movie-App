@@ -44,13 +44,20 @@ class StarRating extends StatelessWidget {
                     ),
                   ),
                 if (showHint)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      current == 0
-                          ? LocalizationService().t('rate_it')
-                          : '${LocalizationService().t('your_rating')}: $current/5',
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        current == 0
+                            ? LocalizationService().t('rate_it')
+                            : '${LocalizationService().t('your_rating')}: $current/5',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
                   ),
               ],
