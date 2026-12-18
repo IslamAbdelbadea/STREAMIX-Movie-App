@@ -13,7 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 // Define constants for colors and styles
 const kBackgroundColor = Color(0xFF0A1220);
 const kTextFieldColor = Color(0xFF121C2E);
-const kButtonColor = Color(0xFF8FC2F5); // the accent blue, with navy text on it
 var kHintTextStyle = TextStyle(color: Colors.grey[600]);
 final kBorder = OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
@@ -304,6 +303,46 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// EN / عربي as two words in one pill, with the current one filled.
+  Widget _languageSwitch() {
+    final scheme = Theme.of(context).colorScheme;
+    final isArabic = LocalizationService().isArabic;
+
+    Widget option(String label, bool selected, VoidCallback onTap) => GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          option('EN', !isArabic, () => _setLanguage('en')),
+          option('عربي', isArabic, () => _setLanguage('ar')),
+        ],
+      ),
+    );
+  }
+
   /// Google is just another way in: same landing as the email form, including
   /// the case where this screen was opened from Profile.
   void _signedInWithGoogle(User user) {
@@ -332,74 +371,27 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Language and Theme buttons
+                // Language and theme: words, not emoji flags. A flag is a
+                // country, and the language is not.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => _setLanguage('en'),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: LocalizationService()
-                                            .currentLocale
-                                            .languageCode ==
-                                        'en'
-                                    ? kButtonColor
-                                    : Colors.grey,
-                                width: 2,
-                              ),
-                            ),
-                            child: Center(
-                                child: Text('🇺🇸',
-                                    style: TextStyle(fontSize: 20))),
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () => _setLanguage('ar'),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: LocalizationService()
-                                            .currentLocale
-                                            .languageCode ==
-                                        'ar'
-                                    ? kButtonColor
-                                    : Colors.grey,
-                                width: 2,
-                              ),
-                            ),
-                            child: Center(
-                                child: Text('🇪🇬',
-                                    style: TextStyle(fontSize: 20))),
-                          ),
-                        ),
-                      ],
-                    ),
+                    _languageSwitch(),
                     IconButton(
+                      tooltip: LocalizationService().t('theme'),
                       icon: Icon(
                         ThemeService().isDarkMode
-                            ? Icons.dark_mode
-                            : Icons.light_mode,
-                        color: Theme.of(context).iconTheme.color,
+                            ? Icons.dark_mode_outlined
+                            : Icons.light_mode_outlined,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       onPressed: () => _setTheme(!ThemeService().isDarkMode),
                     ),
                   ],
                 ),
+                SizedBox(height: 36),
+                Image.asset('assets/images/logo.png', height: 56),
                 SizedBox(height: 40),
-                Image.asset('assets/images/rectangle.png',
-                    width: 100, height: 100),
-                SizedBox(height: 60),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -409,7 +401,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Theme.of(context).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Theme.of(context).cardColor,
+                    fillColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     hintText: LocalizationService().t('email'),
                     hintStyle: TextStyle(
                         color: Theme.of(context).textTheme.labelSmall?.color),
@@ -435,7 +428,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Theme.of(context).textTheme.bodyMedium?.color),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Theme.of(context).cardColor,
+                    fillColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     hintText: LocalizationService().t('password'),
                     hintStyle: TextStyle(
                         color: Theme.of(context).textTheme.labelSmall?.color),
@@ -470,7 +464,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           context, ForgotPasswordScreen.routeName);
                     },
                     child: Text(LocalizationService().t('forgotPassword'),
-                        style: TextStyle(color: kButtonColor)),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary)),
                   ),
                 ),
                 SizedBox(height: 30),
@@ -480,28 +475,37 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _signIn,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: kButtonColor,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(26)),
                       padding: EdgeInsets.zero,
                     ),
                     child: _isLoading
-                        ? CircularProgressIndicator(color: Colors.black)
+                        ? CircularProgressIndicator(
+                            color: Theme.of(context).colorScheme.onPrimary)
                         : Text(LocalizationService().t('sign_in'),
                             style: TextStyle(
-                                color: Colors.black,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold)),
+                                color: Theme.of(context).colorScheme.onPrimary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600)),
                   ),
                 ),
                 SizedBox(height: 20),
                 Row(children: [
-                  Expanded(child: Divider(color: Colors.grey[700])),
+                  Expanded(
+                      child: Divider(
+                          color: Theme.of(context).colorScheme.outline)),
                   Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(LocalizationService().t('or'),
-                          style: kHintTextStyle)),
-                  Expanded(child: Divider(color: Colors.grey[700])),
+                          style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 13))),
+                  Expanded(
+                      child: Divider(
+                          color: Theme.of(context).colorScheme.outline)),
                 ]),
                 SizedBox(height: 14),
                 GoogleSignInButton(onSignedIn: _signedInWithGoogle),
@@ -515,15 +519,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         : () => Navigator.pushReplacementNamed(
                             context, MainScreen.routeName),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: kButtonColor),
+                      side: BorderSide(
+                          color: Theme.of(context).colorScheme.primary),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(26)),
                     ),
-                    icon: Icon(Icons.explore_outlined, color: kButtonColor),
+                    icon: Icon(Icons.explore_outlined,
+                        color: Theme.of(context).colorScheme.primary),
                     label: Text(
                       LocalizationService().t('browse_as_guest'),
                       style: TextStyle(
-                          color: kButtonColor,
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold),
                     ),
@@ -531,8 +537,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 SizedBox(height: 30),
                 SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Wraps instead of overflowing: the sentence plus the link is
+                // wider than a narrow phone in Arabic.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
                   children: [
                     Text(LocalizationService().t('dont_have_account'),
                         style: TextStyle(
@@ -544,7 +554,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           context, RegisterScreen.routeName),
                       child: Text(LocalizationService().t('create_account'),
                           style: TextStyle(
-                              color: Theme.of(context).primaryColor,
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 16,
                               fontWeight: FontWeight.bold)),
                     ),

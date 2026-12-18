@@ -584,7 +584,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         body: _isLoading
             ? Center(
                 child: CircularProgressIndicator(
-                  color: Theme.of(context).primaryColor,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               )
             : SingleChildScrollView(
