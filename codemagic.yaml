@@ -42,15 +42,27 @@ workflows:
             exit 1
           fi
           echo "TMDB_API_KEY is present."
-      - name: Write the driver helper and stop Chrome updating itself
+      - name: Pin the system Chrome to a build that cannot update itself
         script: |
           set -e
           flutter config --enable-web
-          # Chrome on this image updates itself, and flutter drive always launches
-          # the system Chrome, so the driver has to be matched to whatever
-          # version is installed at the moment the suite starts.
-          launchctl bootout "gui/$(id -u)/com.google.keystone.agent" 2>/dev/null || true
-          defaults write com.google.Keystone.Agent checkInterval -int 0 2>/dev/null || true
+          # Chrome on this image updates itself mid-build, and flutter drive
+          # always launches /Applications/Google Chrome.app. So put a Chrome for
+          # Testing build in its place: same path, no updater, known version.
+          sudo launchctl bootout "gui/$(id -u)/com.google.keystone.agent" 2>/dev/null || true
+          sudo launchctl unload -w /Library/LaunchAgents/com.google.keystone.agent.plist 2>/dev/null || true
+          sudo launchctl unload -w /Library/LaunchAgents/com.google.keystone.xpcservice.plist 2>/dev/null || true
+          sudo rm -rf /Library/Google/GoogleSoftwareUpdate 2>/dev/null || true
+          npx --yes @puppeteer/browsers install "chrome@stable" --path "$CM_BUILD_DIR/browsers"
+          CFT=$(find "$CM_BUILD_DIR/browsers/chrome" -type d -name "Google Chrome for Testing.app" | head -1)
+          if [ -z "$CFT" ]; then
+            echo "Could not install a Chrome for Testing build."
+            exit 1
+          fi
+          echo "cft build: $CFT"
+          sudo rm -rf "/Applications/Google Chrome.app"
+          sudo cp -R "$CFT" "/Applications/Google Chrome.app"
+          echo "system chrome now: $("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version)"
           cat > "$CM_BUILD_DIR/with_matched_driver.sh" <<'HELPER'
           #!/usr/bin/env bash
           # Installs the chromedriver that matches the installed Chrome, starts it,
