@@ -11,6 +11,9 @@ import 'package:streamix/features/auth/verification_email.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/widgets/google_sign_in_button.dart';
 import '../../core/error_messages.dart';
+import '../../core/navigation.dart';
+import 'login_screen.dart';
+
 
 
 // Define constants for colors and styles to improve maintainability
@@ -333,7 +336,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     IconButton(
                       icon: Icon(Icons.arrow_back,
                           color: Theme.of(context).iconTheme.color),
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => goBack(context,
+                          fallbackRoute: LoginScreen.routeName),
                     ),
                   Expanded(
                     child: Text(

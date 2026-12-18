@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/error_messages.dart';
+import '../../core/navigation.dart';
+import '../shell/home_shell.dart';
+
 
 
 class UpdateProfileScreen extends StatefulWidget {
@@ -572,7 +575,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                 color: Theme.of(context).iconTheme.color),
             onPressed: () {
               // Don't save - just go back
-              Navigator.pop(context);
+              goBack(context, fallbackRoute: MainScreen.routeName);
             },
           ),
           title: Text(

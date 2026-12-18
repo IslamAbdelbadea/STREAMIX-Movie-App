@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/theme/theme_service.dart';
 import '../../core/error_messages.dart';
+import '../../core/navigation.dart';
+import 'login_screen.dart';
+
 
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -116,7 +119,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         leading: IconButton(
           icon:
               Icon(Icons.arrow_back, color: Theme.of(context).iconTheme.color),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => goBack(context,
+              fallbackRoute: LoginScreen.routeName),
         ),
         title: Text(
           LocalizationService().t('forgotPassword'),

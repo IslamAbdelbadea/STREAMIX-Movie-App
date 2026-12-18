@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/localization_service.dart';
+import '../../core/navigation.dart';
+import 'update_profile_screen.dart';
+
 
 class AvatarSelectionScreen extends StatelessWidget {
   static const String routeName = 'avatar';
@@ -31,7 +34,8 @@ class AvatarSelectionScreen extends StatelessWidget {
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () {
-            Navigator.pop(context); // return without selection
+            // return without selection
+            goBack(context, fallbackRoute: UpdateProfileScreen.routeName);
           },
         ),
         title: Text(LocalizationService().t('select_avatar'),
