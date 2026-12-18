@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'package:streamix/core/localization/localization_service.dart';
+import 'package:streamix/core/theme/app_theme.dart';
 import 'package:streamix/features/details/movie_details_screen.dart';
 import 'package:streamix/features/person/person_screen.dart';
 import 'package:streamix/features/shell/home_shell.dart';
@@ -55,25 +56,35 @@ void main() {
     debugPrint('--- end $label ---');
   }
 
-  Finder tabLabel(String label) => find.descendant(
-        of: find.byWidgetPredicate(
-          (widget) => widget is NavigationBar || widget is NavigationRail,
-        ),
-        matching: find.text(label),
+  // The shell is a NavigationBar on a phone-width window and a NavigationRail
+  // on a wide one, and the rail drops its labels once it is extended, so a tab
+  // is found by its icon and never by its text.
+  Finder navShell() => find.byWidgetPredicate(
+        (widget) => widget is NavigationBar || widget is NavigationRail,
       );
 
-  Future<void> goToTab(WidgetTester tester, String label) async {
-    final tab = tabLabel(label);
-    if (!await waitFor(tester, tab, timeout: const Duration(seconds: 15))) {
-      throw StateError('no navigation tab labelled "$label"');
+  Future<void> goToTab(
+    WidgetTester tester,
+    IconData unselected,
+    IconData selected,
+    String name,
+  ) async {
+    final shell = navShell();
+    final tab = find.descendant(of: shell, matching: find.byIcon(unselected));
+    if (tab.evaluate().isEmpty &&
+        find.descendant(of: shell, matching: find.byIcon(selected)).evaluate().isNotEmpty) {
+      return; // already the active tab: its selected icon is showing
     }
-    await tester.tap(tab.first);
+    if (!await waitFor(tester, tab, timeout: const Duration(seconds: 20))) {
+      throw StateError('no navigation tab for $name');
+    }
+    await tester.tap(tab.first, warnIfMissed: false);
     await pumpFor(tester, const Duration(seconds: 2));
   }
 
   Future<void> openFirstFilm(WidgetTester tester) async {
     if (find.byType(MovieDetailsScreen).evaluate().isNotEmpty) return;
-    await goToTab(tester, LocalizationService().t('home'));
+    await goToTab(tester, Icons.home_outlined, AppIcons.home, 'home');
     final cards = find.byType(MovieCard);
     if (!await waitFor(tester, cards, timeout: const Duration(seconds: 60))) {
       throw StateError('the home feed rendered no films');
@@ -207,14 +218,19 @@ void main() {
   testWidgets('search submits and returns films', (tester) async {
     try {
       // Leave the film page if the earlier flow left one open.
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-      while (navigator.canPop()) {
-        navigator.pop();
-        await pumpFor(tester, const Duration(milliseconds: 600));
+      try {
+        final navigator =
+            tester.state<NavigatorState>(find.byType(Navigator).first);
+        while (navigator.canPop()) {
+          navigator.pop();
+          await pumpFor(tester, const Duration(milliseconds: 600));
+        }
+      } catch (_) {
+        // Nothing is pushed; the shell is already the top route.
       }
       await pumpFor(tester, const Duration(seconds: 1));
 
-      await goToTab(tester, LocalizationService().t('search'));
+      await goToTab(tester, Icons.search_outlined, AppIcons.search, 'search');
       final field = find.byType(TextField);
       if (!await waitFor(tester, field, timeout: const Duration(seconds: 20))) {
         throw StateError('the search tab has no text field');
