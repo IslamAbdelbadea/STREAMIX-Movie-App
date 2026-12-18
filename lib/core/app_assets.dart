@@ -25,12 +25,12 @@ abstract class AppAssets {
   static const String heart = 'assets/icons/heart.svg';
 
   // Colors
-  static const Color primary = Color(0xFFD9A54A);
-  static const Color black = Color(0xFF121312);
-  static const Color gray = Color(0xFF282A28);
+  static const Color primary = Color(0xFF8FC2F5);
+  static const Color black = Color(0xFF0A1220);
+  static const Color gray = Color(0xFF1A2740);
   static const Color white = Color(0xFFFFFFFF);
   static const Color green = Color(0xFF57AA53);
   static const Color red = Color(0xFFE82626);
   static const Color yellow = Color(
-      0xFFFDD835); // this is the yellow color currently used in other buttons
+      0xFF8FC2F5); // kept for the avatar picker; same accent blue as the theme
 }

@@ -10,9 +10,9 @@ import '../../core/responsive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Define constants for colors and styles
-const kBackgroundColor = Color(0xFF1A1A1A);
-const kTextFieldColor = Color(0xFF2C2C2C);
-const kButtonColor = Color(0xFFF6BD00); // Changed to blue
+const kBackgroundColor = Color(0xFF0A1220);
+const kTextFieldColor = Color(0xFF121C2E);
+const kButtonColor = Color(0xFF8FC2F5); // the accent blue, with navy text on it
 var kHintTextStyle = TextStyle(color: Colors.grey[600]);
 final kBorder = OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
@@ -335,7 +335,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             .currentLocale
                                             .languageCode ==
                                         'en'
-                                    ? Colors.yellow
+                                    ? kButtonColor
                                     : Colors.grey,
                                 width: 2,
                               ),
@@ -358,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             .currentLocale
                                             .languageCode ==
                                         'ar'
-                                    ? Colors.yellow
+                                    ? kButtonColor
                                     : Colors.grey,
                                 width: 2,
                               ),

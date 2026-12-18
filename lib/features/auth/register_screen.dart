@@ -5,9 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 
 // Define constants for colors and styles to improve maintainability
-const kBackgroundColor = Color(0xFF2C2C2C);
-const kTextFieldColor = Color(0xFF3C3C3C);
-const kButtonColor = Color(0xFFFFC107);
+const kBackgroundColor = Color(0xFF0A1220);
+const kTextFieldColor = Color(0xFF121C2E);
+const kButtonColor = Color(0xFF8FC2F5);
 final kBorder = OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
   borderSide: BorderSide.none,

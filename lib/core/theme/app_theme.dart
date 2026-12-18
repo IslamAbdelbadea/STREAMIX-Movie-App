@@ -21,26 +21,33 @@ abstract class AppRadius {
   static const double pill = 999;
 }
 
-/// One accent, used sparingly: brass on dark, bronze on light.
+/// One colour family, blue, used sparingly.
+///
+/// Dark is deep navy with a bright sky blue on top of it. Light is cool paper
+/// with a solid blue for anything that has to carry white text, because a pale
+/// blue cannot hold a white label. No warm tones anywhere.
 abstract class AppPalette {
-  static const Color accent = Color(0xFFD9A54A);
-  static const Color accentDeep = Color(0xFF8A5B12);
+  /// Bright sky blue: the accent on navy, and the fill under dark text.
+  static const Color accent = Color(0xFF8FC2F5);
 
-  // Dark: near-black paper, one step up for cards, one more for fields.
-  static const Color darkSurface = Color(0xFF0B0C0B);
-  static const Color darkContainer = Color(0xFF141614);
-  static const Color darkHigh = Color(0xFF1D201D);
-  static const Color darkOutline = Color(0xFF2A2E2A);
-  static const Color darkOnSurface = Color(0xFFF5F6F3);
-  static const Color darkOnVariant = Color(0xFF9AA09A);
+  /// Solid blue: the accent on light, dark enough for white text on it.
+  static const Color accentDeep = Color(0xFF2C6BA8);
 
-  // Light: warm paper rather than pure white, so artwork carries the colour.
-  static const Color lightSurface = Color(0xFFF8F7F3);
+  // Dark: deep navy, one step up for cards, one more for fields.
+  static const Color darkSurface = Color(0xFF0A1220);
+  static const Color darkContainer = Color(0xFF121C2E);
+  static const Color darkHigh = Color(0xFF1A2740);
+  static const Color darkOutline = Color(0xFF27354F);
+  static const Color darkOnSurface = Color(0xFFEDF2FA);
+  static const Color darkOnVariant = Color(0xFF9FAEC6);
+
+  // Light: cool paper rather than pure white, so artwork carries the colour.
+  static const Color lightSurface = Color(0xFFF5F8FD);
   static const Color lightContainer = Color(0xFFFFFFFF);
-  static const Color lightHigh = Color(0xFFEDECE5);
-  static const Color lightOutline = Color(0xFFD9D7CC);
-  static const Color lightOnSurface = Color(0xFF14150F);
-  static const Color lightOnVariant = Color(0xFF5C6055);
+  static const Color lightHigh = Color(0xFFE7EEF9);
+  static const Color lightOutline = Color(0xFFCFDBEA);
+  static const Color lightOnSurface = Color(0xFF0C1B2E);
+  static const Color lightOnVariant = Color(0xFF4C5F79);
 
   static const Color danger = Color(0xFFC94A4A);
 }
@@ -113,7 +120,7 @@ class AppTheme {
         onSurface: AppPalette.darkOnSurface,
         onSurfaceVariant: AppPalette.darkOnVariant,
         primary: AppPalette.accent,
-        onPrimary: const Color(0xFF1A1305),
+        onPrimary: const Color(0xFF071321),
       );
 
   static ThemeData light({bool arabic = false}) => _build(

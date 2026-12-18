@@ -9,6 +9,7 @@ import '../../data/models/movie.dart';
 import '../../data/models/movie_details.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/theme/app_theme.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/poster_image.dart';
@@ -176,6 +177,18 @@ class _BackdropAppBar extends StatelessWidget {
       pinned: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
+      // The bar sits over artwork, so the back arrow gets its own dark disc:
+      // a navy arrow on a bright backdrop disappears in the light theme.
+      leading: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.45),
+            shape: BoxShape.circle,
+          ),
+          child: BackButton(color: Colors.white),
+        ),
+      ),
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
