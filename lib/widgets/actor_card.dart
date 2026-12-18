@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/models/movie_details.dart';
+import '../features/person/person_screen.dart';
 import 'poster_image.dart';
 
 class ActorCard extends StatelessWidget {
@@ -15,7 +16,10 @@ class ActorCard extends StatelessWidget {
 
     return SizedBox(
       width: width,
-      child: Column(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => PersonScreen.open(context, member.id, name: member.name),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PosterImage(
@@ -41,6 +45,7 @@ class ActorCard extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
         ],
+        ),
       ),
     );
   }

@@ -50,6 +50,9 @@ class LocalizationService {
 
   // Translation map: English and Arabic strings
   static const Map<String, Map<String, String>> translations = {
+    'acting': {'en': 'Acting', 'ar': 'تمثيل'},
+    'crew': {'en': 'Crew', 'ar': 'فريق العمل'},
+    'people': {'en': 'People', 'ar': 'أشخاص'},
     'films': {'en': 'Films', 'ar': 'أفلام'},
     'series': {'en': 'Series', 'ar': 'مسلسلات'},
     'anime': {'en': 'Anime', 'ar': 'أنمي'},
