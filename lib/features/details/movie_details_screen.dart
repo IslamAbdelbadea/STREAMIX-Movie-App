@@ -72,7 +72,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: _MetaLine(movie: movie),
+                  child: _FilmHeader(movie: movie),
                 ),
               ),
               if (details != null && details.videos.isNotEmpty)
@@ -189,6 +189,41 @@ class _BackdropAppBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The film's poster and its title, side by side, under the backdrop.
+///
+/// The poster is the thing people recognise, so it is present on every layout
+/// rather than only in the wide one. A Row follows the ambient text direction,
+/// so the poster sits on the right in Arabic without a second layout.
+class _FilmHeader extends StatelessWidget {
+  const _FilmHeader({required this.movie});
+
+  final Movie movie;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = Window.of(context).isCompact;
+    final posterWidth = compact ? 104.0 : 148.0;
+    final poster = movie.posterUrl(size: 'w342');
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: posterWidth,
+          child: PosterImage(url: poster, aspectRatio: 2 / 3, borderRadius: 12),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: _MetaLine(movie: movie),
+          ),
+        ),
+      ],
     );
   }
 }

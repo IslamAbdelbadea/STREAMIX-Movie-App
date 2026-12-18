@@ -19,9 +19,9 @@ import 'package:streamix/widgets/watch_providers_row.dart';
 const _film = Movie(id: 603, title: 'The Matrix', overview: '', voteAverage: 8.2, voteCount: 10);
 
 class _Flaky extends MovieRepository {
-  _Flaky({this.fail = true, this.providers = const []});
+  _Flaky({this.providers = const []});
 
-  bool fail;
+  bool fail = true;
   final List<WatchProvider> providers;
 
   @override
