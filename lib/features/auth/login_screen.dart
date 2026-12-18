@@ -7,6 +7,7 @@ import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/widgets/google_sign_in_button.dart';
 import 'package:streamix/core/theme/theme_service.dart';
+import 'package:streamix/features/auth/verification_email.dart';
 import '../../core/responsive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,18 +49,21 @@ class _LoginScreenState extends State<LoginScreen> {
     _localizationService = LocalizationService();
     _themeService = ThemeService();
     _loadPreferences();
-    // Listen to locale changes
-    _localizationService.localeNotifier.addListener(() {
-      setState(() {});
-    });
-    // Listen to theme changes
-    _themeService.themeNotifier.addListener(() {
-      setState(() {});
-    });
+    // The services are singletons, so a listener left behind outlives the
+    // screen and rebuilds a dead State. Held as one method so it can be
+    // removed again in dispose.
+    _localizationService.localeNotifier.addListener(_rebuild);
+    _themeService.themeNotifier.addListener(_rebuild);
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _localizationService.localeNotifier.removeListener(_rebuild);
+    _themeService.themeNotifier.removeListener(_rebuild);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -276,6 +280,14 @@ class _LoginScreenState extends State<LoginScreen> {
   // Resend verification email
   Future<void> _resendVerificationEmail(User user) async {
     try {
+      // The resend goes out in the language the app is running in, not the
+      // template's default.
+      await prepareVerificationEmail(
+        displayName: '',
+        languageCode: LocalizationService().currentLocale.languageCode,
+        setDisplayName: user.updateDisplayName,
+        setLanguage: FirebaseAuth.instance.setLanguageCode,
+      );
       await user.sendEmailVerification();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

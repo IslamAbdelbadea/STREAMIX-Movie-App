@@ -23,18 +23,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.initState();
     _localizationService = LocalizationService();
     _themeService = ThemeService();
-    // Listen to locale changes
-    _localizationService.localeNotifier.addListener(() {
-      setState(() {});
-    });
-    // Listen to theme changes
-    _themeService.themeNotifier.addListener(() {
-      setState(() {});
-    });
+    // Singleton services: the listener has to come off again in dispose, or it
+    // rebuilds a dead State every time the language or theme changes.
+    _localizationService.localeNotifier.addListener(_rebuild);
+    _themeService.themeNotifier.addListener(_rebuild);
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _localizationService.localeNotifier.removeListener(_rebuild);
+    _themeService.themeNotifier.removeListener(_rebuild);
     _emailController.dispose();
     super.dispose();
   }

@@ -7,6 +7,7 @@ import 'package:streamix/core/google_auth.dart';
 import 'package:streamix/core/profile_photo.dart';
 import 'package:streamix/widgets/profile_avatar.dart';
 import 'package:streamix/core/localization/localization_service.dart';
+import 'package:streamix/features/auth/verification_email.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/widgets/google_sign_in_button.dart';
 
@@ -122,6 +123,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       User? user = userCredential.user;
       if (user != null) {
+        // Before anything is sent: the verification email greets the person by
+        // their auth display name, and it is written in the auth language. Both
+        // default to nothing useful, so they are set from what was typed here
+        // and from the language the app is running in.
+        try {
+          await prepareVerificationEmail(
+            displayName: _nameController.text,
+            languageCode: LocalizationService().currentLocale.languageCode,
+            setDisplayName: user.updateDisplayName,
+            setLanguage: auth.setLanguageCode,
+          );
+        } catch (e) {
+          debugPrint('Could not prepare the verification email: $e');
+        }
+
         // Save user data to Firestore (best-effort)
         try {
           await firestore.collection('users').doc(user.uid).set({
