@@ -6,6 +6,7 @@ import 'package:streamix/features/auth/register_screen.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/theme/theme_service.dart';
+import '../../core/responsive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Define constants for colors and styles
@@ -298,8 +299,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(24),
+        child: AppContent(
+          maxWidth: 460,
+          child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
             child: Column(
@@ -518,6 +521,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
