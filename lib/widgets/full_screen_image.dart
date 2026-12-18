@@ -29,7 +29,9 @@ class FullScreenImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = CachedNetworkImage(
+    final image = url!.startsWith('assets/')
+        ? Image.asset(url!, fit: BoxFit.contain)
+        : CachedNetworkImage(
       imageUrl: url!,
       fit: BoxFit.contain,
       placeholder: (_, __) => const Center(

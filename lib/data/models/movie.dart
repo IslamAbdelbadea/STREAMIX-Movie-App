@@ -1,4 +1,5 @@
 import '../../core/config/api_config.dart';
+import '../../core/config/qa_artwork.dart';
 
 /// One movie as TMDb describes it in list and search responses.
 class Movie {
@@ -97,11 +98,11 @@ class Movie {
   bool get hasBackdrop => backdropPath != null;
   bool get hasVotes => voteCount > 0;
 
-  String? posterUrl({String size = 'w500'}) =>
-      hasPoster ? '${ApiConfig.tmdbImageBase}/$size$posterPath' : null;
+  String? posterUrl({String size = 'w500'}) => QaArtwork.poster(
+      hasPoster ? '${ApiConfig.tmdbImageBase}/$size$posterPath' : null, id);
 
-  String? backdropUrl({String size = 'w780'}) =>
-      hasBackdrop ? '${ApiConfig.tmdbImageBase}/$size$backdropPath' : null;
+  String? backdropUrl({String size = 'w780'}) => QaArtwork.backdrop(
+      hasBackdrop ? '${ApiConfig.tmdbImageBase}/$size$backdropPath' : null, id);
 
   String get ratingLabel => voteAverage > 0 ? voteAverage.toStringAsFixed(1) : '—';
 

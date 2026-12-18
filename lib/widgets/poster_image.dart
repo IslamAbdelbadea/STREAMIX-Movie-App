@@ -31,6 +31,10 @@ class PosterImage extends StatelessWidget {
   Widget _buildImage() {
     final source = url;
     if (source == null) return const _PosterFallback();
+    // QA placeholder artwork ships as an asset; everything else is a URL.
+    if (source.startsWith('assets/')) {
+      return Image.asset(source, fit: fit, errorBuilder: (_, __, ___) => const _PosterFallback());
+    }
 
     return CachedNetworkImage(
       imageUrl: source,

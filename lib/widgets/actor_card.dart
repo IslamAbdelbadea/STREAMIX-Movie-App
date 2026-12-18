@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/config/qa_artwork.dart';
 import '../data/models/movie_details.dart';
 import '../features/person/person_screen.dart';
 import 'poster_image.dart';
@@ -23,7 +24,10 @@ class ActorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PosterImage(
-            url: profile == null ? null : 'https://image.tmdb.org/t/p/w185$profile',
+            url: QaArtwork.poster(
+              profile == null ? null : 'https://image.tmdb.org/t/p/w185$profile',
+              member.id,
+            ),
             borderRadius: 999,
             aspectRatio: 1,
           ),

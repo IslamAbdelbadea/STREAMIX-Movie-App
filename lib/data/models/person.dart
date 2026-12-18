@@ -1,3 +1,4 @@
+import '../../core/config/qa_artwork.dart';
 import 'media_item.dart';
 
 class Person {
@@ -89,8 +90,8 @@ class Credit {
     );
   }
 
-  String? get posterUrl =>
-      posterPath == null ? null : 'https://image.tmdb.org/t/p/w185$posterPath';
+  String? get posterUrl => QaArtwork.poster(
+      posterPath == null ? null : 'https://image.tmdb.org/t/p/w185$posterPath', id);
 
   /// What the person did here: their character when acting, their job otherwise.
   String get role => character.isNotEmpty ? character : job;

@@ -294,6 +294,10 @@ class _TrailerPlayerState extends State<TrailerPlayer> {
       );
     }
 
+    if (poster.startsWith('assets/')) {
+      return Image.asset(poster, fit: BoxFit.cover);
+    }
+
     return CachedNetworkImage(
       imageUrl: poster,
       fit: BoxFit.cover,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/config/qa_artwork.dart';
 import '../core/localization/localization_service.dart';
 import '../core/services.dart';
 import '../data/models/movie.dart';
@@ -55,7 +56,10 @@ class _LocalizedPosterState extends State<LocalizedPoster> {
   @override
   Widget build(BuildContext context) {
     final path = _arabicPath;
-    final url = path == null ? widget.movie.posterUrl() : 'https://image.tmdb.org/t/p/w342$path';
+    final url = QaArtwork.poster(
+      path == null ? widget.movie.posterUrl() : 'https://image.tmdb.org/t/p/w342$path',
+      widget.movie.id,
+    );
     return PosterImage(
       url: url,
       borderRadius: widget.borderRadius,
