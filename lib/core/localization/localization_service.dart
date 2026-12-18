@@ -204,7 +204,6 @@ class LocalizationService {
       'ar': 'لا توصيات متاحة'
     },
     'login': {'en': 'Login', 'ar': 'دخول'},
-    'register': {'en': 'Register', 'ar': 'تسجيل'},
     'logout': {'en': 'Logout', 'ar': 'تسجيل الخروج'},
     'forgotPassword': {'en': 'Forgot Password', 'ar': 'هل نسيت كلمة المرور؟'},
     'email': {'en': 'Email', 'ar': 'البريد الإلكتروني'},
@@ -239,7 +238,6 @@ class LocalizationService {
     },
     'have_account': {'en': 'Do you have an account?', 'ar': 'هل لديك حساب؟'},
     'create_account': {'en': 'Create account', 'ar': 'إنشاء حساب'},
-    'sign_up': {'en': 'Sign up', 'ar': 'إنشاء حساب'},
     'name': {'en': 'Name', 'ar': 'الاسم'},
     'avatar': {'en': 'Avatar', 'ar': 'الصورة الرمزية'},
     'phone_number': {'en': 'Phone Number', 'ar': 'رقم الهاتف'},

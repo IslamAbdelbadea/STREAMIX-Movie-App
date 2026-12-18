@@ -319,8 +319,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   Expanded(
                     child: Text(
-                      LocalizationService()
-                          .t(widget.firstRun ? 'create_account' : 'register'),
+                      // One name for this screen everywhere: the title, the
+                      // button and the link on the sign-in screen all say
+                      // "Create account", in both entry points and in Arabic.
+                      LocalizationService().t('create_account'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,

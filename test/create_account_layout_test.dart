@@ -76,6 +76,37 @@ void main() {
     expect(_contrast(label.style!.color!, scheme.surface), greaterThan(4.5));
   });
 
+  // The screen had two names: "Register" when reached from sign-in, "Create
+  // account" on the first run, with a "Create account" button under both.
+  for (final firstRun in [true, false]) {
+    for (final language in ['en', 'ar']) {
+      testWidgets(
+          'the screen carries one name: firstRun=$firstRun, $language',
+          (tester) async {
+        await LocalizationService().init();
+        LocalizationService().setLocale(Locale(language));
+        addTearDown(() => LocalizationService().setLocale(const Locale('en')));
+
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.light(),
+          home: RegisterScreen(firstRun: firstRun),
+          routes: {'Home': (_) => const Scaffold(body: Text('home'))},
+        ));
+        await tester.pump();
+
+        final title = tester.widget<Text>(find.byWidgetPredicate((w) =>
+            w is Text && w.textAlign == TextAlign.center && w.style?.fontSize == 18));
+        final expected = LocalizationService().t('create_account');
+        expect(title.data, expected,
+            reason: 'the title, the button and the link use the same words');
+        expect(
+            find.widgetWithText(ElevatedButton, expected), findsOneWidget);
+        expect(find.text('Register'), findsNothing);
+        expect(find.text('تسجيل'), findsNothing);
+      });
+    }
+  }
+
   testWidgets('Google comes first, then the form, and the action never scrolls away',
       (tester) async {
     await LocalizationService().init();
