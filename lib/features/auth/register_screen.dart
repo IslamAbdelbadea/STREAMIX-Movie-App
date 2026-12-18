@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/first_run.dart';
+import 'package:streamix/core/google_auth.dart';
 import 'package:streamix/core/profile_photo.dart';
 import 'package:streamix/widgets/profile_avatar.dart';
 import 'package:streamix/core/localization/localization_service.dart';
@@ -334,7 +335,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             // Scrollable content
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(24.0),
+                // The last field has to be able to scroll clear of the pinned
+                // actions, or the button sits on top of it.
+                padding: EdgeInsets.fromLTRB(24, 24, 24, widget.firstRun ? 150 : 96),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -345,6 +348,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Image.asset('assets/images/logo.png', height: 44),
                         const SizedBox(height: 18),
                       ],
+                      // The one-tap path first, under the mark, where the thumb
+                      // lands; the email form follows it.
+                      _googleSection(),
                       // A real photo, picked from the gallery, instead of three
                       // preset faces: the picture someone chooses is their own,
                       // and it is optional.
@@ -477,43 +483,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           return null;
                         },
                       ),
-                      SizedBox(height: 40),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _signUp,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: _isLoading
-                              ? SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.black,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(
-                                  LocalizationService().t('create_account'),
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      GoogleSignInButton(onSignedIn: _signedInWithGoogle),
                       SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      // Wraps rather than overflows: "already have an account"
+                      // plus the link is longer than a narrow phone in Arabic.
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
                         children: [
                           Text(
                             LocalizationService().t('have_account'),
@@ -544,7 +520,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
             ),
-            if (widget.firstRun) _guestSection(context),
+            if (widget.firstRun)
+              _guestSection(context)
+            else
+              _createButton(context),
           ],
         ),
         ),
@@ -574,15 +553,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Navigator.of(context).pushReplacementNamed(MainScreen.routeName);
   }
 
+  /// The primary action, pinned under the form so it can never scroll away.
+  Widget _createButton(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: ElevatedButton(
+          onPressed: _isLoading ? null : _signUp,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+            elevation: 0,
+          ),
+          child: _isLoading
+              ? SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    strokeWidth: 2,
+                  ),
+                )
+              : Text(
+                  LocalizationService().t('create_account'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
   /// The guest way in, pinned under the form rather than buried at the bottom
   /// of a long scroll: the escape hatch has to be visible without hunting.
   Widget _guestSection(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _createButton(context),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
           Row(
             children: [
               Expanded(child: Divider(color: scheme.outline)),
@@ -619,8 +640,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -630,6 +653,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await FirstRun.markSeen();
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(MainScreen.routeName);
+  }
+
+  /// Google and its divider, or nothing at all: a divider with no provider
+  /// above it would be a line to nowhere.
+  Widget _googleSection() {
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<GoogleAuthState>(
+      valueListenable: GoogleAuth.instance.state,
+      builder: (context, _, __) {
+        if (!GoogleAuth.instance.canOffer) return const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GoogleSignInButton(onSignedIn: _signedInWithGoogle),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(child: Divider(color: scheme.outline)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    LocalizationService().t('or'),
+                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+                  ),
+                ),
+                Expanded(child: Divider(color: scheme.outline)),
+              ],
+            ),
+            const SizedBox(height: 18),
+          ],
+        );
+      },
+    );
   }
 
   /// A photo from the gallery, or an invitation to pick one. No preset faces:
