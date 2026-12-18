@@ -156,6 +156,14 @@ class LocalizationService {
     'get_started': {'en': 'Get started', 'ar': 'يلا نبدأ'},
     'browse_as_guest': {'en': 'Browse without an account', 'ar': 'اتفرج من غير حساب'},
     'continue_as_guest': {'en': 'Continue as guest', 'ar': 'كمّل كزائر'},
+    'search_people_prompt': {
+      'en': 'Search for an actor, a director or anyone in the credits.',
+      'ar': 'دوّر على ممثل أو مخرج أو أي حد في فريق العمل.',
+    },
+    'search_prompt': {
+      'en': 'Search for a film, a series, anime or a person.',
+      'ar': 'دوّر على فيلم أو مسلسل أو أنمي أو شخص.',
+    },
     'add_profile_photo': {'en': 'Add a profile photo', 'ar': 'ضيف صورة للبروفايل'},
     'choose_from_gallery': {'en': 'Choose a photo from the gallery', 'ar': 'اختار صورة من المعرض'},
     'remove_photo': {'en': 'Remove the photo', 'ar': 'شيل الصورة'},

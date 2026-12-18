@@ -177,12 +177,22 @@ class _SearchTabState extends State<SearchTab> {
     }
 
     if (isEmpty) {
+      // Nothing typed yet is not the same as nothing found: an empty field
+      // says what can be searched, it does not report a failed search.
+      final idle = !state.hasQuery;
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Image.asset(AppAssets.emptySearch, width: 110, height: 110),
           const SizedBox(height: 12),
-          Text(t.t('no_results'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
+              t.t(idle ? 'search_prompt' : 'no_results'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
           const Spacer(),
           const Padding(padding: EdgeInsets.only(bottom: 16), child: TmdbCredit()),
         ],
@@ -219,12 +229,20 @@ class _SearchTabState extends State<SearchTab> {
     }
 
     if (state.people.isEmpty) {
+      final idle = !state.hasQuery;
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Image.asset(AppAssets.emptySearch, width: 110, height: 110),
           const SizedBox(height: 12),
-          Text(t.t('no_results'), style: TextStyle(color: scheme.onSurfaceVariant)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
+              t.t(idle ? 'search_people_prompt' : 'no_results'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
           const Spacer(),
           const Padding(padding: EdgeInsets.only(bottom: 16), child: TmdbCredit()),
         ],
