@@ -112,6 +112,7 @@ class BrowseCubit extends Cubit<BrowseState> {
   Future<void> _loadFirstPage() async {
     try {
       final page = await _fetch(1);
+      if (isClosed) return;
       emit(BrowseState(
         movies: _dedupe(page.movies),
         source: state.source,
@@ -119,6 +120,7 @@ class BrowseCubit extends Cubit<BrowseState> {
         hasMore: page.hasMore,
       ));
     } catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(isLoading: false, error: describeError(error)));
     }
   }
@@ -130,6 +132,7 @@ class BrowseCubit extends Cubit<BrowseState> {
     emit(current.copyWith(isLoadingMore: true, clearError: true));
     try {
       final next = await _fetch(current.page + 1);
+      if (isClosed) return;
       emit(current.copyWith(
         movies: _dedupe([...current.movies, ...next.movies]),
         page: current.page + 1,
@@ -137,6 +140,7 @@ class BrowseCubit extends Cubit<BrowseState> {
         isLoadingMore: false,
       ));
     } catch (_) {
+      if (isClosed) return;
       // Quiet failure: the grid stays exactly as it was.
       emit(current.copyWith(isLoadingMore: false, hasMore: false));
     }

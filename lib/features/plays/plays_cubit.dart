@@ -60,8 +60,10 @@ class PlaysCubit extends Cubit<PlaysState> {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
       final curated = await _repository.byIds(PlayCatalog.ids);
+      if (isClosed) return;
       emit(state.copyWith(curated: curated, isLoading: false));
     } catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(isLoading: false, error: describeError(error)));
     }
   }
@@ -76,10 +78,10 @@ class PlaysCubit extends Cubit<PlaysState> {
     emit(state.copyWith(query: query, isSearching: true, clearError: true));
     try {
       final page = await _repository.plays(query);
-      if (id != _requestId) return;
+      if (isClosed || id != _requestId) return;
       emit(state.copyWith(results: page.movies, isSearching: false));
     } catch (error) {
-      if (id != _requestId) return;
+      if (isClosed || id != _requestId) return;
       emit(state.copyWith(isSearching: false, results: const [], error: describeError(error)));
     }
   }

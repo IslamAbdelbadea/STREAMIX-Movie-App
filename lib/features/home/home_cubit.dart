@@ -89,6 +89,8 @@ class HomeCubit extends Cubit<HomeState> {
       final topRated = (await topRatedFuture).movies;
       final genrePages = await Future.wait(genreFutures);
       final plays = await playsFuture;
+      // The screen can be gone by now; emitting after close throws.
+      if (isClosed) return;
 
       final rows = <GenreRow>[];
       for (var i = 0; i < genreIds.length; i++) {
@@ -108,6 +110,7 @@ class HomeCubit extends Cubit<HomeState> {
         rows: rows,
       )));
     } catch (error) {
+      if (isClosed) return;
       if (current is HomeReady && !refresh) {
         emit(current.refreshing(false));
       } else if (current is HomeReady) {

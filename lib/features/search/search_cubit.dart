@@ -126,7 +126,7 @@ class SearchCubit extends Cubit<SearchState> {
         final people = query.isEmpty
             ? const PagedPeople.empty()
             : await _repository.people(query, page: 1);
-        if (id != _requestId) return;
+        if (isClosed || id != _requestId) return;
         emit(SearchState(
           tab: tab,
           query: query,
@@ -137,7 +137,7 @@ class SearchCubit extends Cubit<SearchState> {
         return;
       }
       final page = await _fetch(tab, query, 1);
-      if (id != _requestId) return;
+      if (isClosed || id != _requestId) return;
       emit(SearchState(
         tab: tab,
         query: query,
@@ -146,7 +146,7 @@ class SearchCubit extends Cubit<SearchState> {
         hasMore: page.hasMore,
       ));
     } catch (error) {
-      if (id != _requestId) return;
+      if (isClosed || id != _requestId) return;
       emit(state.copyWith(isSearching: false, error: describeError(error)));
     }
   }
@@ -161,7 +161,7 @@ class SearchCubit extends Cubit<SearchState> {
     try {
       if (current.tab == SearchTabKind.people) {
         final next = await _repository.people(current.query, page: current.page + 1);
-        if (id != _requestId) return;
+        if (isClosed || id != _requestId) return;
         final seenPeople = current.people.map((p) => p.id).toSet();
         emit(current.copyWith(
           people: [...current.people, ...next.people.where((p) => !seenPeople.contains(p.id))],
@@ -172,7 +172,7 @@ class SearchCubit extends Cubit<SearchState> {
         return;
       }
       final next = await _fetch(current.tab, current.query, current.page + 1);
-      if (id != _requestId) return;
+      if (isClosed || id != _requestId) return;
       final seen = current.items.map((i) => '${i.type.name}:${i.id}').toSet();
       emit(current.copyWith(
         items: [
@@ -184,6 +184,7 @@ class SearchCubit extends Cubit<SearchState> {
         isLoadingMore: false,
       ));
     } catch (_) {
+      if (isClosed) return;
       emit(current.copyWith(isLoadingMore: false, hasMore: false));
     }
   }
