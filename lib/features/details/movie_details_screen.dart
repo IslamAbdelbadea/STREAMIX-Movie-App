@@ -75,11 +75,14 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                   child: _MetaLine(movie: movie),
                 ),
               ),
-              if (details?.trailer != null)
+              if (details != null && details.videos.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: TrailerPlayer(video: details!.trailer!),
+                    child: TrailerPlayer(
+                      videos: details.trailerCandidates,
+                      posterUrl: movie.posterUrl(size: 'w780'),
+                    ),
                   ),
                 ),
               SliverToBoxAdapter(child: _Actions(movie: movie)),

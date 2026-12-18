@@ -104,6 +104,11 @@ class LocalizationService {
     'about_body': {'en': 'Streamix helps you decide what to watch: browse by genre, search any title, keep a watchlist that follows you between devices, and see everything about a film before you start it.', 'ar': 'Streamix بيساعدك تقرر تتفرج على إيه: اتصفح بالنوع، دوّر على أي عنوان، احتفظ بقائمة مشاهدة بتتبعك على أجهزتك، وشوف كل حاجة عن الفيلم قبل ما تبدأه.'},
     'about_data': {'en': 'All movie information, posters and artwork are supplied by The Movie Database (TMDb). Streamix stores none of it and shows the credit TMDb asks for wherever their data appears.', 'ar': 'كل معلومات الأفلام والبوسترات والصور مقدمة من The Movie Database (TMDb). Streamix مش بيخزنها وبيحط الكريدت اللي TMDb بيطلبه في كل مكان بتظهر فيه بياناتهم.'},
     'about_where_data': {'en': 'Where the data comes from', 'ar': 'البيانات جاية منين'},
+    'trailer_unavailable': {
+      'en': 'This trailer cannot be played inside the app.',
+      'ar': 'الإعلان ده مش بيشتغل جوه التطبيق.'
+    },
+    'watch_on_youtube': {'en': 'Watch on YouTube', 'ar': 'شوفه على يوتيوب'},
     'about_credits': {'en': 'Credits and licences', 'ar': 'الكريدت والتراخيص'},
     'about_credits_body': {
       'en': 'The app code is MIT licensed. The recommender model inside the app is not: it is built from the MovieLens 32M dataset and carries the terms of that dataset.',
