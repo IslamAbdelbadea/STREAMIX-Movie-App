@@ -84,7 +84,7 @@ void main() {
     await cubit.selectGenre(35);
 
     expect(repository.requestedPages.last, 1);
-    expect(cubit.state.genreId, 35);
+    expect(cubit.state.source.genreId, 35);
     expect(cubit.state.page, 1);
   });
 }

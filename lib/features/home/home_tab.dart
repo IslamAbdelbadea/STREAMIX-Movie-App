@@ -12,8 +12,10 @@ import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
+import '../browse/browse_cubit.dart';
 import '../browse/browse_tab.dart';
 import '../details/movie_details_screen.dart';
+import '../plays/plays_screen.dart';
 import 'home_cubit.dart';
 import 'recommendations_cubit.dart';
 
@@ -92,12 +94,36 @@ class _HomeTabState extends State<HomeTab> {
                   },
                 ),
               ),
+              if (ready.feed.trending.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _MovieRow(
+                    title: LocalizationService().t('trending'),
+                    movies: ready.feed.trending,
+                    onSeeAll: () => _open(
+                      context,
+                      const BrowseSource.trending(),
+                      LocalizationService().t('trending'),
+                    ),
+                  ),
+                ),
               if (ready.feed.topRated.isNotEmpty)
                 SliverToBoxAdapter(
                   child: _MovieRow(
                     title: LocalizationService().t('top_rated'),
                     movies: ready.feed.topRated,
-                    onSeeAll: () => _openGenre(context, 28, LocalizationService().t('top_rated')),
+                    onSeeAll: () => _open(
+                      context,
+                      const BrowseSource.topRated(),
+                      LocalizationService().t('top_rated'),
+                    ),
+                  ),
+                ),
+              if (ready.feed.plays.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _MovieRow(
+                    title: LocalizationService().t('plays'),
+                    movies: ready.feed.plays,
+                    onSeeAll: () => PlaysScreen.open(context),
                   ),
                 ),
               for (final row in ready.feed.rows)
@@ -105,7 +131,7 @@ class _HomeTabState extends State<HomeTab> {
                   child: _MovieRow(
                     title: row.title,
                     movies: row.movies,
-                    onSeeAll: () => _openGenre(context, row.genreId, row.title),
+                    onSeeAll: () => _open(context, BrowseSource.genre(row.genreId), row.title),
                   ),
                 ),
               const SliverToBoxAdapter(child: _AttributionFooter()),
@@ -116,9 +142,9 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  void _openGenre(BuildContext context, int genreId, String title) {
+  void _open(BuildContext context, BrowseSource source, String title) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => BrowseTab(initialGenreId: genreId, title: title)),
+      MaterialPageRoute(builder: (_) => BrowseTab(source: source, title: title)),
     );
   }
 }

@@ -4,6 +4,7 @@ import '../models/movie.dart';
 import '../models/movie_details.dart';
 import '../models/paged_movies.dart';
 import '../models/watch_providers.dart';
+import '../plays/play_catalog.dart';
 import 'tmdb_client.dart';
 
 /// Reads movies from TMDb and returns typed models.
@@ -19,13 +20,45 @@ class MovieRepository {
 
   Future<PagedMovies> popular({int page = 1}) => _paged('/movie/popular', page: page);
 
-  Future<PagedMovies> topRated({int page = 1}) => _paged('/movie/top_rated', page: page);
-
-  Future<PagedMovies> byGenre(int genreId, {int page = 1}) => _paged(
-        '/discover/movie',
+  /// Top rated that people actually watched. TMDb's own /movie/top_rated is
+  /// sorted by a score a single vote can reach, so it is full of films nobody
+  /// has seen; a vote floor is what makes the list worth reading.
+  Future<PagedMovies> topRated({int page = 1}) => discover(
+        sortBy: 'vote_average.desc',
+        minVotes: 1000,
         page: page,
-        extra: {'with_genres': '$genreId', 'sort_by': 'popularity.desc'},
       );
+
+  /// Popular films in one genre, with the same floor so a genre row is not
+  /// filled with titles that have three votes.
+  Future<PagedMovies> byGenre(int genreId, {int page = 1}) => discover(
+        genreId: genreId,
+        minVotes: 200,
+        page: page,
+      );
+
+  Future<PagedMovies> discover({
+    int? genreId,
+    String sortBy = 'popularity.desc',
+    int? minVotes,
+    int page = 1,
+  }) =>
+      _paged('/discover/movie', page: page, extra: {
+        'include_adult': 'false',
+        'sort_by': sortBy,
+        if (genreId != null) 'with_genres': '$genreId',
+        if (minVotes != null) 'vote_count.gte': '$minVotes',
+      });
+
+  /// Theatre plays. TMDb has no plays category: the plays it knows are
+  /// catalogued as films whose Arabic title starts with "مسرحية", so a title
+  /// search on that word is the only way to reach them.
+  Future<PagedMovies> plays(String query, {int page = 1}) {
+    final trimmed = query.trim();
+    return _paged('/search/movie', page: page, extra: {
+      'query': trimmed.isEmpty ? PlayCatalog.term : trimmed,
+    });
+  }
 
   Future<PagedMovies> search(String query, {int page = 1}) {
     final trimmed = query.trim();

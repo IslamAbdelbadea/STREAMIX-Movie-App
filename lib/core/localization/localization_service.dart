@@ -53,6 +53,13 @@ class LocalizationService {
     'acting': {'en': 'Acting', 'ar': 'تمثيل'},
     'crew': {'en': 'Crew', 'ar': 'فريق العمل'},
     'people': {'en': 'People', 'ar': 'أشخاص'},
+    'plays': {'en': 'Plays', 'ar': 'مسرحيات'},
+    'plays_note': {
+      'en': 'TMDb has no theatre category. These are plays it lists as films under their Arabic title, so a search finds the rest by name.',
+      'ar': 'لا يصنّف TMDb المسرحيات كقسم مستقل. هذه مسرحيات مدرجة كأفلام بعنوانها العربي، والبحث يعثر على الباقي بالاسم.',
+    },
+    'known_plays': {'en': 'Well known plays', 'ar': 'مسرحيات معروفة'},
+    'search_plays': {'en': 'Search plays', 'ar': 'ابحث عن مسرحية'},
     'films': {'en': 'Films', 'ar': 'أفلام'},
     'series': {'en': 'Series', 'ar': 'مسلسلات'},
     'anime': {'en': 'Anime', 'ar': 'أنمي'},

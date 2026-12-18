@@ -10,9 +10,9 @@ import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
 
 class BrowseTab extends StatefulWidget {
-  const BrowseTab({super.key, this.initialGenreId = 28, this.title});
+  const BrowseTab({super.key, this.source = const BrowseSource.genre(28), this.title});
 
-  final int initialGenreId;
+  final BrowseSource source;
   final String? title;
 
   @override
@@ -26,7 +26,7 @@ class _BrowseTabState extends State<BrowseTab> {
   @override
   void initState() {
     super.initState();
-    _cubit = BrowseCubit(Services.movie, initialGenreId: widget.initialGenreId)..loadInitial();
+    _cubit = BrowseCubit(Services.movie, source: widget.source)..loadInitial();
     _scrollController.addListener(_onScroll);
   }
 
@@ -52,7 +52,7 @@ class _BrowseTabState extends State<BrowseTab> {
       builder: (context, state) {
         return Column(
           children: [
-            if (widget.title == null) _buildGenreBar(state),
+            if (widget.source.kind == BrowseKind.genre) _buildGenreBar(state),
             Expanded(child: _buildGrid(state)),
           ],
         );
@@ -77,7 +77,7 @@ class _BrowseTabState extends State<BrowseTab> {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final genre = Genres.browse[index];
-          final selected = genre.id == state.genreId;
+          final selected = genre.id == state.source.genreId;
           return ChoiceChip(
             selected: selected,
             showCheckmark: false,

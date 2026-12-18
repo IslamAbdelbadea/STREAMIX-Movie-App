@@ -2,12 +2,41 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/error_messages.dart';
 import '../../data/models/movie.dart';
+import '../../data/models/paged_movies.dart';
 import '../../data/tmdb/movie_repository.dart';
+
+/// What a browse list is reading. A section's "see more" opens the same list
+/// it was previewing, so Top rated opens top rated and not a genre.
+enum BrowseKind { genre, topRated, trending, plays }
+
+class BrowseSource {
+  const BrowseSource.genre(int this.genreId)
+      : kind = BrowseKind.genre,
+        query = '';
+
+  const BrowseSource.topRated()
+      : kind = BrowseKind.topRated,
+        genreId = null,
+        query = '';
+
+  const BrowseSource.trending()
+      : kind = BrowseKind.trending,
+        genreId = null,
+        query = '';
+
+  const BrowseSource.plays(this.query)
+      : kind = BrowseKind.plays,
+        genreId = null;
+
+  final BrowseKind kind;
+  final int? genreId;
+  final String query;
+}
 
 class BrowseState {
   const BrowseState({
     this.movies = const [],
-    this.genreId = 28,
+    this.source = const BrowseSource.genre(28),
     this.page = 0,
     this.hasMore = true,
     this.isLoading = false,
@@ -16,7 +45,7 @@ class BrowseState {
   });
 
   final List<Movie> movies;
-  final int genreId;
+  final BrowseSource source;
   final int page;
   final bool hasMore;
   final bool isLoading;
@@ -28,7 +57,7 @@ class BrowseState {
 
   BrowseState copyWith({
     List<Movie>? movies,
-    int? genreId,
+    BrowseSource? source,
     int? page,
     bool? hasMore,
     bool? isLoading,
@@ -38,7 +67,7 @@ class BrowseState {
   }) {
     return BrowseState(
       movies: movies ?? this.movies,
-      genreId: genreId ?? this.genreId,
+      source: source ?? this.source,
       page: page ?? this.page,
       hasMore: hasMore ?? this.hasMore,
       isLoading: isLoading ?? this.isLoading,
@@ -49,16 +78,25 @@ class BrowseState {
 }
 
 class BrowseCubit extends Cubit<BrowseState> {
-  BrowseCubit(this._repository, {int initialGenreId = 28})
-      : super(BrowseState(genreId: initialGenreId));
+  BrowseCubit(this._repository, {this.source = const BrowseSource.genre(28)})
+      : super(BrowseState(source: source));
+
+  final BrowseSource source;
 
   final MovieRepository _repository;
 
   Future<void> selectGenre(int genreId) async {
-    if (state.genreId == genreId && state.movies.isNotEmpty) return;
-    emit(BrowseState(genreId: genreId, isLoading: true));
+    if (state.source.genreId == genreId && state.movies.isNotEmpty) return;
+    emit(BrowseState(source: BrowseSource.genre(genreId), isLoading: true));
     await _loadFirstPage();
   }
+
+  Future<PagedMovies> _fetch(int page) => switch (state.source.kind) {
+        BrowseKind.genre => _repository.byGenre(state.source.genreId!, page: page),
+        BrowseKind.topRated => _repository.topRated(page: page),
+        BrowseKind.trending => _repository.trending(page: page),
+        BrowseKind.plays => _repository.plays(state.source.query, page: page),
+      };
 
   Future<void> loadInitial() async {
     if (state.movies.isNotEmpty) return;
@@ -73,10 +111,10 @@ class BrowseCubit extends Cubit<BrowseState> {
 
   Future<void> _loadFirstPage() async {
     try {
-      final page = await _repository.byGenre(state.genreId, page: 1);
+      final page = await _fetch(1);
       emit(BrowseState(
         movies: _dedupe(page.movies),
-        genreId: state.genreId,
+        source: state.source,
         page: 1,
         hasMore: page.hasMore,
       ));
@@ -91,7 +129,7 @@ class BrowseCubit extends Cubit<BrowseState> {
 
     emit(current.copyWith(isLoadingMore: true, clearError: true));
     try {
-      final next = await _repository.byGenre(current.genreId, page: current.page + 1);
+      final next = await _fetch(current.page + 1);
       emit(current.copyWith(
         movies: _dedupe([...current.movies, ...next.movies]),
         page: current.page + 1,

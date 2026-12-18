@@ -5,6 +5,7 @@ import '../../core/error_messages.dart';
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/models/movie.dart';
+import '../../data/plays/play_catalog.dart';
 import '../../data/tmdb/movie_repository.dart';
 
 class GenreRow {
@@ -16,11 +17,19 @@ class GenreRow {
 }
 
 class HomeFeed {
-  const HomeFeed({required this.trending, required this.topRated, required this.rows});
+  const HomeFeed({
+    required this.trending,
+    required this.topRated,
+    required this.rows,
+    this.plays = const [],
+  });
 
   final List<Movie> trending;
   final List<Movie> topRated;
   final List<GenreRow> rows;
+
+  /// Theatre plays, which TMDb only holds as films. Empty is normal.
+  final List<Movie> plays;
 
   bool get isEmpty => trending.isEmpty && topRated.isEmpty && rows.every((r) => r.movies.isEmpty);
 }
@@ -69,10 +78,17 @@ class HomeCubit extends Cubit<HomeState> {
       final trendingFuture = _repository.trending();
       final topRatedFuture = _repository.topRated();
       final genreFutures = [for (final id in genreIds) _repository.byGenre(id)];
+      // Plays are a bonus row: if TMDb is slow to answer for them, the home
+      // feed still paints without them.
+      final playsFuture = _repository
+          .byIds(PlayCatalog.ids)
+          .timeout(const Duration(seconds: 4))
+          .catchError((_) => <Movie>[]);
 
       final trending = (await trendingFuture).movies;
       final topRated = (await topRatedFuture).movies;
       final genrePages = await Future.wait(genreFutures);
+      final plays = await playsFuture;
 
       final rows = <GenreRow>[];
       for (var i = 0; i < genreIds.length; i++) {
@@ -86,6 +102,7 @@ class HomeCubit extends Cubit<HomeState> {
       }
 
       emit(HomeReady(HomeFeed(
+        plays: plays,
         trending: trending.take(8).toList(),
         topRated: topRated.take(12).toList(),
         rows: rows,
