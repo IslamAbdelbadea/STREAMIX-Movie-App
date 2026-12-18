@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
-import '../shell/home_shell.dart';
+import '../auth/register_screen.dart';
 
 class _OnboardingPageData {
   const _OnboardingPageData({
@@ -66,15 +66,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool get _isLast => _index == _pages.length - 1;
 
-  /// Onboarding ends in the app itself. There is no sign-in gate: an account
-  /// is something a person adds later from Profile, if they want one.
+  /// Onboarding ends on the account screen, with continuing as a guest
+  /// underneath it: an introduction to what an account is for, not a gate.
   Future<void> _finish() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(OnboardingScreen.completedKey, true);
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
+      MaterialPageRoute(builder: (_) => const RegisterScreen(firstRun: true)),
     );
   }
 

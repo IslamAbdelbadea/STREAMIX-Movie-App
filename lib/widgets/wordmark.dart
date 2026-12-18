@@ -31,7 +31,9 @@ class StreamixWordmark extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset('assets/images/logo.png', width: markSize, height: markSize),
+          // Height only: the mark is a horizontal film strip, and pinning both
+          // dimensions squashed it into the square the old mark used to be.
+          Image.asset('assets/images/logo.png', height: markSize),
           SizedBox(width: gap),
           Text('STREAMIX', textDirection: TextDirection.ltr, style: textStyle),
         ],

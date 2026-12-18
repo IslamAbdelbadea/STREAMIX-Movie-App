@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:streamix/core/first_run.dart';
+import 'package:streamix/core/theme/app_theme.dart';
 import 'package:streamix/core/localization/localization_service.dart';
+import 'package:streamix/features/shell/home_shell.dart';
 
 // Define constants for colors and styles to improve maintainability
 const kBackgroundColor = Color(0xFF0A1220);
@@ -14,7 +17,7 @@ final kBorder = OutlineInputBorder(
 );
 final kFocusedBorder = OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
-  borderSide: BorderSide(color: Colors.orange, width: 2),
+  borderSide: BorderSide(color: kButtonColor, width: 2),
 );
 final kErrorBorder = OutlineInputBorder(
   borderRadius: BorderRadius.circular(12),
@@ -28,7 +31,11 @@ final kFocusedErrorBorder = OutlineInputBorder(
 class RegisterScreen extends StatefulWidget {
   static const String routeName = "register";
 
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.firstRun = false});
+
+  /// Shown right after onboarding: the account screen is the introduction, and
+  /// the guest option sits underneath it rather than being the way in.
+  final bool firstRun;
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -47,8 +54,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
   int _selectedAvatar = 1;
   bool _isLoading = false;
 
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  /// Firebase is optional at startup, so asking for the instances must not
+  /// throw on a device or a browser where it never started. The screen still
+  /// builds, and signing up reports that accounts are unavailable.
+  FirebaseAuth? get _auth {
+    try {
+      return FirebaseAuth.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  FirebaseFirestore? get _firestore {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void initState() {
@@ -72,6 +95,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    final auth = _auth;
+    final firestore = _firestore;
+    if (auth == null || firestore == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LocalizationService().t('accounts_unavailable')),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -79,7 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       // Register the user in Firebase Authentication
       UserCredential userCredential =
-          await _auth.createUserWithEmailAndPassword(
+          await auth.createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
@@ -88,7 +122,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (user != null) {
         // Save user data to Firestore (best-effort)
         try {
-          await _firestore.collection('users').doc(user.uid).set({
+          await firestore.collection('users').doc(user.uid).set({
             'name': _nameController.text.trim(),
             'email': _emailController.text.trim(),
             'phone': _phoneController.text.trim(),
@@ -159,7 +193,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       LocalizationService()
                           .t('please_verify_email_before_login'),
                     ),
-                    backgroundColor: Colors.orange,
                     duration: Duration(seconds: 5),
                   ),
                 );
@@ -183,7 +216,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   LocalizationService()
                       .t('registration_successful_but_email_issue'),
                 ),
-                backgroundColor: Colors.orange,
                 duration: Duration(seconds: 5),
               ),
             );
@@ -271,17 +303,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               padding: const EdgeInsets.all(16.0),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: Icon(Icons.arrow_back,
-                        color: Theme.of(context).iconTheme.color),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+                  // On the first run there is nothing behind this screen, so no
+                  // back arrow: the two ways forward are an account or a guest.
+                  if (widget.firstRun)
+                    const SizedBox(width: 48)
+                  else
+                    IconButton(
+                      icon: Icon(Icons.arrow_back,
+                          color: Theme.of(context).iconTheme.color),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   Expanded(
                     child: Text(
-                      LocalizationService().t('register'),
+                      LocalizationService()
+                          .t(widget.firstRun ? 'create_account' : 'register'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Theme.of(context).primaryColor,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 18,
                         fontWeight: FontWeight.w500,
                       ),
@@ -301,12 +339,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       SizedBox(height: 20),
+                      if (widget.firstRun) ...[
+                        Image.asset('assets/images/logo.png', height: 44),
+                        const SizedBox(height: 18),
+                      ],
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          _buildAvatarOption(0, '👨‍💼', Colors.green),
-                          _buildAvatarOption(1, '👨', Colors.red),
-                          _buildAvatarOption(2, '👨‍🦰', Colors.orange),
+                          _buildAvatarOption(0, '👨‍💼', AppTheme.brand),
+                          _buildAvatarOption(1, '👨', AppTheme.brandDeep),
+                          _buildAvatarOption(2, '👨‍🦰',
+                              Theme.of(context).colorScheme.primary),
                         ],
                       ),
                       SizedBox(height: 12),
@@ -446,7 +489,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _signUp,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).primaryColor,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(28),
                             ),
@@ -490,7 +533,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             child: Text(
                               LocalizationService().t('sign_in'),
                               style: TextStyle(
-                                color: Theme.of(context).primaryColor,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -504,10 +547,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
             ),
+            if (widget.firstRun) _guestSection(context),
           ],
         ),
       ),
     );
+  }
+
+  /// The guest way in, pinned under the form rather than buried at the bottom
+  /// of a long scroll: the escape hatch has to be visible without hunting.
+  Widget _guestSection(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Divider(color: scheme.outline)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  LocalizationService().t('or'),
+                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+                ),
+              ),
+              Expanded(child: Divider(color: scheme.outline)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: OutlinedButton.icon(
+              onPressed: _continueAsGuest,
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: scheme.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(26),
+                ),
+              ),
+              icon: Icon(Icons.explore_outlined, color: scheme.primary),
+              label: Text(
+                LocalizationService().t('continue_as_guest'),
+                style: TextStyle(
+                  color: scheme.primary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Guest browsing stays: the account screen introduces accounts, it does not
+  /// demand one. This is remembered so the screen never comes back.
+  Future<void> _continueAsGuest() async {
+    await FirstRun.markSeen();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(MainScreen.routeName);
   }
 
   Widget _buildAvatarOption(int index, String emoji, Color borderColor) {
@@ -573,7 +675,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide:
-              BorderSide(color: Theme.of(context).primaryColor, width: 2),
+              BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

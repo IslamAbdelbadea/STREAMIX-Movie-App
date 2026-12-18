@@ -155,6 +155,11 @@ class LocalizationService {
     'next': {'en': 'Next', 'ar': 'التالي'},
     'get_started': {'en': 'Get started', 'ar': 'يلا نبدأ'},
     'browse_as_guest': {'en': 'Browse without an account', 'ar': 'اتفرج من غير حساب'},
+    'continue_as_guest': {'en': 'Continue as guest', 'ar': 'كمّل كزائر'},
+    'accounts_unavailable': {
+      'en': 'Accounts are unavailable right now. You can browse as a guest.',
+      'ar': 'الحسابات مش متاحة دلوقتي. تقدر تتفرج كزائر.',
+    },
     'guest': {'en': 'Guest', 'ar': 'زائر'},
     'retry': {'en': 'Try again', 'ar': 'حاول تاني'},
     'about': {'en': 'About Streamix', 'ar': 'عن Streamix'},

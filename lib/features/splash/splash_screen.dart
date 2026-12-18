@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_assets.dart';
+import '../../core/first_run.dart';
+import '../auth/register_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../shell/home_shell.dart';
 
@@ -44,6 +46,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!hasOnboarded) {
       _go(const OnboardingScreen());
+    } else if (!await FirstRun.seen()) {
+      // First run: the account screen introduces accounts, with the guest
+      // option underneath. After this once, the app opens into browsing.
+      if (!mounted) return;
+      _go(const RegisterScreen(firstRun: true));
     } else {
       // Browsing is open: a signed-out visitor lands in the shell as a guest.
       // Signing in is a choice made from Profile, never a gate at the door.
@@ -70,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/images/logo.png', width: 120, height: 120),
+            Image.asset('assets/images/logo.png', height: 72),
             const SizedBox(height: 18),
             Text(
               'STREAMIX',

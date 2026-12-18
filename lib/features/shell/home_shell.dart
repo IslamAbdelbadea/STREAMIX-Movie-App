@@ -148,5 +148,5 @@ class _Mark extends StatelessWidget {
   const _Mark();
 
   @override
-  Widget build(BuildContext context) => Image.asset('assets/images/logo.png', width: 26, height: 26);
+  Widget build(BuildContext context) => Image.asset('assets/images/logo.png', height: 24);
 }

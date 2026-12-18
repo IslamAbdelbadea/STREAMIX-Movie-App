@@ -10,7 +10,9 @@ import 'package:streamix/data/models/paged_movies.dart';
 import 'package:streamix/data/models/watch_providers.dart';
 import 'package:streamix/data/ratings/rating_repository.dart';
 import 'package:streamix/data/tmdb/movie_repository.dart';
+import 'package:streamix/core/first_run.dart';
 import 'package:streamix/features/auth/login_screen.dart';
+import 'package:streamix/features/auth/register_screen.dart';
 import 'package:streamix/features/onboarding/onboarding_screen.dart';
 import 'package:streamix/features/shell/home_shell.dart';
 import 'package:streamix/features/splash/splash_screen.dart';
@@ -57,7 +59,7 @@ Future<void> _ready(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a visitor who has seen onboarding lands in the app, not on sign-in',
+  testWidgets('a first-run visitor sees the account screen, with a guest way in',
       (tester) async {
     SharedPreferences.setMockInitialValues({OnboardingScreen.completedKey: true});
     await _ready(tester);
@@ -75,12 +77,38 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.byType(MainScreen), findsOneWidget,
-        reason: 'no account is needed to use the app');
-    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(RegisterScreen), findsOneWidget,
+        reason: 'the first run introduces what an account is for');
+    expect(find.text(LocalizationService().t('continue_as_guest')), findsOneWidget,
+        reason: 'and the guest way in sits underneath it');
   });
 
-  testWidgets('finishing onboarding lands in the app without an account',
+  testWidgets('once the account screen has been seen, the app opens into browsing',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      OnboardingScreen.completedKey: true,
+      FirstRun.seenKey: true,
+    });
+    await _ready(tester);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark(),
+      home: const SplashScreen(),
+      routes: {
+        OnboardingScreen.routeName: (_) => const OnboardingScreen(),
+        MainScreen.routeName: (_) => const MainScreen(),
+        LoginScreen.routeName: (_) => const LoginScreen(),
+      },
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.byType(MainScreen), findsOneWidget);
+    expect(find.byType(RegisterScreen), findsNothing);
+  });
+
+  testWidgets('finishing onboarding lands on the account screen, and a guest can continue',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await _ready(tester);
@@ -104,7 +132,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.byType(MainScreen), findsOneWidget);
-    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(RegisterScreen), findsOneWidget);
+
+    await tester.tap(find.text(LocalizationService().t('continue_as_guest')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(MainScreen), findsOneWidget,
+        reason: 'browsing without an account is still a choice on this screen');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(FirstRun.seenKey), isTrue,
+        reason: 'the introduction is shown once, not on every launch');
   });
 }

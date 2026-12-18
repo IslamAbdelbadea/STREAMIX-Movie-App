@@ -30,7 +30,7 @@ class AboutScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Image.asset('assets/images/logo.png', width: 56, height: 56),
+              Image.asset('assets/images/logo.png', height: 40),
               const SizedBox(width: 14),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
