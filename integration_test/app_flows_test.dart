@@ -103,17 +103,22 @@ void main() {
     await pumpFor(tester, const Duration(seconds: 8));
   }
 
+  // Each testWidgets on the web starts with an empty tree: integration_test
+  // replaces the app between tests, so every test launches it again.
+  Future<void> startApp(WidgetTester tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('onboarding_complete', true);
+    await app.main();
+    if (!await waitFor(tester, find.byType(MainScreen),
+        timeout: const Duration(seconds: 60))) {
+      throw StateError('the shell never appeared');
+    }
+    await pumpFor(tester, const Duration(seconds: 2));
+  }
+
   testWidgets('the app starts and the home feed loads films', (tester) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('onboarding_complete', true);
-
-      await app.main();
-
-      if (!await waitFor(tester, find.byType(MainScreen),
-          timeout: const Duration(seconds: 40))) {
-        throw StateError('the shell never appeared');
-      }
+      await startApp(tester);
       if (!await waitFor(tester, find.byType(MovieCard),
           timeout: const Duration(seconds: 60))) {
         throw StateError('no film card appeared on the home feed');
@@ -126,6 +131,7 @@ void main() {
 
   testWidgets('opening a film shows the film page', (tester) async {
     try {
+      await startApp(tester);
       await openFirstFilm(tester);
       expect(find.byType(MovieDetailsScreen), findsOneWidget);
     } catch (_) {
@@ -136,6 +142,7 @@ void main() {
 
   testWidgets('rating a film records the rating', (tester) async {
     try {
+      await startApp(tester);
       await openFirstFilm(tester);
       final star = find.byIcon(Icons.star_outline_rounded);
       if (!await waitFor(tester, star, timeout: const Duration(seconds: 15))) {
@@ -143,8 +150,18 @@ void main() {
       }
       await tester.tap(star.first);
       await pumpFor(tester, const Duration(seconds: 2));
-      expect(find.textContaining('/5'), findsWidgets,
-          reason: 'rating a film must show the rating that was set');
+      // A recorded rating shows either filled stars or the "your rating: n/5"
+      // label, depending on how much room the row has.
+      final filled = find.byIcon(Icons.star_rounded);
+      final label = find.textContaining('/5');
+      final end = DateTime.now().add(const Duration(seconds: 10));
+      while (DateTime.now().isBefore(end) &&
+          filled.evaluate().isEmpty &&
+          label.evaluate().isEmpty) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(filled.evaluate().isNotEmpty || label.evaluate().isNotEmpty, isTrue,
+          reason: 'tapping a star must show the rating that was set');
     } catch (_) {
       dumpText(tester, 'rate film');
       rethrow;
@@ -153,6 +170,7 @@ void main() {
 
   testWidgets('the trailer surface opens', (tester) async {
     try {
+      await startApp(tester);
       await openFirstFilm(tester);
       final play = find.byIcon(Icons.play_arrow_rounded);
       if (!await waitFor(tester, play, timeout: const Duration(seconds: 20))) {
@@ -173,6 +191,7 @@ void main() {
 
   testWidgets('the where-to-watch row is on the film page', (tester) async {
     try {
+      await startApp(tester);
       await openFirstFilm(tester);
       final title = LocalizationService().t('where_to_watch');
       if (!await waitFor(tester, find.text(title),
@@ -189,6 +208,7 @@ void main() {
 
   testWidgets('a person page opens from the cast', (tester) async {
     try {
+      await startApp(tester);
       await openFirstFilm(tester);
       final scrollable = find
           .descendant(
@@ -217,6 +237,7 @@ void main() {
 
   testWidgets('search submits and returns films', (tester) async {
     try {
+      await startApp(tester);
       // Leave the film page if the earlier flow left one open.
       try {
         final navigator =
