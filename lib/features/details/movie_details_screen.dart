@@ -286,7 +286,10 @@ class _MetaLine extends StatelessWidget {
     final facts = <String>[
       if (movie.year != null) '${movie.year}',
       if (movie.runtimeLabel != null) movie.runtimeLabel!,
-      if (movie.hasVotes) '${movie.voteCount} votes',
+      if (movie.hasVotes)
+        LocalizationService()
+            .t('votes_count')
+            .replaceFirst('%n', '${movie.voteCount}'),
     ];
 
     return Column(

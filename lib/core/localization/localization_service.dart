@@ -83,6 +83,7 @@ class LocalizationService {
     'wrong_password': {'en': 'The password is incorrect.', 'ar': 'كلمة المرور مش صحيحة.'},
     'err_bad_data': {'en': 'TMDb sent data the app could not read.', 'ar': 'TMDb بعت بيانات التطبيق مش قادر يقراها.'},
     'trailer': {'en': 'Trailer', 'ar': 'الإعلان'},
+    'votes_count': {'en': '%n votes', 'ar': '%n تصويت'},
     'where_to_watch': {'en': 'Where to watch', 'ar': 'يتفرج فين'},
     'included': {'en': 'Included', 'ar': 'ضمن الاشتراك'},
     'free': {'en': 'Free', 'ar': 'مجاني'},
