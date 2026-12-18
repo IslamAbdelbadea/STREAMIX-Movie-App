@@ -31,6 +31,18 @@ class BrowseSource {
   final BrowseKind kind;
   final int? genreId;
   final String query;
+
+  /// Value equality, so a page that arrives after the list changed hands can
+  /// tell it no longer belongs to what is on screen.
+  @override
+  bool operator ==(Object other) =>
+      other is BrowseSource &&
+      other.kind == kind &&
+      other.genreId == genreId &&
+      other.query == query;
+
+  @override
+  int get hashCode => Object.hash(kind, genreId, query);
 }
 
 class BrowseState {
@@ -110,9 +122,10 @@ class BrowseCubit extends Cubit<BrowseState> {
   }
 
   Future<void> _loadFirstPage() async {
+    final source = state.source;
     try {
       final page = await _fetch(1);
-      if (isClosed) return;
+      if (isClosed || state.source != source) return;
       emit(BrowseState(
         movies: _dedupe(page.movies),
         source: state.source,
@@ -132,7 +145,8 @@ class BrowseCubit extends Cubit<BrowseState> {
     emit(current.copyWith(isLoadingMore: true, clearError: true));
     try {
       final next = await _fetch(current.page + 1);
-      if (isClosed) return;
+      // Another list may have taken over while this page was in flight.
+      if (isClosed || state.source != current.source) return;
       emit(current.copyWith(
         movies: _dedupe([...current.movies, ...next.movies]),
         page: current.page + 1,

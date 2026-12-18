@@ -29,6 +29,26 @@ class DetailsState {
 
   /// Where to watch, once TMDb has answered.
   final WatchProviders? providers;
+
+  /// Two async paths write this state: the provider lookup and the on-device
+  /// model row. Each one merges into what is already there, so whichever
+  /// answers last cannot wipe the other.
+  DetailsState copyWith({
+    MovieDetails? details,
+    bool? isLoading,
+    String? error,
+    bool clearError = false,
+    List<Movie>? similarFromModel,
+    WatchProviders? providers,
+  }) {
+    return DetailsState(
+      details: details ?? this.details,
+      isLoading: isLoading ?? this.isLoading,
+      error: clearError ? null : (error ?? this.error),
+      similarFromModel: similarFromModel ?? this.similarFromModel,
+      providers: providers ?? this.providers,
+    );
+  }
 }
 
 class MovieDetailsCubit extends Cubit<DetailsState> {
@@ -40,16 +60,11 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
   final MovieRepository _repository;
   final int movieId;
 
-  Future<void> _loadProviders(MovieDetails details) async {
+  Future<void> _loadProviders() async {
     try {
       final providers = await _repository.watchProviders(movieId);
       if (isClosed) return;
-      emit(DetailsState(
-        details: details,
-        isLoading: false,
-        similarFromModel: state.similarFromModel,
-        providers: providers,
-      ));
+      emit(state.copyWith(providers: providers));
     } catch (error) {
       debugPrint('Watch providers unavailable: $error');
     }
@@ -61,13 +76,15 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     try {
       details = await _repository.details(movieId, isTv: isTv);
     } catch (error) {
-      emit(DetailsState(isLoading: false, error: describeError(error)));
+      if (isClosed) return;
+      emit(state.copyWith(isLoading: false, error: describeError(error)));
       return;
     }
+    if (isClosed) return;
 
-    emit(DetailsState(details: details, isLoading: false));
+    emit(state.copyWith(details: details, isLoading: false));
 
-    unawaited(_loadProviders(details));
+    unawaited(_loadProviders());
 
     final model = StreamixModel.instance;
     if (model == null || !model.contains(movieId)) return;
@@ -79,11 +96,7 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
         recommendations.map((r) => r.tmdbId).toList(),
       );
       if (movies.isEmpty || isClosed) return;
-      emit(DetailsState(
-        details: details,
-        isLoading: false,
-        similarFromModel: movies,
-      ));
+      emit(state.copyWith(similarFromModel: movies));
     } catch (error) {
       // The TMDb list is already on screen; the model is the better row, not the only one.
       debugPrint('Model similar row skipped: $error');
