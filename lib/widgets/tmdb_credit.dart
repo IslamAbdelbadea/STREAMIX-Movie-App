@@ -18,13 +18,19 @@ class TmdbCredit extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Text(
-          'This product uses the TMDb API but is not endorsed or certified by TMDb.',
-          textAlign: textAlign,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                height: 1.4,
-              ),
+        // The attribution is an English sentence in TMDb's exact words, so it
+        // is laid out left to right even in an Arabic screen. Left to the
+        // paragraph direction, its full stop jumps to the wrong end of the line.
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(
+            'This product uses the TMDb API but is not endorsed or certified by TMDb.',
+            textAlign: textAlign,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+          ),
         ),
       ),
     );
