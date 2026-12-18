@@ -11,6 +11,8 @@ import 'package:streamix/features/auth/verification_email.dart';
 import '../../core/responsive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/error_messages.dart';
+import '../../widgets/wordmark.dart';
+
 
 
 // Define constants for colors and styles
@@ -404,7 +406,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                 ),
                 SizedBox(height: 36),
-                Image.asset('assets/images/logo.png', height: 56),
+                StreamixWordmark(
+                  markSize: 40,
+                  gap: 12,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
+                      ),
+                ),
                 SizedBox(height: 40),
                 TextFormField(
                   controller: _emailController,

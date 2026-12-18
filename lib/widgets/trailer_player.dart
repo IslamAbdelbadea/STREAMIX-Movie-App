@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -75,6 +76,24 @@ class YoutubeTrailerHandle implements TrailerHandle {
   }
 }
 
+/// Whether the embedded player exists on this platform.
+///
+/// youtube_player_iframe is built on webview_flutter, which ships for android,
+/// ios, macos and the web. On windows and linux there is no player at all, so
+/// those builds hand the trailer to the system browser instead of mounting an
+/// iframe that cannot exist.
+bool trailerPlaysInline() {
+  if (kIsWeb) return true;
+  switch (defaultTargetPlatform) {
+    case TargetPlatform.android:
+    case TargetPlatform.iOS:
+    case TargetPlatform.macOS:
+      return true;
+    default:
+      return false;
+  }
+}
+
 /// Plays a YouTube trailer inside the film screen.
 ///
 /// Nothing leaves the app and nothing starts on its own: the poster is shown
@@ -117,6 +136,11 @@ class _TrailerPlayerState extends State<TrailerPlayer> {
 
   void _play() {
     if (widget.videos.isEmpty) return;
+    // No player on this platform: the trailer opens where it can play.
+    if (!trailerPlaysInline()) {
+      _openOnYoutube(_video);
+      return;
+    }
     _open(_index);
   }
 

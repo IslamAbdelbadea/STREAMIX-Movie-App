@@ -42,16 +42,34 @@ class GoogleAuth {
   final ValueNotifier<GoogleAuthState> state =
       ValueNotifier<GoogleAuthState>(GoogleAuthState.unknown);
 
+  /// Where a Google sign-in can actually happen in this build.
+  ///
+  /// The decision is made from the platform, not from an error: a button that
+  /// fails at the tap has already cost the person a tap. The Google plugin
+  /// ships for android, ios, macos and the web, and the web build needs its
+  /// client id, so windows and linux never get a button.
+  static bool platformCanSignIn() {
+    if (kIsWeb) return webClientId.isNotEmpty;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        return true;
+      default:
+        return false;
+    }
+  }
+
   /// Whether a button is worth showing at all.
   bool get canOffer {
-    if (kIsWeb && webClientId.isEmpty) return false;
+    if (!platformCanSignIn()) return false;
     return state.value != GoogleAuthState.unavailable;
   }
 
   /// Called once at startup: the only thing that can be known without a tap is
   /// whether this build has the pieces Google needs.
   void probe() {
-    if (kIsWeb && webClientId.isEmpty) {
+    if (!platformCanSignIn()) {
       state.value = GoogleAuthState.unavailable;
     }
   }

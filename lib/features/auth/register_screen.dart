@@ -13,6 +13,8 @@ import 'package:streamix/widgets/google_sign_in_button.dart';
 import '../../core/error_messages.dart';
 import '../../core/navigation.dart';
 import 'login_screen.dart';
+import '../../widgets/wordmark.dart';
+
 
 
 
@@ -370,8 +372,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       SizedBox(height: 20),
-                      if (widget.firstRun) ...[
-                        Image.asset('assets/images/logo.png', height: 44),
+                      // The same wordmark as the home header: the mark on its
+                      // own read as an unfinished logo at this size.
+                      ...[
+                        StreamixWordmark(
+                          markSize: 32,
+                          gap: 10,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                color:
+                                    Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 3,
+                              ),
+                        ),
                         const SizedBox(height: 18),
                       ],
                       // The one-tap path first, under the mark, where the thumb
@@ -498,16 +514,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         icon: Icons.phone_outlined,
                         autofillHints: const [AutofillHints.telephoneNumber],
                         keyboardType: TextInputType.phone,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return LocalizationService()
-                                .t('please_enter_your_phone');
-                          }
-                          if (!RegExp(r'^01[0-2,5][0-9]{8}$').hasMatch(value)) {
-                            return LocalizationService().t('invalid_phone');
-                          }
-                          return null;
-                        },
+                        // Optional: anyone outside Egypt has to be able to
+                        // sign up. When something is typed it still has to
+                        // look like a phone number, in any country's format.
+                        validator: (value) =>
+                            isValidPhoneNumber(value ?? '')
+                                ? null
+                                : LocalizationService().t('invalid_phone'),
                       ),
                       SizedBox(height: 24),
                       // Wraps rather than overflows: "already have an account"
@@ -874,4 +887,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     LocalizationService().localeNotifier.removeListener(_onLocaleChanged);
     super.dispose();
   }
+}
+
+/// A phone number the app will store, or an empty field.
+///
+/// Empty is allowed: the field is optional. Anything typed has to be a real
+/// number in some country's shape, so it accepts a leading +, spaces, dashes
+/// and brackets, and counts the digits the way E.164 does, between 7 and 15.
+bool isValidPhoneNumber(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) return true;
+  if (!RegExp(r'^\+?[0-9 ()\-]+$').hasMatch(trimmed)) return false;
+  final digits = trimmed.replaceAll(RegExp(r'[^0-9]'), '');
+  return digits.length >= 7 && digits.length <= 15;
 }

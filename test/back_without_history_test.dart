@@ -5,6 +5,7 @@ import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/navigation.dart';
 import 'package:streamix/features/auth/login_screen.dart';
 import 'package:streamix/features/auth/register_screen.dart';
+import 'package:streamix/widgets/wordmark.dart';
 
 /// On the web a screen can be the first one shown: a reload, a bookmark, a
 /// link someone shared. Going back from there used to pop the only route and
@@ -50,6 +51,30 @@ void main() {
     expect(find.text('login'), findsOneWidget);
     expect(find.text('elsewhere'), findsNothing,
         reason: 'a real pop must not be replaced by a jump to the fallback');
+  });
+
+  testWidgets('the register screen carries the STREAMIX wordmark, not just the mark',
+      (tester) async {
+    LocalizationService().setLocale(const Locale('en'));
+    await tester.pumpWidget(MaterialApp(
+      initialRoute: RegisterScreen.routeName,
+      routes: {
+        LoginScreen.routeName: (_) => const LoginScreen(),
+        RegisterScreen.routeName: (_) => const RegisterScreen(),
+      },
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(StreamixWordmark), findsOneWidget);
+    expect(find.text('STREAMIX'), findsOneWidget);
+  });
+
+  testWidgets('the login screen carries the STREAMIX wordmark too',
+      (tester) async {
+    LocalizationService().setLocale(const Locale('en'));
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byType(StreamixWordmark), findsOneWidget);
+    expect(find.text('STREAMIX'), findsOneWidget);
   });
 
   testWidgets('the real register screen goes back to the login screen',
