@@ -3,7 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/config/api_config.dart';
 import 'package:streamix/data/models/keyword.dart';
 import 'package:streamix/data/tmdb/movie_repository.dart';
+import 'package:streamix/data/tmdb/search_repository.dart';
 import 'package:streamix/data/tmdb/tmdb_client.dart';
+import 'package:streamix/core/sensitive_content.dart';
 
 /// Answers the three keyword paths this feature uses and records the calls.
 class _FakeClient extends TmdbClient {
@@ -111,4 +113,69 @@ void main() {
     expect(Keyword.fromJson({'id': 5, 'name': '  '}).isValid, isFalse);
     expect(Keyword.fromJson({'id': 5, 'name': 'heist'}).isValid, isTrue);
   });
+
+  group('search suggestions', () {
+    test('an empty query suggests nothing', () async {
+      final client = _FakeClient();
+      final repository = SearchRepository(client: client);
+
+      expect(await repository.keywords('  '), isEmpty);
+      expect(client.paths, isEmpty);
+    });
+
+    test('suggestions are capped at eight and unusable rows dropped', () async {
+      final repository = SearchRepository(client: _KeywordClient());
+
+      final keywords = await repository.keywords('time');
+
+      expect(keywords, hasLength(8));
+      expect(keywords.first.name, 'keyword 1');
+    });
+
+    test('with the filter on, a keyword whose whole page is hidden is dropped', () async {
+      final service = SensitiveContentService();
+      await service.init();
+      await service.setEnabled(true);
+      final repository = SearchRepository(client: _KeywordClient());
+
+      final keywords = await repository.keywords('time');
+
+      // Keyword 1's only title survives the filter; keyword 2's page is empty,
+      // so its chip would open an empty grid and is not offered.
+      expect(keywords.map((keyword) => keyword.id), [1]);
+      await service.setEnabled(false);
+    });
+  });
+}
+
+/// Two suggested keywords: the first has a title in its discover page, the
+/// second has none.
+class _KeywordClient extends TmdbClient {
+  @override
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, String>? query,
+    Duration ttl = ApiConfig.listCacheTtl,
+  }) async {
+    if (path == '/search/keyword') {
+      return {
+        'results': [
+          for (var i = 1; i <= 10; i++) {'id': i, 'name': 'keyword $i'},
+        ],
+      };
+    }
+    if (path == '/discover/movie') {
+      final id = int.tryParse(query?['with_keywords'] ?? '') ?? 0;
+      return {
+        'page': 1,
+        'total_pages': 1,
+        'results': id == 1
+            ? [
+                {'id': 900, 'title': 'A film', 'genre_ids': [18]},
+              ]
+            : <Map<String, dynamic>>[],
+      };
+    }
+    return {'results': []};
+  }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/config/api_config.dart';
 import '../../core/error_messages.dart';
 import '../../data/local/search_history_repository.dart';
+import '../../data/models/keyword.dart';
 import '../../data/models/media_item.dart';
 import '../../data/models/person.dart';
 import '../../data/tmdb/search_repository.dart';
@@ -16,6 +17,7 @@ class SearchState {
     this.tab = SearchTabKind.films,
     this.query = '',
     this.items = const [],
+    this.keywords = const [],
     this.people = const [],
     this.page = 0,
     this.hasMore = false,
@@ -27,6 +29,9 @@ class SearchState {
   final SearchTabKind tab;
   final String query;
   final List<MediaItem> items;
+
+  /// Categories TMDb suggests for the typed words, shown above the results.
+  final List<Keyword> keywords;
   final List<Person> people;
   final int page;
   final bool hasMore;
@@ -40,6 +45,7 @@ class SearchState {
     SearchTabKind? tab,
     String? query,
     List<MediaItem>? items,
+    List<Keyword>? keywords,
     List<Person>? people,
     int? page,
     bool? hasMore,
@@ -52,6 +58,7 @@ class SearchState {
       tab: tab ?? this.tab,
       query: query ?? this.query,
       items: items ?? this.items,
+      keywords: keywords ?? this.keywords,
       people: people ?? this.people,
       page: page ?? this.page,
       hasMore: hasMore ?? this.hasMore,
@@ -153,6 +160,11 @@ class SearchCubit extends Cubit<SearchState> {
     final tab = state.tab;
     if (remember) unawaited(_history.add(query));
 
+    // Keywords are a suggestion, never a reason for the search to fail.
+    final keywordsRequest = (query.trim().isEmpty || tab == SearchTabKind.people)
+        ? Future<List<Keyword>>.value(const [])
+        : _repository.keywords(query).catchError((Object _) => const <Keyword>[]);
+
     try {
       if (tab == SearchTabKind.people) {
         final people = query.isEmpty
@@ -170,10 +182,12 @@ class SearchCubit extends Cubit<SearchState> {
         return;
       }
       final page = await _fetch(tab, query, 1);
+      final keywords = await keywordsRequest;
       if (isClosed || id != _requestId) return;
       emit(SearchState(
         tab: tab,
         query: query,
+        keywords: keywords,
         items: page.items,
         page: page.items.isEmpty ? 0 : 1,
         hasMore: page.hasMore,

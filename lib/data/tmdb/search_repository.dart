@@ -1,4 +1,5 @@
 import '../../core/sensitive_content.dart';
+import '../models/keyword.dart';
 import '../models/media_item.dart';
 import '../models/person.dart';
 import 'sensitive_gate.dart';
@@ -32,6 +33,42 @@ class SearchRepository {
       page: paged.page,
       totalPages: paged.totalPages,
     );
+  }
+
+  /// Keyword suggestions for a typed query, shown above the results as
+  /// categories. With the content filter on, a keyword whose whole first page
+  /// is hidden is dropped, so a chip can never open an empty grid.
+  Future<List<Keyword>> keywords(String query, {int limit = 8}) async {
+    final text = query.trim();
+    if (text.isEmpty) return const [];
+    final json = await _client.get('/search/keyword', query: {'query': text, 'page': '1'});
+    final found = ((json['results'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(Keyword.fromJson)
+        .where((keyword) => keyword.isValid)
+        .take(limit)
+        .toList();
+    if (!SensitiveContentService().isEnabled || found.isEmpty) return found;
+
+    final visible = await Future.wait(found.map((keyword) async {
+      final page = await _client.get(
+        '/discover/movie',
+        query: {'with_keywords': '${keyword.id}', 'page': '1'},
+      );
+      final ids = ((page['results'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((row) => (row['id'] as num?)?.toInt())
+          .whereType<int>()
+          .take(6)
+          .toList();
+      if (ids.isEmpty) return false;
+      final hidden = await Future.wait(ids.map((id) => contentGate.isSensitive(id)));
+      return hidden.any((isHidden) => !isHidden);
+    }));
+    return [
+      for (var i = 0; i < found.length; i++)
+        if (visible[i]) found[i],
+    ];
   }
 
   Future<PagedMedia> movies(String query, {int page = 1}) async {

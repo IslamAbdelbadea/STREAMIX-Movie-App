@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../data/local/search_history_repository.dart';
+import '../../data/models/keyword.dart';
 import '../../data/models/media_item.dart';
 import '../../data/models/person.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../widgets/keyword_chip.dart';
 import '../../widgets/delayed_skeleton.dart';
 import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
@@ -245,7 +247,7 @@ class _SearchTabState extends State<SearchTab> {
 
     final byId = {for (final item in state.items) item.id: item};
 
-    return MovieCollection(
+    final grid = MovieCollection(
       movies: state.items.map((i) => i.toMovie()).toList(),
       controller: _scrollController,
       skeletonCount: state.isLoadingMore ? 2 : 0,
@@ -258,6 +260,15 @@ class _SearchTabState extends State<SearchTab> {
           isTv: item?.type == MediaType.tv,
         );
       },
+    );
+
+    if (state.keywords.isEmpty) return grid;
+    final tvTab = state.tab != SearchTabKind.films;
+    return Column(
+      children: [
+        _KeywordSuggestions(keywords: state.keywords, isTv: tvTab),
+        Expanded(child: grid),
+      ],
     );
   }
 
@@ -537,6 +548,43 @@ class _TabPill extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Categories TMDb offers for the typed words. They sit above the results and
+/// open the same keyword grid a chip on a title's page opens.
+class _KeywordSuggestions extends StatelessWidget {
+  const _KeywordSuggestions({required this.keywords, required this.isTv});
+
+  final List<Keyword> keywords;
+  final bool isTv;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            LocalizationService().t('categories'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final keyword in keywords) KeywordChip(keyword: keyword, isTv: isTv),
+            ],
+          ),
+        ],
       ),
     );
   }

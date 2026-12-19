@@ -13,7 +13,7 @@ import '../../core/responsive.dart';
 import '../../core/view_mode.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/back_arrow.dart';
-import '../browse/keyword_screen.dart';
+import '../../widgets/keyword_chip.dart';
 import '../../widgets/delayed_skeleton.dart';
 import '../shell/home_shell.dart';
 import '../../widgets/actor_card.dart';
@@ -643,38 +643,10 @@ class _KeywordChips extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final keyword in keywords)
-                _KeywordChip(keyword: keyword, isTv: isTv),
+                KeywordChip(keyword: keyword, isTv: isTv),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _KeywordChip extends StatelessWidget {
-  const _KeywordChip({required this.keyword, required this.isTv});
-
-  final Keyword keyword;
-  final bool isTv;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(999),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => KeywordScreen.open(context, keyword, isTv: isTv),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Text(
-            keyword.name,
-            textDirection: TextDirection.ltr,
-            style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
-          ),
-        ),
       ),
     );
   }

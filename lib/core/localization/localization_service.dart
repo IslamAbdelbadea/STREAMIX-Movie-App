@@ -311,6 +311,7 @@ class LocalizationService {
     'description': {'en': 'Description', 'ar': 'الوصف'},
     'cast': {'en': 'Cast', 'ar': 'الممثلون'},
     'keywords': {'en': 'Keywords', 'ar': 'كلمات مفتاحية'},
+    'categories': {'en': 'Categories', 'ar': 'تصنيفات'},
     'directors': {'en': 'Directors', 'ar': 'المخرجون'},
     'watch': {'en': 'Watch', 'ar': 'مشاهدة'},
     'sign_in': {'en': 'Sign In', 'ar': 'تسجيل الدخول'},
