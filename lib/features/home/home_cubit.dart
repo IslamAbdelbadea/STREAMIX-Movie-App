@@ -104,7 +104,7 @@ class HomeCubit extends Cubit<HomeState> {
       }
 
       emit(HomeReady(HomeFeed(
-        plays: plays,
+        plays: await _repository.filterSensitive(plays),
         trending: trending.take(8).toList(),
         topRated: topRated.take(12).toList(),
         rows: rows,

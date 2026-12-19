@@ -110,10 +110,22 @@ class _HomeTabState extends State<HomeTab> with SensitiveContentAware<HomeTab> {
                           child: Skeleton(height: 24, width: 180),
                         );
                       }
-                      if (!state.hasMovies) return const SizedBox.shrink();
-                      return _MovieRow(
-                        title: LocalizationService().t('recommended_for_you'),
-                        movies: state.movies,
+                      final hasRows =
+                          state.fromRatings.isNotEmpty || state.nearYourLikes.isNotEmpty;
+                      if (!hasRows) return const SizedBox.shrink();
+                      return Column(
+                        children: [
+                          if (state.fromRatings.isNotEmpty)
+                            _MovieRow(
+                              title: LocalizationService().t('from_your_ratings'),
+                              movies: state.fromRatings,
+                            ),
+                          if (state.nearYourLikes.isNotEmpty)
+                            _MovieRow(
+                              title: LocalizationService().t('close_to_your_likes'),
+                              movies: state.nearYourLikes,
+                            ),
+                        ],
                       );
                     },
                   ),

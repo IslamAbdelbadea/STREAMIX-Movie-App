@@ -158,6 +158,8 @@ class LocalizationService {
     'browsing_as_guest': {'en': 'Browsing without an account', 'ar': 'بتتفرج من غير حساب'},
     'trending': {'en': 'Trending', 'ar': 'الرائج'},
     'recommended_for_you': {'en': 'Recommended for you', 'ar': 'مقترح ليك'},
+    'from_your_ratings': {'en': 'From your ratings', 'ar': 'من تقييماتك'},
+    'close_to_your_likes': {'en': 'Close to what you liked', 'ar': 'قريب من اللي عجبك'},
     'from_your_model': {'en': 'From your model', 'ar': 'من الموديل بتاعك'},
     'rate_n_stars': {'en': 'Rate %n stars', 'ar': 'قيّم %n نجوم'},
     'please_enter_your_phone': {

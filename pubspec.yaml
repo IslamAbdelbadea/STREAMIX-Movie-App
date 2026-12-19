@@ -43,6 +43,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/model/
+    - assets/model_ai/
     - assets/providers_eg.json
     - assets/netflix_ids.json
 

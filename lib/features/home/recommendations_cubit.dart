@@ -4,61 +4,108 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/error_messages.dart';
 import '../../data/models/movie.dart';
 import '../../data/ratings/rating_repository.dart';
+import '../../data/recommender/content_recommender.dart';
 import '../../data/recommender/streamix_model.dart';
 import '../../data/tmdb/movie_repository.dart';
 
+/// The two recommendation rows.
+///
+/// [fromRatings] is the collaborative model: films the people who rated what
+/// this person rated also rated. [nearYourLikes] is the content model: films
+/// that are about the same things as the ones they liked. They answer different
+/// questions, so they are two rows and not one mixed list.
 class RecommendationsState {
   const RecommendationsState({
-    this.movies = const [],
+    this.fromRatings = const [],
+    this.nearYourLikes = const [],
     this.isLoading = false,
     this.error,
   });
 
-  final List<Movie> movies;
+  final List<Movie> fromRatings;
+  final List<Movie> nearYourLikes;
   final bool isLoading;
   final String? error;
 
-  bool get hasMovies => movies.isNotEmpty;
+  bool get hasMovies => fromRatings.isNotEmpty || nearYourLikes.isNotEmpty;
 }
 
-/// Turns the person's own ratings into a row of films, on the device.
+/// Turns the person's own ratings into two rows of films, on the device.
 class RecommendationsCubit extends Cubit<RecommendationsState> {
-  RecommendationsCubit(this._repository, this._ratings) : super(const RecommendationsState());
+  RecommendationsCubit(
+    this._repository,
+    this._ratings, {
+    List<Recommendation> Function(Map<int, int> ratings, int k)? collaborative,
+    List<ContentPick> Function(Map<int, int> ratings, int k)? content,
+  })  : _collaborative = collaborative,
+        _content = content,
+        super(const RecommendationsState());
 
   final MovieRepository _repository;
   final RatingRepository _ratings;
+
+  /// Test seams. In the app both are null and the shipped models are used.
+  final List<Recommendation> Function(Map<int, int> ratings, int k)? _collaborative;
+  final List<ContentPick> Function(Map<int, int> ratings, int k)? _content;
+
+  static const int rowLength = 12;
 
   /// Recomputes when the ratings change. Cheap enough to redo on every tap:
   /// one 32x32 solve and a scan of the item factors.
   Future<void> refresh() async {
     if (!_ratings.canRecommend) {
-      if (state.movies.isNotEmpty || state.isLoading) {
+      if (state.hasMovies || state.isLoading) {
         emit(const RecommendationsState());
       }
       return;
     }
 
-    final model = StreamixModel.instance;
-    if (model == null) return;
+    final ratings = _ratings.ratings;
 
-    emit(RecommendationsState(movies: state.movies, isLoading: true));
+    emit(RecommendationsState(
+      fromRatings: state.fromRatings,
+      nearYourLikes: state.nearYourLikes,
+      isLoading: true,
+    ));
     try {
       final watch = Stopwatch()..start();
-      final recommendations = model.recommend(
-        ratings: _ratings.ratings,
-        k: 12,
-        titles: _ratings.titles,
-      );
-      final movies = await _repository.byIds(
-        recommendations.map((r) => r.tmdbId).toList(),
-      );
+      final collaborative = _collaborative?.call(ratings, rowLength) ??
+          StreamixModel.instance?.recommend(
+            ratings: ratings,
+            k: rowLength,
+            titles: _ratings.titles,
+          ) ??
+          const <Recommendation>[];
+
+      final contentModel = await ContentRecommender.ensureLoaded();
+      final content = _content?.call(ratings, rowLength) ??
+          contentModel?.similar(ratings, k: rowLength) ??
+          const <ContentPick>[];
+
+      // Both rows are fetched and judged the same way: the one filter and the
+      // one certification decide what exists on this page, whatever model
+      // proposed it.
+      final rows = await Future.wait([
+        _visible(collaborative.map((r) => r.tmdbId).toList()),
+        _visible(content.map((c) => c.tmdbId).toList()),
+      ]);
       watch.stop();
-      debugPrint('On-device recommendations: ${movies.length} films in ${watch.elapsedMilliseconds} ms');
+      debugPrint(
+        'On-device recommendations: ${rows[0].length} from ratings, '
+        '${rows[1].length} near your likes in ${watch.elapsedMilliseconds} ms',
+      );
       if (isClosed) return;
-      emit(RecommendationsState(movies: movies));
+      emit(RecommendationsState(fromRatings: rows[0], nearYourLikes: rows[1]));
     } catch (error) {
       if (isClosed) return;
       emit(RecommendationsState(error: describeError(error)));
     }
+  }
+
+  /// One id list through the repository and the content gate, order kept.
+  Future<List<Movie>> _visible(List<int> tmdbIds) async {
+    if (tmdbIds.isEmpty) return const [];
+    final movies = await _repository.byIds(tmdbIds);
+    return _repository.filterSensitive(movies);
   }
 }
