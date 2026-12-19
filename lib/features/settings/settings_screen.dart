@@ -46,15 +46,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_localization.t('settings')),
-        leading: const AppBackButton(fallbackRoute: MainScreen.routeName),
-      ),
-      body: AppContent(
-        maxWidth: 720,
-        centered: false,
-        child: ListView(
+      body: SafeArea(
+        bottom: false,
+        child: AppContent(
+          maxWidth: 720,
+          child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.sm,
@@ -62,6 +60,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           AppSpacing.xxxl,
         ),
         children: [
+          // One arrow and one title, inside the column the page is centred
+          // on: the same header shape as the sign-in and sign-up pages. An
+          // AppBar pins its title to the window edge, which on a wide window
+          // strands it above a centred page.
+          Row(
+            children: [
+              const AppBackButton(fallbackRoute: MainScreen.routeName),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                _localization.t('settings'),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+              ),
+            ],
+          ),
           _sectionTitle(_localization.t('language')),
           _card(
             children: [
@@ -139,6 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ],
+        ),
         ),
       ),
     );
