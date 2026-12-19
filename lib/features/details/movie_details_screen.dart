@@ -6,12 +6,14 @@ import '../../core/localization/localization_service.dart';
 import 'series_episodes.dart';
 import '../../data/library/library_repository.dart';
 import '../../data/models/movie.dart';
+import '../../data/models/keyword.dart';
 import '../../data/models/movie_details.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
 import '../../core/view_mode.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/back_arrow.dart';
+import '../browse/keyword_screen.dart';
 import '../../widgets/delayed_skeleton.dart';
 import '../shell/home_shell.dart';
 import '../../widgets/actor_card.dart';
@@ -159,6 +161,10 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
               if (details != null) ...[
                 if (movie.overview.isNotEmpty)
                   SliverToBoxAdapter(child: _Overview(text: movie.overview)),
+                if (details.keywords.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _KeywordChips(keywords: details.keywords, isTv: widget.isTv),
+                  ),
                 if (details.seasons.isNotEmpty)
                   SliverToBoxAdapter(
                     child: SeriesEpisodes(tvId: movie.id, seasons: details.seasons),
@@ -606,6 +612,69 @@ class _Overview extends StatelessWidget {
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.55, fontSize: 14),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the title is about, one chip per keyword. TMDb does not translate
+/// keywords, so the chips stay English on both pages; the heading does not.
+class _KeywordChips extends StatelessWidget {
+  const _KeywordChips({required this.keywords, required this.isTv});
+
+  final List<Keyword> keywords;
+  final bool isTv;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            LocalizationService().t('keywords'),
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final keyword in keywords)
+                _KeywordChip(keyword: keyword, isTv: isTv),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KeywordChip extends StatelessWidget {
+  const _KeywordChip({required this.keyword, required this.isTv});
+
+  final Keyword keyword;
+  final bool isTv;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => KeywordScreen.open(context, keyword, isTv: isTv),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            keyword.name,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
+          ),
+        ),
       ),
     );
   }

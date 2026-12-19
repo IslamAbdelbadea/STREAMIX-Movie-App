@@ -1,3 +1,4 @@
+import 'keyword.dart';
 import 'movie.dart';
 
 class CastMember {
@@ -198,6 +199,7 @@ class MovieDetails {
     this.similar = const [],
     this.crossKind = const [],
     this.seasons = const [],
+    this.keywords = const [],
     this.collectionId,
     this.collectionName,
   });
@@ -213,6 +215,10 @@ class MovieDetails {
 
   /// A series lists its seasons here; a film has none.
   final List<TvSeason> seasons;
+
+  /// What the title is about, as TMDb keywords. Shown as chips that open a
+  /// browse grid; TMDb does not translate them, so they stay English.
+  final List<Keyword> keywords;
 
   /// The saga a film belongs to, when TMDb files it in one.
   final int? collectionId;

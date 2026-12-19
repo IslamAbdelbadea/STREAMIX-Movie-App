@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/config/api_config.dart';
 import '../../core/sensitive_content.dart';
 import '../models/movie.dart';
+import '../models/keyword.dart';
 import 'tmdb_client.dart';
 
 /// The one rule that decides whether a title is sexual or sexual-violent
@@ -86,6 +87,16 @@ class SensitiveGate {
         for (final keyword in await _keywordEntries(id, isTv: isTv))
           '${keyword['name'] ?? ''}',
       ];
+
+  /// The title's keywords as id + name, in TMDb's order. Shares the one
+  /// keywords request with the content check and the cross-kind row.
+  Future<List<Keyword>> keywordList(int id, {required bool isTv}) async {
+    final rows = await _keywordEntries(id, isTv: isTv);
+    return [
+      for (final row in rows)
+        if (Keyword.fromJson(row).isValid) Keyword.fromJson(row),
+    ];
+  }
 
   /// The keyword ids for a title, most useful first as TMDb orders them.
   Future<List<int>> keywordIds(int id, {required bool isTv}) async => [

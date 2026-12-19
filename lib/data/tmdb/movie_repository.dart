@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/config/api_config.dart';
 import '../../core/sensitive_content.dart';
 import '../../core/localization/localization_service.dart';
+import '../models/keyword.dart';
 import '../models/movie.dart';
 import '../models/movie_details.dart';
 import '../models/paged_movies.dart';
@@ -178,6 +179,8 @@ class MovieRepository {
       exclude: similar.map((m) => m.id).toSet(),
     );
 
+    final titleKeywords = await keywords(movieId, isTv: isTv);
+
     final seasons = TvSeason.listFrom(json['seasons'] as List?);
 
     final collection = json['belongs_to_collection'];
@@ -189,6 +192,7 @@ class MovieRepository {
       similar: similar,
       crossKind: crossKind,
       seasons: seasons,
+      keywords: titleKeywords,
       collectionId: collection is Map<String, dynamic>
           ? (collection['id'] as num?)?.toInt()
           : null,
@@ -360,6 +364,43 @@ class MovieRepository {
   /// The sensitive-content check, shared with the other TMDb reader so search
   /// and the rails use one rule and one cache.
   late final SensitiveGate contentGate = SensitiveGate(_client);
+
+  /// Keywords for a title, capped at what the details page shows.
+  Future<List<Keyword>> keywords(int id, {bool isTv = false, int limit = 12}) async {
+    final all = await contentGate.keywordList(id, isTv: isTv);
+    return all.take(limit).toList();
+  }
+
+  /// Keyword suggestions for a typed query, best match first.
+  Future<List<Keyword>> searchKeywords(String query, {int limit = 8}) async {
+    final text = query.trim();
+    if (text.isEmpty) return const [];
+    final json = await _client.get(
+      '/search/keyword',
+      query: {'query': text, 'page': '1'},
+      ttl: ApiConfig.listCacheTtl,
+    );
+    return ((json['results'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(Keyword.fromJson)
+        .where((keyword) => keyword.isValid)
+        .take(limit)
+        .toList();
+  }
+
+  /// Every title carrying one keyword, most popular first. Goes through the
+  /// same paging and the same content filter as every other list.
+  Future<PagedMovies> byKeyword(int keywordId, {int page = 1, bool isTv = false}) {
+    return _paged(
+      isTv ? '/discover/tv' : '/discover/movie',
+      page: page,
+      extra: {
+        'with_keywords': '$keywordId',
+        'sort_by': 'popularity.desc',
+        'vote_count.gte': '20',
+      },
+    );
+  }
 
   Future<bool> isSensitive(int id, {bool isTv = false}) =>
       contentGate.isSensitive(id, isTv: isTv);

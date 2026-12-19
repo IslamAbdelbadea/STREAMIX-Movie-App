@@ -310,6 +310,7 @@ class LocalizationService {
     'rating': {'en': 'Rating', 'ar': 'التقييم'},
     'description': {'en': 'Description', 'ar': 'الوصف'},
     'cast': {'en': 'Cast', 'ar': 'الممثلون'},
+    'keywords': {'en': 'Keywords', 'ar': 'كلمات مفتاحية'},
     'directors': {'en': 'Directors', 'ar': 'المخرجون'},
     'watch': {'en': 'Watch', 'ar': 'مشاهدة'},
     'sign_in': {'en': 'Sign In', 'ar': 'تسجيل الدخول'},
