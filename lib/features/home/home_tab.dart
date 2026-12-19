@@ -7,8 +7,10 @@ import '../../data/models/movie.dart';
 import '../../data/ratings/rating_repository.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/view_mode.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_collection.dart';
+import '../../widgets/movie_list_tile.dart';
 import '../../widgets/wordmark.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/rating_label.dart';
@@ -271,8 +273,8 @@ class _HeroCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             PosterImage(
-              url: movie.backdropUrl(size: 'w780') ??
-                  movie.posterUrl(size: 'w500'),
+              url: movie.backdropUrl(size: 'w1280') ??
+                  movie.posterUrl(size: 'w780'),
               borderRadius: 0,
             ),
             DecoratedBox(
@@ -364,32 +366,51 @@ class _MovieRow extends StatelessWidget {
     final size = Window.of(context);
     final cardWidth = size.rowCardWidth;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: size.gutter),
-            child: SectionHeader(
-              title: title,
-              onSeeAll: onSeeAll,
-              actionLabel: LocalizationService().t('see_more'),
-            ),
+    // The shelves are horizontal only in the poster layout. In the row layout
+    // home follows the same choice as every other list in the app, so a person
+    // who picked rows does not meet a wall of tiles on the first screen.
+    return ValueListenableBuilder<CollectionView>(
+      valueListenable: ViewModeService().notifier,
+      builder: (context, view, _) {
+        final asRows = view == CollectionView.list;
+        return Padding(
+          padding: const EdgeInsets.only(top: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: size.gutter),
+                child: SectionHeader(
+                  title: title,
+                  onSeeAll: onSeeAll,
+                  actionLabel: LocalizationService().t('see_more'),
+                ),
+              ),
+              if (asRows)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: size.gutter - 4),
+                  child: Column(
+                    children: [
+                      for (final movie in movies) MovieListTile(movie: movie),
+                    ],
+                  ),
+                )
+              else
+                SizedBox(
+                  height: MovieCard.heightForWidth(context, cardWidth) + 8,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: size.gutter),
+                    itemCount: movies.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) =>
+                        MovieCard(movie: movies[index], width: cardWidth),
+                  ),
+                ),
+            ],
           ),
-          SizedBox(
-            height: MovieCard.heightForWidth(context, cardWidth) + 8,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: size.gutter),
-              itemCount: movies.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) =>
-                  MovieCard(movie: movies[index], width: cardWidth),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

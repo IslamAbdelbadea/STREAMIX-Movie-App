@@ -38,7 +38,7 @@ class SearchState {
 
   /// TMDb cannot search by text inside a genre filter, so the filtered tabs
   /// browse by filter when the field is empty. The UI says so.
-  bool get isBrowsingFilter => !hasQuery && (tab == SearchTabKind.anime || tab == SearchTabKind.cartoons);
+  bool get isBrowsingFilter => !hasQuery;
 
   SearchState copyWith({
     SearchTabKind? tab,
@@ -79,6 +79,10 @@ class SearchCubit extends Cubit<SearchState> {
     _debounce?.cancel();
     return super.close();
   }
+
+  /// An empty field is not an empty screen: every tab opens on what is popular
+  /// in it, the same way the anime and cartoon tabs always have.
+  void start() => _run('', remember: false);
 
   void setTab(SearchTabKind tab) {
     if (state.tab == tab) return;
@@ -124,7 +128,7 @@ class SearchCubit extends Cubit<SearchState> {
     try {
       if (tab == SearchTabKind.people) {
         final people = query.isEmpty
-            ? const PagedPeople.empty()
+            ? await _repository.popularPeople(page: 1)
             : await _repository.people(query, page: 1);
         if (isClosed || id != _requestId) return;
         emit(SearchState(
@@ -160,7 +164,9 @@ class SearchCubit extends Cubit<SearchState> {
     final id = _requestId;
     try {
       if (current.tab == SearchTabKind.people) {
-        final next = await _repository.people(current.query, page: current.page + 1);
+        final next = current.query.isEmpty
+            ? await _repository.popularPeople(page: current.page + 1)
+            : await _repository.people(current.query, page: current.page + 1);
         if (isClosed || id != _requestId) return;
         final seenPeople = current.people.map((p) => p.id).toSet();
         emit(current.copyWith(
@@ -193,7 +199,7 @@ class SearchCubit extends Cubit<SearchState> {
     if (query.trim().isEmpty) {
       return switch (tab) {
         SearchTabKind.people => Future.value(const PagedMedia.empty()),
-        SearchTabKind.films => _repository.trendingSeries(page: page),
+        SearchTabKind.films => _repository.trendingMovies(page: page),
         SearchTabKind.series => _repository.trendingSeries(page: page),
         SearchTabKind.anime => _repository.animation(animeOnly: true, excludeAnime: false, page: page),
         SearchTabKind.cartoons => _repository.animation(animeOnly: false, excludeAnime: true, page: page),

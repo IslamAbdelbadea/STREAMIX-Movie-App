@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/app_assets.dart';
 import '../../core/localization/localization_service.dart';
 import '../../data/local/search_history_repository.dart';
 import '../../data/models/media_item.dart';
@@ -32,6 +31,7 @@ class _SearchTabState extends State<SearchTab> {
   void initState() {
     super.initState();
     _cubit = SearchCubit(Services.search, _history);
+    _cubit.start();
     _scrollController.addListener(() {
       if (!_scrollController.hasClients) return;
       if (_scrollController.position.extentAfter < 500) _cubit.loadMore();
@@ -183,7 +183,7 @@ class _SearchTabState extends State<SearchTab> {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(AppAssets.emptySearch, width: 110, height: 110),
+          const _EmptySearchArt(),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -233,7 +233,7 @@ class _SearchTabState extends State<SearchTab> {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(AppAssets.emptySearch, width: 110, height: 110),
+          const _EmptySearchArt(),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -358,6 +358,26 @@ class _SearchTabState extends State<SearchTab> {
 }
 
 /// One person in the search results: photo, name and what they are known for.
+/// What an empty result looks like: one quiet icon in a circle, in the app's
+/// own colours, instead of the old popcorn clipart.
+class _EmptySearchArt extends StatelessWidget {
+  const _EmptySearchArt();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(Icons.search_off_rounded, size: 38, color: scheme.onSurfaceVariant),
+    );
+  }
+}
+
 class _PersonRow extends StatelessWidget {
   const _PersonRow({required this.person});
 

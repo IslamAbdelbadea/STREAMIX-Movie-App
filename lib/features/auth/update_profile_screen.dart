@@ -29,14 +29,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   String _currentAvatarPath =
       'assets/images/avatar.png'; // default avatar image
 
-  // Original values for comparison
-  late String _originalName;
-  late String _originalPhone;
-  late String _originalEmail;
-  late String _originalAbout;
-  late DateTime? _originalDateOfBirth;
-  late String _originalGender;
-  late String _originalAvatar;
   bool _isLoading = true;
 
   @override
@@ -45,48 +37,87 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     _loadUserData(); // load user data when screen initializes
   }
 
-  // Load user data from SharedPreferences
-  Future<void> _loadUserData() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
-      setState(() {
-        _originalName = prefs.getString('user_name') ?? 'User';
-        _nameController.text = _originalName;
-
-        _originalPhone = prefs.getString('user_phone') ?? '';
-        _phoneController.text = _originalPhone;
-
-        _originalEmail = prefs.getString('user_email') ?? '';
-        _emailController.text = _originalEmail;
-
-        _originalAvatar =
-            prefs.getString('user_avatar') ?? 'assets/images/avatar.png';
-        _currentAvatarPath = _originalAvatar;
-
-        _originalAbout = prefs.getString('about_me') ?? '';
-        _aboutController.text = _originalAbout;
-
-        final dobStr = prefs.getString('date_of_birth');
-        _originalDateOfBirth = null;
-        if (dobStr != null && dobStr.isNotEmpty) {
-          try {
-            _originalDateOfBirth = DateTime.parse(dobStr);
-            _dateOfBirth = _originalDateOfBirth;
-          } catch (_) {}
-        }
-
-        _originalGender = prefs.getString('gender') ?? 'not_selected';
-        _gender = _originalGender;
-        _isLoading = false;
-      });
+  /// Firebase is optional at startup, so a missing app must not crash here.
+  User? _authUser() {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
     }
   }
 
-  // Save user data to SharedPreferences and Firestore
-  Future<void> _saveUserData() async {
+  /// The same sources the profile header reads, so the form shows the name the
+  /// app is actually showing instead of a placeholder.
+  Future<void> _loadUserData() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_name', _nameController.text);
+    final user = _authUser();
+
+    var name = user?.displayName?.trim() ?? '';
+    if (name.isEmpty) name = prefs.getString('user_name') ?? '';
+    var email = user?.email ?? prefs.getString('user_email') ?? '';
+    var phone = prefs.getString('user_phone') ?? '';
+    var avatar = prefs.getString('avatar') ??
+        prefs.getString('user_avatar') ??
+        'assets/images/avatar.png';
+    var about = prefs.getString('about_me') ?? '';
+    var gender = prefs.getString('gender') ?? 'not_selected';
+    DateTime? dob;
+    final dobStr = prefs.getString('date_of_birth');
+    if (dobStr != null && dobStr.isNotEmpty) {
+      try {
+        dob = DateTime.parse(dobStr);
+      } catch (_) {}
+    }
+
+    if (user != null) {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get()
+            .timeout(const Duration(seconds: 6));
+        final data = doc.data();
+        if (data != null) {
+          final storedName = (data['name'] as String?)?.trim() ?? '';
+          if (storedName.isNotEmpty) name = storedName;
+          email = (data['email'] as String?) ?? email;
+          phone = (data['phone'] as String?) ?? phone;
+          avatar = (data['avatar'] as String?) ??
+              (data['user_avatar'] as String?) ??
+              avatar;
+          about = (data['about_me'] as String?) ?? about;
+          gender = (data['gender'] as String?) ?? gender;
+          final storedDob = data['date_of_birth'];
+          if (storedDob is String && storedDob.isNotEmpty) {
+            dob = DateTime.tryParse(storedDob) ?? dob;
+          }
+        }
+      } catch (_) {
+        // Offline or Firestore unavailable: the cached values above still work.
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _nameController.text = name;
+      _phoneController.text = phone;
+      _emailController.text = email;
+      _currentAvatarPath = avatar;
+      _aboutController.text = about;
+      _dateOfBirth = dob;
+      _gender = gender;
+      _isLoading = false;
+    });
+  }
+
+  // Save user data everywhere the app reads it: local prefs, Firestore and
+  // the auth profile itself, so the name survives a restart.
+  Future<void> _saveUserData() async {
+    final name = _nameController.text.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_name', name);
     await prefs.setString('user_phone', _phoneController.text);
+    await prefs.setString('avatar', _currentAvatarPath);
     await prefs.setString('user_avatar', _currentAvatarPath);
     await prefs.setString('about_me', _aboutController.text);
     if (_dateOfBirth != null) {
@@ -94,24 +125,34 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     }
     await prefs.setString('gender', _gender);
 
+    final user = _authUser();
+    if (user == null) return;
+
+    if (name.isNotEmpty && name != (user.displayName ?? '')) {
+      try {
+        await user.updateDisplayName(name);
+      } catch (e) {
+        debugPrint('Could not update the auth display name: $e');
+      }
+    }
+
     // Also save to Firestore so changes sync across devices
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .update({
-          'name': _nameController.text,
-          'phone': _phoneController.text,
-          'user_avatar': _currentAvatarPath,
-          'about_me': _aboutController.text,
-          'gender': _gender,
-          if (_dateOfBirth != null)
-            'date_of_birth': _dateOfBirth!.toIso8601String(),
-          'updated_at': DateTime.now().toIso8601String(),
-        });
-      }
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
+        'name': name,
+        'email': user.email ?? _emailController.text,
+        'phone': _phoneController.text,
+        'avatar': _currentAvatarPath,
+        'user_avatar': _currentAvatarPath,
+        'about_me': _aboutController.text,
+        'gender': _gender,
+        if (_dateOfBirth != null)
+          'date_of_birth': _dateOfBirth!.toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      }, SetOptions(merge: true));
     } catch (e) {
       debugPrint('Error updating user data in Firestore: $e');
     }
@@ -264,7 +305,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         );
         setState(() {
           _emailController.text = newEmailController.text;
-          _originalEmail = newEmailController.text;
         });
       }
     } on FirebaseAuthException catch (e) {

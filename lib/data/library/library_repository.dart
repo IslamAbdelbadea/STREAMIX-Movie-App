@@ -79,6 +79,7 @@ class LibraryRepository extends ChangeNotifier {
         ..addAll(ids);
     });
     _readHistory();
+    _readMovies();
     _loaded = true;
     notifyListeners();
   }
@@ -93,6 +94,24 @@ class LibraryRepository extends ChangeNotifier {
     _history
       ..clear()
       ..addAll(raw.map(int.tryParse).whereType<int>());
+  }
+
+  /// The ids alone are not enough to draw a poster: after a reload the lists
+  /// came back with a count and no artwork, because the film records were only
+  /// ever kept in memory. Every saved film is read back from its own record.
+  void _readMovies() {
+    final ids = <int>{..._watchlist, ..._favorites, ..._history};
+    for (final id in ids) {
+      if (_movies.containsKey(id)) continue;
+      final raw = _prefs?.getString('movie_json_$id');
+      if (raw == null) continue;
+      try {
+        final json = jsonDecode(raw);
+        if (json is Map<String, dynamic>) _movies[id] = Movie.fromJson(json);
+      } catch (error) {
+        debugPrint('Saved film $id could not be read: $error');
+      }
+    }
   }
 
   Future<bool> toggleWatchlist(Movie movie) async {
