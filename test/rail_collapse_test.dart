@@ -178,12 +178,20 @@ void main() {
         of: find.byKey(const ValueKey('rail-toggle')),
         matching: find.byType(Icon)));
 
+    // The glyph is drawn as chosen: chevron icons carry matchTextDirection, so
+    // without this the RTL layout mirrors the arrow back to the other way.
+    void expectUnmirrored() =>
+        expect(icon().textDirection, TextDirection.ltr,
+            reason: 'the arrow that is chosen is the arrow that is drawn');
+
     await pumpShell(tester, const Size(1440, 900));
+    expectUnmirrored();
     expect(icon().icon, Icons.chevron_left,
         reason: 'an English rail sits on the left and collapses to the left');
 
     await tester.tap(find.byKey(const ValueKey('rail-toggle')));
     await tester.pumpAndSettle();
+    expectUnmirrored();
     expect(icon().icon, Icons.chevron_right,
         reason: 'an English rail that is collapsed opens to the right');
 
@@ -195,12 +203,14 @@ void main() {
     await RailPreferenceService().init();
     await pumpShell(tester, const Size(1440, 900), language: 'ar');
     expect(rail(tester).extended, isTrue);
+    expectUnmirrored();
     expect(icon().icon, Icons.chevron_right,
         reason: 'an Arabic rail sits on the right and collapses to the right');
 
     await tester.tap(find.byKey(const ValueKey('rail-toggle')));
     await tester.pumpAndSettle();
     expect(rail(tester).extended, isFalse);
+    expectUnmirrored();
     expect(icon().icon, Icons.chevron_left,
         reason: 'a collapsed Arabic rail opens to the left');
 

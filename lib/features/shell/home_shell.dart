@@ -287,7 +287,14 @@ class _MainScreenState extends State<MainScreen> {
                         .t(railExpanded ? 'collapse_menu' : 'expand_menu'),
                     onPressed: () => RailPreferenceService()
                         .setExpanded(!railExpanded),
-                    icon: Icon(_railToggleIcon(railExpanded, localizations.isArabic)),
+                    // Chevron icons carry matchTextDirection, so an RTL
+                    // Directionality mirrors them: asking for "right" drew a
+                    // left arrow. The glyph is chosen from the language above,
+                    // and it is drawn as chosen, unmirrored.
+                    icon: Icon(
+                      _railToggleIcon(railExpanded, localizations.isArabic),
+                      textDirection: TextDirection.ltr,
+                    ),
                   ),
                 ),
               ),
