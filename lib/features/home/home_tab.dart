@@ -7,6 +7,7 @@ import '../../data/models/movie.dart';
 import '../../data/ratings/rating_repository.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/sensitive_content.dart';
 import '../../core/view_mode.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_collection.dart';
@@ -33,7 +34,7 @@ class HomeTab extends StatefulWidget {
   State<HomeTab> createState() => _HomeTabState();
 }
 
-class _HomeTabState extends State<HomeTab> {
+class _HomeTabState extends State<HomeTab> with SensitiveContentAware<HomeTab> {
   late final HomeCubit _cubit;
   late final RecommendationsCubit _recommendations;
   final RatingRepository _ratings = RatingRepository.instance;
@@ -48,6 +49,14 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   void _onRatingsChanged() {
+    _recommendations.refresh();
+  }
+
+  /// Every row on this page is judged by the filter, so a change to it reloads
+  /// the feed rather than leaving the old rows up.
+  @override
+  void onSensitiveContentChanged() {
+    _cubit.load(refresh: true);
     _recommendations.refresh();
   }
 

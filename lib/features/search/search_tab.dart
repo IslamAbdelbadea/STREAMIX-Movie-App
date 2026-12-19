@@ -8,6 +8,7 @@ import '../../data/models/media_item.dart';
 import '../../data/models/person.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/sensitive_content.dart';
 import '../../widgets/keyword_chip.dart';
 import '../../widgets/delayed_skeleton.dart';
 import '../../widgets/movie_collection.dart';
@@ -24,7 +25,7 @@ class SearchTab extends StatefulWidget {
   State<SearchTab> createState() => _SearchTabState();
 }
 
-class _SearchTabState extends State<SearchTab> {
+class _SearchTabState extends State<SearchTab> with SensitiveContentAware<SearchTab> {
   late final SearchCubit _cubit;
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -48,6 +49,11 @@ class _SearchTabState extends State<SearchTab> {
     _cubit.close();
     super.dispose();
   }
+
+  /// The filter changed while results are on screen: run the same query again
+  /// so the grid matches the setting straight away.
+  @override
+  void onSensitiveContentChanged() => _cubit.retry();
 
   @override
   Widget build(BuildContext context) {

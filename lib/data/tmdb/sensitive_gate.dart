@@ -26,7 +26,9 @@ class SensitiveGate {
 
     var blocked = false;
     try {
-      blocked = await _certificationBlocks(id, isTv: isTv);
+      blocked = SensitiveContentPolicy.blocksCertification(
+        await certification(id, isTv: isTv),
+      );
       if (!blocked) {
         blocked = SensitiveContentPolicy.blocksAnyKeyword(
           await _keywords(id, isTv: isTv),
@@ -40,7 +42,22 @@ class SensitiveGate {
     return blocked;
   }
 
-  Future<bool> _certificationBlocks(int id, {required bool isTv}) async {
+  final Map<String, String?> _certifications = {};
+
+  /// The one age certification the app prints for a title: the app's region
+  /// first and the United States second, taking the mark that country's first
+  /// release carries. This is exactly the value the details page shows in its
+  /// pill, and the filter judges on this same single value - so a title can
+  /// never read PG-13 on its own page and be hidden anyway because a later cut
+  /// of it was rated R.
+  ///
+  /// A title TMDb holds no certification for answers null, which blocks
+  /// nothing: the keyword check is then the only thing that can hide it.
+  Future<String?> certification(int id, {required bool isTv}) async {
+    final key = '${isTv ? 'tv' : 'movie'}:$id';
+    if (_certifications.containsKey(key)) return _certifications[key];
+
+    String? found;
     final json = await _client.get(
       isTv ? '/tv/$id/content_ratings' : '/movie/$id/release_dates',
       ttl: ApiConfig.detailCacheTtl,
@@ -50,17 +67,20 @@ class SensitiveGate {
       for (final entry in results) {
         if (entry is! Map<String, dynamic>) continue;
         if (entry['iso_3166_1'] != country) continue;
-        final certifications = <String>[
+        final values = <String>[
           if (isTv) '${entry['rating'] ?? ''}',
           for (final release in (entry['release_dates'] as List?) ?? const [])
             if (release is Map<String, dynamic>) '${release['certification'] ?? ''}',
-        ];
-        if (certifications.any(SensitiveContentPolicy.blocksCertification)) {
-          return true;
+        ].map((value) => value.trim()).where((value) => value.isNotEmpty);
+        if (values.isNotEmpty) {
+          found = values.first;
+          break;
         }
       }
+      if (found != null) break;
     }
-    return false;
+    _certifications[key] = found;
+    return found;
   }
 
   final Map<String, List<Map<String, dynamic>>> _keywordRows = {};

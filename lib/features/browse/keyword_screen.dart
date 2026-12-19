@@ -38,7 +38,7 @@ class KeywordScreen extends StatefulWidget {
   State<KeywordScreen> createState() => _KeywordScreenState();
 }
 
-class _KeywordScreenState extends State<KeywordScreen> {
+class _KeywordScreenState extends State<KeywordScreen> with SensitiveContentAware<KeywordScreen> {
   final ScrollController _scroll = ScrollController();
   final List<Movie> _movies = [];
   int _page = 0;
@@ -104,6 +104,21 @@ class _KeywordScreenState extends State<KeywordScreen> {
         _error = '$error';
       });
     }
+  }
+
+  /// Start this keyword's grid again from page one: a title the old setting let
+  /// through may now be hidden, and one it hid may now belong here.
+  @override
+  void onSensitiveContentChanged() {
+    if (!mounted) return;
+    setState(() {
+      _movies.clear();
+      _page = 0;
+      _hasMore = true;
+      _hiddenByFilter = false;
+      _error = null;
+    });
+    _load();
   }
 
   void _retry() {

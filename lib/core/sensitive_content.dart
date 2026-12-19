@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The rules behind the sensitive-content toggle, kept as pure functions so the
@@ -122,5 +122,28 @@ class SensitiveContentService {
   void resetForTesting() {
     _enabled.value = false;
     _prefs = null;
+  }
+}
+
+/// Keeps what is on screen in step with the content filter.
+///
+/// Switching the filter changes which titles exist for every list in the app,
+/// so a screen that already drew its results has to fetch them again instead of
+/// waiting for the next query or visit. The screen supplies the refresh; this
+/// mixin only wires the listener up and takes it down again.
+mixin SensitiveContentAware<T extends StatefulWidget> on State<T> {
+  /// Refetch or re-check whatever this screen is showing.
+  void onSensitiveContentChanged();
+
+  @override
+  void initState() {
+    super.initState();
+    SensitiveContentService().notifier.addListener(onSensitiveContentChanged);
+  }
+
+  @override
+  void dispose() {
+    SensitiveContentService().notifier.removeListener(onSensitiveContentChanged);
+    super.dispose();
   }
 }

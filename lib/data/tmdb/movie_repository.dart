@@ -1,7 +1,4 @@
-import 'package:flutter/foundation.dart';
-
 import '../../core/config/api_config.dart';
-import '../../core/sensitive_content.dart';
 import '../../core/localization/localization_service.dart';
 import '../models/keyword.dart';
 import '../models/movie.dart';
@@ -209,41 +206,10 @@ class MovieRepository {
   /// inside content_ratings, in country blocks. The value is what the country
   /// printed - "R", "PG-13", "TV-MA" - not a translation, because that is what
   /// the person sees on the box and in the cinema.
-  final Map<String, String?> _certifications = {};
-
-  Future<String?> certification(int id, {bool isTv = false}) async {
-    final key = '${isTv ? 'tv' : 'movie'}:$id';
-    if (_certifications.containsKey(key)) return _certifications[key];
-
-    String? found;
-    try {
-      final json = await _client.get(
-        isTv ? '/tv/$id/content_ratings' : '/movie/$id/release_dates',
-        ttl: ApiConfig.detailCacheTtl,
-      );
-      final results = (json['results'] as List?) ?? const [];
-      for (final country in SensitiveContentPolicy.certificationCountries) {
-        for (final entry in results) {
-          if (entry is! Map<String, dynamic>) continue;
-          if (entry['iso_3166_1'] != country) continue;
-          final values = <String>[
-            if (isTv) '${entry['rating'] ?? ''}',
-            for (final release in (entry['release_dates'] as List?) ?? const [])
-              if (release is Map<String, dynamic>) '${release['certification'] ?? ''}',
-          ].map((value) => value.trim()).where((value) => value.isNotEmpty);
-          if (values.isNotEmpty) {
-            found = values.first;
-            break;
-          }
-        }
-        if (found != null) break;
-      }
-    } catch (error) {
-      debugPrint('Certification skipped for $key: $error');
-    }
-    _certifications[key] = found;
-    return found;
-  }
+  /// Read from the same place the filter reads it, so the mark on the page and
+  /// the mark the filter judged can never be two different things.
+  Future<String?> certification(int id, {bool isTv = false}) =>
+      contentGate.certification(id, isTv: isTv);
 
   /// Titles of the other kind that share this one's genres and keywords.
   ///

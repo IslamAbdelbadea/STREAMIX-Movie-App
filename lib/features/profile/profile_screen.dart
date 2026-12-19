@@ -11,6 +11,7 @@ import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/profile_photo.dart';
 import '../../core/responsive.dart';
+import '../../core/sensitive_content.dart';
 import '../../core/view_mode.dart';
 import '../../data/library/library_repository.dart';
 import '../details/movie_details_screen.dart';
@@ -24,6 +25,7 @@ import '../about/about_screen.dart';
 import '../auth/login_screen.dart';
 import '../auth/update_profile_screen.dart';
 import '../settings/settings_screen.dart';
+import 'visible_history.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -32,7 +34,7 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAware<ProfileScreen> {
   final LibraryRepository _library = LibraryRepository.instance;
   int _tab = 0;
   final Set<int> _selected = {};
@@ -42,18 +44,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _email = '';
   String? _avatar;
 
+  /// The history entries that survive the content filter, or null while the
+  /// first check is still running. Null shows nothing rather than showing the
+  /// unfiltered list and pulling titles out a moment later.
+  List<Movie>? _visibleHistory;
+  int _historyToken = 0;
+
   @override
   void initState() {
     super.initState();
     // The session is restored after the app starts on the web, so the name and
     // the email have to follow it instead of being read once.
     AuthState.instance.addListener(_onSessionChanged);
+    _library.addListener(_onLibraryChanged);
     _loadProfile();
+    _resolveHistory();
   }
+
+  void _onLibraryChanged() => _resolveHistory();
+
+  /// History is filtered like every other row in the app: a title the filter
+  /// hides is not listed here at all.
+  Future<void> _resolveHistory() async {
+    final token = ++_historyToken;
+    final visible = await visibleHistory(_library.history);
+    if (!mounted || token != _historyToken) return;
+    setState(() => _visibleHistory = visible);
+  }
+
+  @override
+  void onSensitiveContentChanged() => _resolveHistory();
 
   @override
   void dispose() {
     AuthState.instance.removeListener(_onSessionChanged);
+    _library.removeListener(_onLibraryChanged);
     super.dispose();
   }
 
@@ -126,8 +151,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final movies = switch (_tab) {
               0 => _library.watchlist,
               1 => _library.favorites,
-              _ => _library.history,
+              _ => _visibleHistory ?? const <Movie>[],
             };
+            // The stored history is not empty, but the filter hides all of it:
+            // saying "no history yet" would be a lie.
+            final historyHiddenByFilter = _tab == 2 &&
+                movies.isEmpty &&
+                _library.history.isNotEmpty &&
+                SensitiveContentService().isEnabled;
 
             return AppContent(
             centered: false,
@@ -156,7 +187,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         message: switch (_tab) {
                           0 => LocalizationService().t('watchlist_empty'),
                           1 => LocalizationService().t('favorites_empty'),
-                          _ => LocalizationService().t('history_empty'),
+                          _ => historyHiddenByFilter
+                              ? '${LocalizationService().t('hidden_by_filter')}\n${LocalizationService().t('hidden_by_filter_note')}'
+                              : LocalizationService().t('history_empty'),
                         },
                         icon: AppIcons.empty,
                       ),

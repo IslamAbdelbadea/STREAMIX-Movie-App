@@ -6,6 +6,7 @@ import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/sensitive_content.dart';
 import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
 import 'browse_cubit.dart';
@@ -21,7 +22,7 @@ class BrowseTab extends StatefulWidget {
   State<BrowseTab> createState() => _BrowseTabState();
 }
 
-class _BrowseTabState extends State<BrowseTab> {
+class _BrowseTabState extends State<BrowseTab> with SensitiveContentAware<BrowseTab> {
   late final BrowseCubit _cubit;
   final ScrollController _scrollController = ScrollController();
 
@@ -39,6 +40,10 @@ class _BrowseTabState extends State<BrowseTab> {
       _cubit.loadMore();
     }
   }
+
+  /// Reload the first page of this list: the filter decides what belongs in it.
+  @override
+  void onSensitiveContentChanged() => _cubit.refresh();
 
   @override
   void dispose() {

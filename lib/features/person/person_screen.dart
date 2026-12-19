@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../core/sensitive_content.dart';
 import '../../core/view_mode.dart';
 import '../../data/models/media_item.dart';
 import '../../data/models/movie.dart';
@@ -38,7 +39,7 @@ class PersonScreen extends StatefulWidget {
   State<PersonScreen> createState() => _PersonScreenState();
 }
 
-class _PersonScreenState extends State<PersonScreen> {
+class _PersonScreenState extends State<PersonScreen> with SensitiveContentAware<PersonScreen> {
   late final PersonCubit _cubit;
   int _tab = 0;
   CreditSort _sort = CreditSort.newest;
@@ -56,6 +57,10 @@ class _PersonScreenState extends State<PersonScreen> {
   void _onLayoutChanged() {
     if (mounted) setState(() {});
   }
+
+  /// A filmography is a list of titles, and the filter judges each of them.
+  @override
+  void onSensitiveContentChanged() => _cubit.load();
 
   @override
   void dispose() {
