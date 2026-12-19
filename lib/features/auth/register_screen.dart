@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/first_run.dart';
 import 'package:streamix/core/google_auth.dart';
 import 'package:streamix/core/profile_photo.dart';
+import 'package:streamix/core/theme/theme_service.dart';
 import 'package:streamix/widgets/profile_avatar.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/features/auth/verification_email.dart';
@@ -55,7 +56,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _phoneController = TextEditingController();
 
   final obscurePasswordNotifier = ValueNotifier<bool>(true);
   final obscureConfirmPasswordNotifier = ValueNotifier<bool>(true);
@@ -85,10 +85,76 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
     LocalizationService().localeNotifier.addListener(_onLocaleChanged);
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lang = prefs.getString('app_locale') ?? 'en';
+    final isDark = prefs.getBool('isDarkMode') ?? true;
+    LocalizationService().setLocale(Locale(lang));
+    ThemeService().setDarkMode(isDark);
+    if (mounted) setState(() {});
   }
 
   void _onLocaleChanged() {
     if (mounted) setState(() {});
+  }
+
+  Future<void> _setLanguage(String languageCode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_locale', languageCode);
+    LocalizationService().setLocale(Locale(languageCode));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _setTheme(bool isDark) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isDarkMode', isDark);
+    ThemeService().setDarkMode(isDark);
+    if (mounted) setState(() {});
+  }
+
+  /// EN / عربي as two words in one pill, with the current one filled. The
+  /// same control, in the same place, as on the sign-in screen.
+  Widget _languageSwitch() {
+    final scheme = Theme.of(context).colorScheme;
+    final isArabic = LocalizationService().isArabic;
+
+    Widget option(String label, bool selected, VoidCallback onTap) =>
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          option('EN', !isArabic, () => _setLanguage('en')),
+          option('عربي', isArabic, () => _setLanguage('ar')),
+        ],
+      ),
+    );
   }
 
   Future<void> _signUp() async {
@@ -147,7 +213,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await firestore.collection('users').doc(user.uid).set({
             'name': _nameController.text.trim(),
             'email': _emailController.text.trim(),
-            'phone': _phoneController.text.trim(),
             'gender': 'not_selected',
             'about_me': '',
             'created_at': DateTime.now().toIso8601String(),
@@ -172,10 +237,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         try {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('user_name', _nameController.text.trim());
-          await prefs.setString('user_phone', _phoneController.text.trim());
           await prefs.setString('user_email', _emailController.text.trim());
           // Use default avatar asset path for now
-          await prefs.setString('user_avatar', 'assets/images/avatar.png');
+          await prefs.setString('user_avatar', '');
           // Set gender to not_selected by default
           await prefs.setString('gender', 'not_selected');
           // The lists stay with the library: a new account starts with
@@ -322,37 +386,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
             maxWidth: 560,
             child: Column(
               children: [
-                // Custom AppBar
+                // The same top line as the sign-in screen: the way back,
+                // then the language and theme words. The wordmark below is
+                // the title, so there is no second one here.
                 Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                   child: Row(
                     children: [
-                      // On the first run there is nothing behind this screen, so no
-                      // back arrow: the two ways forward are an account or a guest.
+                      // On the first run there is nothing behind this screen,
+                      // so no back arrow: the two ways forward are an account
+                      // or a guest.
                       if (widget.firstRun)
-                        const SizedBox(width: 48)
+                        const SizedBox(width: 8)
                       else
                         IconButton(
+                          tooltip: LocalizationService().t('back'),
+                          padding: EdgeInsets.zero,
+                          alignment: AlignmentDirectional.centerStart,
                           icon: Icon(Icons.arrow_back,
-                              color: Theme.of(context).iconTheme.color),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant),
                           onPressed: () => goBack(context,
                               fallbackRoute: LoginScreen.routeName),
                         ),
-                      Expanded(
-                        child: Text(
-                          // One name for this screen everywhere: the title, the
-                          // button and the link on the sign-in screen all say
-                          // "Create account", in both entry points and in Arabic.
-                          LocalizationService().t('create_account'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      const Spacer(),
+                      _languageSwitch(),
+                      IconButton(
+                        tooltip: LocalizationService().t('theme'),
+                        icon: Icon(
+                          ThemeService().isDarkMode
+                              ? Icons.dark_mode_outlined
+                              : Icons.light_mode_outlined,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
+                        onPressed: () => _setTheme(!ThemeService().isDarkMode),
                       ),
-                      SizedBox(width: 48),
                     ],
                   ),
                 ),
@@ -387,14 +456,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 18),
                           ],
-                          // The one-tap path first, under the mark, where the thumb
-                          // lands; the email form follows it.
-                          _googleSection(),
-                          // A real photo, picked from the gallery, instead of three
-                          // preset faces: the picture someone chooses is their own,
-                          // and it is optional.
+                          // Says what this screen is for, under the mark.
+                          Text(
+                            LocalizationService().t('create_account_subtitle'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontSize: 14,
+                              height: 1.35,
+                            ),
+                          ),
+                          SizedBox(height: 24),
+                          // A real photo, picked from the gallery, instead of
+                          // three preset faces: the picture someone chooses is
+                          // their own, and it is optional.
                           _buildPhotoPicker(),
-                          SizedBox(height: 36),
+                          SizedBox(height: 28),
                           _buildTextField(
                             controller: _nameController,
                             hintText: LocalizationService().t('name'),
@@ -509,23 +587,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             },
                           ),
                           SizedBox(height: 20),
-                          _buildTextField(
-                            controller: _phoneController,
-                            hintText: LocalizationService().t('phone'),
-                            icon: Icons.phone_outlined,
-                            autofillHints: const [
-                              AutofillHints.telephoneNumber
-                            ],
-                            keyboardType: TextInputType.phone,
-                            // Optional: anyone outside Egypt has to be able to
-                            // sign up. When something is typed it still has to
-                            // look like a phone number, in any country's format.
-                            validator: (value) =>
-                                isValidPhoneNumber(value ?? '')
-                                    ? null
-                                    : LocalizationService().t('invalid_phone'),
-                          ),
-                          SizedBox(height: 24),
+                          // The other way in, placed after the form it is an
+                          // alternative to, so the screen has one primary
+                          // action instead of two.
+                          _googleSection(),
+                          SizedBox(height: 20),
                           // Wraps rather than overflows: "already have an account"
                           // plus the link is longer than a narrow phone in Arabic.
                           Wrap(
@@ -691,48 +757,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         _createButton(context),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Divider(color: scheme.outline)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      LocalizationService().t('or'),
-                      style: TextStyle(
-                          color: scheme.onSurfaceVariant, fontSize: 13),
-                    ),
-                  ),
-                  Expanded(child: Divider(color: scheme.outline)),
-                ],
+          padding: const EdgeInsets.only(bottom: 8),
+          child: TextButton(
+            onPressed: _continueAsGuest,
+            child: Text(
+              LocalizationService().t('continue_as_guest'),
+              style: TextStyle(
+                color: scheme.primary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton.icon(
-                  onPressed: _continueAsGuest,
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: scheme.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                  icon: Icon(Icons.explore_outlined, color: scheme.primary),
-                  label: Text(
-                    LocalizationService().t('continue_as_guest'),
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
@@ -758,8 +793,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            GoogleSignInButton(onSignedIn: _signedInWithGoogle),
-            const SizedBox(height: 18),
             Row(
               children: [
                 Expanded(child: Divider(color: scheme.outline)),
@@ -774,7 +807,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Expanded(child: Divider(color: scheme.outline)),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
+            GoogleSignInButton(onSignedIn: _signedInWithGoogle),
           ],
         );
       },
@@ -861,7 +895,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         prefixIcon: Icon(icon, color: Theme.of(context).iconTheme.color),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Theme.of(context).cardColor,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -891,7 +925,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _phoneController.dispose();
     obscurePasswordNotifier.dispose();
     obscureConfirmPasswordNotifier.dispose();
     LocalizationService().localeNotifier.removeListener(_onLocaleChanged);

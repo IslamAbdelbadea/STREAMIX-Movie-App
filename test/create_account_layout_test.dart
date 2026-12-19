@@ -94,20 +94,20 @@ void main() {
         ));
         await tester.pump();
 
-        final title = tester.widget<Text>(find.byWidgetPredicate((w) =>
-            w is Text && w.textAlign == TextAlign.center && w.style?.fontSize == 18));
+        // The wordmark is the title now; the words that matter are the
+        // button and the link, and they agree with it.
         final expected = LocalizationService().t('create_account');
-        expect(title.data, expected,
-            reason: 'the title, the button and the link use the same words');
         expect(
             find.widgetWithText(ElevatedButton, expected), findsOneWidget);
+        expect(find.text(LocalizationService().t('create_account_subtitle')),
+            findsOneWidget);
         expect(find.text('Register'), findsNothing);
         expect(find.text('تسجيل'), findsNothing);
       });
     }
   }
 
-  testWidgets('Google comes first, then the form, and the action never scrolls away',
+  testWidgets('the form comes first, then Google, and the action never scrolls away',
       (tester) async {
     await LocalizationService().init();
     tester.view.physicalSize = const Size(390, 844);
@@ -123,8 +123,12 @@ void main() {
 
     final google = tester.getTopLeft(find.text(LocalizationService().t('continue_with_google'))).dy;
     final nameField = tester.getTopLeft(find.byType(TextFormField).first).dy;
-    expect(google, lessThan(nameField),
-        reason: 'the one-tap path sits above the email form');
+    final confirmField = tester.getBottomLeft(find.byType(TextFormField).last).dy;
+    expect(nameField, lessThan(google),
+        reason: 'the form is the primary path, so it comes before the '
+            'one-tap alternative');
+    expect(confirmField, lessThan(google),
+        reason: 'Google follows the whole form, not a field in the middle');
 
     // The primary action and the guest way in are pinned, so both are on
     // screen at the bottom without scrolling the form.

@@ -64,7 +64,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    final guest = find.text(LocalizationService().t('browse_as_guest'));
+    final guest = find.text(LocalizationService().t('continue_as_guest'));
     expect(guest, findsOneWidget);
 
     await tester.tap(guest);

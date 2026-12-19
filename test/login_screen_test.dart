@@ -48,7 +48,7 @@ void main() {
     ));
     await tester.pump();
 
-    final label = tester.widget<Text>(find.text(LocalizationService().t('browse_as_guest')));
+    final label = tester.widget<Text>(find.text(LocalizationService().t('continue_as_guest')));
     final scheme = Theme.of(tester.element(find.byType(LoginScreen))).colorScheme;
     expect(label.style!.color, scheme.primary,
         reason: 'the pale accent is a 1.9:1 label on light paper');

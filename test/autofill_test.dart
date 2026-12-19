@@ -26,12 +26,12 @@ void main() {
         .map((f) => f.autofillHints?.toList() ?? const <String>[])
         .toList();
 
-    expect(fields.length, 5, reason: 'name, email, password, confirm, phone');
+    // An account has no phone number: name, email, password, confirm.
+    expect(fields.length, 4, reason: 'name, email, password, confirm');
     expect(fields[0], contains(AutofillHints.name));
     expect(fields[1], contains(AutofillHints.email));
     expect(fields[2], contains(AutofillHints.newPassword));
     expect(fields[3], contains(AutofillHints.newPassword));
-    expect(fields[4], contains(AutofillHints.telephoneNumber));
     expect(find.byType(AutofillGroup), findsOneWidget,
         reason: 'one group so the pair is offered and saved together');
   });

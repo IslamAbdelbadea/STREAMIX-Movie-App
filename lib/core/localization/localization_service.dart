@@ -239,6 +239,15 @@ class LocalizationService {
     'confirmPassword': {'en': 'Confirm Password', 'ar': 'تأكيد كلمة المرور'},
     'language': {'en': 'Language', 'ar': 'اللغة'},
     'theme': {'en': 'Theme', 'ar': 'المظهر'},
+    'back': {'en': 'Back', 'ar': 'رجوع'},
+    'sign_in_subtitle': {
+      'en': 'Sign in to keep your library with you.',
+      'ar': 'سجّل الدخول لتبقى مكتبتك معك.'
+    },
+    'create_account_subtitle': {
+      'en': 'One account, and your library follows you.',
+      'ar': 'حساب واحد، ومكتبتك تبقى معك.'
+    },
     'poster_layout': {'en': 'Poster layout', 'ar': 'شكل البوسترات'},
     'view_grid': {'en': 'Grid', 'ar': 'مربعات'},
     'view_list': {'en': 'List', 'ar': 'قائمة'},

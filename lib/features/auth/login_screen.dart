@@ -9,6 +9,7 @@ import 'package:streamix/widgets/google_sign_in_button.dart';
 import 'package:streamix/core/theme/theme_service.dart';
 import 'package:streamix/features/auth/verification_email.dart';
 import '../../core/responsive.dart';
+import '../../core/navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/error_messages.dart';
 import '../../widgets/wordmark.dart';
@@ -157,8 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (userData != null) {
               await prefs.setString('user_name', userData['name'] ?? '');
               await prefs.setString('user_email', userData['email'] ?? '');
-              await prefs.setString('user_phone', userData['phone'] ?? '');
-              await prefs.setString('user_avatar', 'assets/images/avatar.png');
+              await prefs.setString('user_avatar', '');
               await prefs.setString(
                   'gender', userData['gender'] ?? 'not_selected');
               await prefs.setString('about_me', userData['about_me'] ?? '');
@@ -358,224 +358,261 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: AppContent(
           maxWidth: 460,
           child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          // One group so the phone's password manager can save and refill the
-          // pair together instead of treating them as two loose boxes.
-          child: AutofillGroup(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Language and theme: words, not emoji flags. A flag is a
-                // country, and the language is not.
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            // One group so the phone's password manager can save and refill the
+            // pair together instead of treating them as two loose boxes.
+            child: AutofillGroup(
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  // One column, one left edge: every row here starts and ends
+                  // at the same place, so the screen reads top to bottom
+                  // instead of scattering its parts.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _languageSwitch(),
-                    IconButton(
-                      tooltip: LocalizationService().t('theme'),
-                      icon: Icon(
-                        ThemeService().isDarkMode
-                            ? Icons.dark_mode_outlined
-                            : Icons.light_mode_outlined,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    // Language and theme: words, not emoji flags. A flag is a
+                    // country, and the language is not. The back arrow only
+                    // exists when this screen sits on top of something.
+                    Row(
+                      children: [
+                        if (canPop)
+                          IconButton(
+                            tooltip: LocalizationService().t('back'),
+                            padding: EdgeInsets.zero,
+                            alignment: AlignmentDirectional.centerStart,
+                            icon: Icon(Icons.arrow_back,
+                                color: scheme.onSurfaceVariant),
+                            onPressed: () => goBack(context,
+                                fallbackRoute: MainScreen.routeName),
+                          )
+                        else
+                          const SizedBox(width: 8),
+                        const Spacer(),
+                        _languageSwitch(),
+                        IconButton(
+                          tooltip: LocalizationService().t('theme'),
+                          icon: Icon(
+                            ThemeService().isDarkMode
+                                ? Icons.dark_mode_outlined
+                                : Icons.light_mode_outlined,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          onPressed: () =>
+                              _setTheme(!ThemeService().isDarkMode),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Center(
+                      child: StreamixWordmark(
+                        markSize: 40,
+                        gap: 12,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 3,
+                            ),
                       ),
-                      onPressed: () => _setTheme(!ThemeService().isDarkMode),
                     ),
-                  ],
-                ),
-                SizedBox(height: 36),
-                StreamixWordmark(
-                  markSize: 40,
-                  gap: 12,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 3,
-                      ),
-                ),
-                SizedBox(height: 40),
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.username, AutofillHints.email],
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    hintText: LocalizationService().t('email'),
-                    hintStyle: TextStyle(
-                        color: Theme.of(context).textTheme.labelSmall?.color),
-                    prefixIcon: Icon(Icons.email,
-                        color: Theme.of(context).textTheme.labelSmall?.color),
-                    border: kBorder,
-                    focusedBorder: kBorder,
-                    enabledBorder: kBorder,
-                    contentPadding:
-                        EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                  ),
-                  validator: (value) => value?.isEmpty ?? true
-                      ? LocalizationService().t('enter_your_email')
-                      : null,
-                ),
-                SizedBox(height: 20),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    hintText: LocalizationService().t('password'),
-                    hintStyle: TextStyle(
-                        color: Theme.of(context).textTheme.labelSmall?.color),
-                    prefixIcon: Icon(Icons.lock,
-                        color: Theme.of(context).textTheme.labelSmall?.color),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off
-                              : Icons.visibility,
-                          color: Theme.of(context).textTheme.labelSmall?.color),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                    border: kBorder,
-                    focusedBorder: kBorder,
-                    enabledBorder: kBorder,
-                    contentPadding:
-                        EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                  ),
-                  validator: (value) =>
-                      (value?.isEmpty ?? true) || (value?.length ?? 0) < 6
-                          ? LocalizationService().t('password_min_length')
-                          : null,
-                ),
-                SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pushNamed(
-                          context, ForgotPasswordScreen.routeName);
-                    },
-                    child: Text(LocalizationService().t('forgotPassword'),
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary)),
-                  ),
-                ),
-                SizedBox(height: 30),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _signIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(26)),
-                      padding: EdgeInsets.zero,
-                    ),
-                    child: _isLoading
-                        ? CircularProgressIndicator(
-                            color: Theme.of(context).colorScheme.onPrimary)
-                        : Text(LocalizationService().t('sign_in'),
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.onPrimary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                SizedBox(height: 20),
-                Row(children: [
-                  Expanded(
-                      child: Divider(
-                          color: Theme.of(context).colorScheme.outline)),
-                  Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(LocalizationService().t('or'),
-                          style: TextStyle(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                              fontSize: 13))),
-                  Expanded(
-                      child: Divider(
-                          color: Theme.of(context).colorScheme.outline)),
-                ]),
-                SizedBox(height: 14),
-                GoogleSignInButton(onSignedIn: _signedInWithGoogle),
-                SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton.icon(
-                    onPressed: _isLoading
-                        ? null
-                        : () => Navigator.pushReplacementNamed(
-                            context, MainScreen.routeName),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(26)),
-                    ),
-                    icon: Icon(Icons.explore_outlined,
-                        color: Theme.of(context).colorScheme.primary),
-                    label: Text(
-                      LocalizationService().t('browse_as_guest'),
+                    const SizedBox(height: 10),
+                    // Says where this screen is and what it is for, so nobody
+                    // has to work it out from the buttons.
+                    Text(
+                      LocalizationService().t('sign_in_subtitle'),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold),
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 14,
+                        height: 1.35,
+                      ),
                     ),
-                  ),
-                ),
-                SizedBox(height: 30),
-                SizedBox(height: 20),
-                // Wraps instead of overflowing: the sentence plus the link is
-                // wider than a narrow phone in Arabic.
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  children: [
-                    Text(LocalizationService().t('dont_have_account'),
-                        style: TextStyle(
+                    const SizedBox(height: 28),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [
+                        AutofillHints.username,
+                        AutofillHints.email
+                      ],
+                      style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyMedium?.color),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHighest,
+                        hintText: LocalizationService().t('email'),
+                        hintStyle: TextStyle(
                             color:
-                                Theme.of(context).textTheme.bodyMedium?.color,
-                            fontSize: 16)),
-                    GestureDetector(
-                      onTap: () => Navigator.pushNamed(
-                          context, RegisterScreen.routeName),
-                      child: Text(LocalizationService().t('create_account'),
+                                Theme.of(context).textTheme.labelSmall?.color),
+                        prefixIcon: Icon(Icons.email,
+                            color: Theme.of(context).textTheme.labelSmall?.color),
+                        border: kBorder,
+                        focusedBorder: kBorder,
+                        enabledBorder: kBorder,
+                        contentPadding: const EdgeInsets.symmetric(
+                            vertical: 16, horizontal: 16),
+                      ),
+                      validator: (value) => value?.isEmpty ?? true
+                          ? LocalizationService().t('enter_your_email')
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyMedium?.color),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHighest,
+                        hintText: LocalizationService().t('password'),
+                        hintStyle: TextStyle(
+                            color:
+                                Theme.of(context).textTheme.labelSmall?.color),
+                        prefixIcon: Icon(Icons.lock,
+                            color: Theme.of(context).textTheme.labelSmall?.color),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.color),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
+                        ),
+                        border: kBorder,
+                        focusedBorder: kBorder,
+                        enabledBorder: kBorder,
+                        contentPadding: const EdgeInsets.symmetric(
+                            vertical: 16, horizontal: 16),
+                      ),
+                      validator: (value) =>
+                          (value?.isEmpty ?? true) || (value?.length ?? 0) < 6
+                              ? LocalizationService().t('password_min_length')
+                              : null,
+                    ),
+                    // Belongs to the password field above it, so it sits
+                    // against it rather than in a row of its own.
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () {
+                          Navigator.pushNamed(
+                              context, ForgotPasswordScreen.routeName);
+                        },
+                        child: Text(
+                          LocalizationService().t('forgotPassword'),
+                          style: TextStyle(color: scheme.primary, fontSize: 13),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // The one primary action on this screen.
+                    SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _signIn,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: scheme.primary,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(26)),
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: _isLoading
+                            ? CircularProgressIndicator(color: scheme.onPrimary)
+                            : Text(LocalizationService().t('sign_in'),
+                                style: TextStyle(
+                                    color: scheme.onPrimary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(children: [
+                      Expanded(child: Divider(color: scheme.outline)),
+                      Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(LocalizationService().t('or'),
+                              style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 13))),
+                      Expanded(child: Divider(color: scheme.outline)),
+                    ]),
+                    const SizedBox(height: 14),
+                    GoogleSignInButton(onSignedIn: _signedInWithGoogle),
+                    const SizedBox(height: 28),
+                    // Wraps instead of overflowing: the sentence plus the link
+                    // is wider than a narrow phone in Arabic.
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        Text(LocalizationService().t('dont_have_account'),
+                            style: TextStyle(
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.color,
+                                fontSize: 15)),
+                        GestureDetector(
+                          onTap: () => Navigator.pushNamed(
+                              context, RegisterScreen.routeName),
+                          child: Text(LocalizationService().t('create_account'),
+                              style: TextStyle(
+                                  color: scheme.primary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    // Guest browsing stays, at the weight of a way out rather
+                    // than a second primary button.
+                    Center(
+                      child: TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => Navigator.pushReplacementNamed(
+                                context, MainScreen.routeName),
+                        child: Text(
+                          LocalizationService().t('continue_as_guest'),
                           style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold)),
+                              color: scheme.primary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-          ),
         ),
-      ),
       ),
     );
   }
