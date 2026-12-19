@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/error_messages.dart';
 import '../../widgets/wordmark.dart';
 import '../../core/app_snackbar.dart';
+import '../../core/auth_emails.dart';
 
 // Define constants for colors and styles
 const kBackgroundColor = Color(0xFF0A1220);
@@ -269,7 +270,11 @@ class _LoginScreenState extends State<LoginScreen> {
         setDisplayName: user.updateDisplayName,
         setLanguage: FirebaseAuth.instance.setLanguageCode,
       );
-      await user.sendEmailVerification();
+      await user.sendEmailVerification(
+        authEmailSettings(
+          languageCode: LocalizationService().currentLocale.languageCode,
+        ),
+      );
       if (mounted) {
         showAppSnack(
           context,

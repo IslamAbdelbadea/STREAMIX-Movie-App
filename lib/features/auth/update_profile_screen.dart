@@ -15,6 +15,7 @@ import '../shell/home_shell.dart';
 import 'login_screen.dart';
 import '../../core/app_snackbar.dart';
 import '../../core/account_deletion.dart';
+import '../../core/auth_emails.dart';
 
 /// The one place an account is edited: who you are, the few optional details
 /// the app keeps, and the account actions (email, password, deletion).
@@ -323,7 +324,12 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         return;
       }
 
-      await user.verifyBeforeUpdateEmail(newEmailController.text);
+      final languageCode = LocalizationService().currentLocale.languageCode;
+      await prepareAuthLanguage(languageCode);
+      await user.verifyBeforeUpdateEmail(
+        newEmailController.text,
+        authEmailSettings(languageCode: languageCode),
+      );
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_email', newEmailController.text);

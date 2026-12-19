@@ -7,6 +7,7 @@ import '../../core/navigation.dart';
 import 'login_screen.dart';
 import '../../core/responsive.dart';
 import '../../core/app_snackbar.dart';
+import '../../core/auth_emails.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   static const routeName = "forget";
@@ -52,8 +53,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = true);
 
     try {
+      // Same language and same return link as the other account emails, so
+      // the three read as one account rather than three different products.
+      final languageCode = LocalizationService().currentLocale.languageCode;
+      await prepareAuthLanguage(languageCode);
       await FirebaseAuth.instance.sendPasswordResetEmail(
         email: _emailController.text.trim(),
+        actionCodeSettings: authEmailSettings(languageCode: languageCode),
       );
 
       if (mounted) {

@@ -17,6 +17,7 @@ import 'login_screen.dart';
 import '../../widgets/wordmark.dart';
 import '../../core/responsive.dart';
 import '../../core/app_snackbar.dart';
+import '../../core/auth_emails.dart';
 
 // Define constants for colors and styles to improve maintainability
 const kBackgroundColor = Color(0xFF0A1220);
@@ -252,7 +253,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // Send email verification
         try {
           if (!user.emailVerified) {
-            await user.sendEmailVerification();
+            await user.sendEmailVerification(
+              authEmailSettings(
+                languageCode:
+                    LocalizationService().currentLocale.languageCode,
+              ),
+            );
 
             if (mounted) {
               // Show email verification message
