@@ -311,6 +311,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final isArabic = LocalizationService().isArabic;
 
     Widget option(String label, bool selected, VoidCallback onTap) => GestureDetector(
+          // The whole painted pill answers a tap, not just the glyphs: the
+          // padding is part of the target.
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -397,17 +400,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         else
                           const SizedBox(width: 8),
                         const Spacer(),
-                        _languageSwitch(),
-                        IconButton(
-                          tooltip: LocalizationService().t('theme'),
-                          icon: Icon(
-                            ThemeService().isDarkMode
-                                ? Icons.dark_mode_outlined
-                                : Icons.light_mode_outlined,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          onPressed: () =>
-                              _setTheme(!ThemeService().isDarkMode),
+                        // The switch and the theme toggle stay one pair: no
+                        // stretch, no gap, in either direction.
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _languageSwitch(),
+                            const SizedBox(width: 2),
+                            IconButton(
+                              tooltip: LocalizationService().t('theme'),
+                              icon: Icon(
+                                ThemeService().isDarkMode
+                                    ? Icons.dark_mode_outlined
+                                    : Icons.light_mode_outlined,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              onPressed: () =>
+                                  _setTheme(!ThemeService().isDarkMode),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -123,6 +123,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     Widget option(String label, bool selected, VoidCallback onTap) =>
         GestureDetector(
+          // The whole painted pill answers a tap, not just the glyphs.
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -411,16 +413,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               fallbackRoute: LoginScreen.routeName),
                         ),
                       const Spacer(),
-                      _languageSwitch(),
-                      IconButton(
-                        tooltip: LocalizationService().t('theme'),
-                        icon: Icon(
-                          ThemeService().isDarkMode
-                              ? Icons.dark_mode_outlined
-                              : Icons.light_mode_outlined,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        onPressed: () => _setTheme(!ThemeService().isDarkMode),
+                      // One pair, the same as on the sign-in screen: the
+                      // switch and the theme toggle never separate.
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _languageSwitch(),
+                          const SizedBox(width: 2),
+                          IconButton(
+                            tooltip: LocalizationService().t('theme'),
+                            icon: Icon(
+                              ThemeService().isDarkMode
+                                  ? Icons.dark_mode_outlined
+                                  : Icons.light_mode_outlined,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                            onPressed: () =>
+                                _setTheme(!ThemeService().isDarkMode),
+                          ),
+                        ],
                       ),
                     ],
                   ),
