@@ -13,6 +13,7 @@ import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/services.dart';
 import 'package:streamix/core/theme/app_theme.dart';
 import 'package:streamix/data/models/movie.dart';
+import 'package:streamix/data/models/keyword.dart';
 import 'package:streamix/data/models/movie_details.dart';
 import 'package:streamix/data/models/watch_providers.dart';
 import 'package:streamix/data/ratings/rating_repository.dart';
@@ -53,6 +54,21 @@ const _relatedFilms = [
   Movie(id: 157336, title: 'Interstellar', voteAverage: 8.4),
 ];
 
+const _keywords = [
+  Keyword(id: 1, name: 'dystopia'),
+  Keyword(id: 2, name: 'artificial intelligence'),
+  Keyword(id: 3, name: 'simulated reality'),
+  Keyword(id: 4, name: 'hacker'),
+  Keyword(id: 5, name: 'chosen one'),
+  Keyword(id: 6, name: 'cyberpunk'),
+  Keyword(id: 7, name: 'martial arts'),
+  Keyword(id: 8, name: 'philosophy'),
+  Keyword(id: 9, name: 'underground world'),
+  Keyword(id: 10, name: 'saviour'),
+  Keyword(id: 11, name: 'dystopian future'),
+  Keyword(id: 12, name: 'mind bending'),
+];
+
 class _FakeDetails extends MovieRepository {
   _FakeDetails({required this.isTv});
 
@@ -65,6 +81,7 @@ class _FakeDetails extends MovieRepository {
         cast: const [],
         videos: const [],
         similar: isTv ? _relatedSeries : _relatedFilms,
+        keywords: _keywords,
       );
 
   @override
@@ -158,6 +175,43 @@ void main() {
 
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('$_out/$name.png'));
   }
+
+  Future<void> captureKeywords(
+    WidgetTester tester, {
+    required String name,
+    required String locale,
+  }) async {
+    LocalizationService().setLocale(Locale(locale));
+    Services.useMovie(_FakeDetails(isTv: false));
+
+    tester.view.physicalSize = const Size(430, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: _withFont(AppTheme.dark(), locale == 'ar' ? 'CaptureArabic' : 'CaptureLatin'),
+      locale: Locale(locale),
+      debugShowCheckedModeBanner: false,
+      home: Directionality(
+        textDirection: locale == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        child: const MovieDetailsScreen(movie: _film),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+
+    final heading = LocalizationService().t('keywords');
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text(heading), 200, scrollable: scrollable);
+    await tester.pump();
+
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('$_out/$name.png'));
+  }
+
+  testWidgets('film keyword chips ar',
+      (t) => captureKeywords(t, name: 'details_keywords_ar', locale: 'ar'));
+  testWidgets('film keyword chips en',
+      (t) => captureKeywords(t, name: 'details_keywords_en', locale: 'en'));
 
   testWidgets('series similar row ar', (t) => capture(t, name: 'details_series_similar_ar', isTv: true, locale: 'ar'));
   testWidgets('series similar row en', (t) => capture(t, name: 'details_series_similar_en', isTv: true, locale: 'en'));
