@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/config/qa_artwork.dart';
+import '../core/localization/localization_service.dart';
 import '../data/models/movie_details.dart';
 import '../features/person/person_screen.dart';
 import 'poster_image.dart';
@@ -29,14 +30,27 @@ double _nameBoxHeight(BuildContext context) {
   return painter.height;
 }
 
+/// Two lines are reserved for the character name as well: TMDb hands back
+/// "Victor von Doom / Doctor Doom" and a one-line box cut it mid-word on every
+/// card. The reserved height keeps the row still while the text wraps.
 double _roleBoxHeight(BuildContext context) {
   final painter = TextPainter(
-    text: TextSpan(text: 'Xg', style: _roleStyle(context)),
-    maxLines: 1,
+    text: TextSpan(text: 'Xg\nXg', style: _roleStyle(context)),
+    maxLines: 2,
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
   )..layout();
   return painter.height;
+}
+
+/// One script per tile. TMDb localises the person name for ar-SA but usually
+/// leaves the character in English, and an Arabic name over a Latin role reads
+/// as a mistake, so a Latin character is dropped on Arabic pages. A character
+/// that is already Arabic is kept.
+@visibleForTesting
+String roleText(String character, {required bool arabic}) {
+  if (!arabic || character.isEmpty) return character;
+  return RegExp(r'[\u0600-\u06FF]').hasMatch(character) ? character : '';
 }
 
 class ActorCard extends StatelessWidget {
@@ -48,6 +62,10 @@ class ActorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = member.profilePath;
+    final role = roleText(
+      member.character,
+      arabic: LocalizationService().isArabic,
+    );
 
     return SizedBox(
       width: width,
@@ -79,12 +97,12 @@ class ActorCard extends StatelessWidget {
               style: _nameStyle(context),
             ),
           ),
-          if (member.character.isNotEmpty)
+          if (role.isNotEmpty)
             SizedBox(
               height: _roleBoxHeight(context),
               child: Text(
-                member.character,
-                maxLines: 1,
+                role,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _roleStyle(context),
               ),
