@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/error_messages.dart';
 import '../../core/sensitive_content.dart';
 import '../../data/models/movie.dart';
+import '../../data/recommender/content_recommender.dart';
 import '../../data/recommender/streamix_model.dart';
 import '../../data/models/movie_details.dart';
 import '../../data/models/watch_providers.dart';
@@ -134,9 +135,6 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     // series TMDb actually lists as similar. Series pages keep TMDb's row.
     if (isTv) return;
 
-    final model = StreamixModel.instance;
-    if (model == null || !model.contains(movieId)) return;
-
     try {
       // A film already in the collection row one screen above is not a
       // similarity, it is a repeat.
@@ -150,17 +148,49 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
           debugPrint('Collection row ids unavailable for the similar row: $error');
         }
       }
-      final recommendations =
-          model.similarTo(tmdbId: movieId, k: 12, exclude: exclude);
-      if (recommendations.isEmpty) return;
-      final movies = await _repository.byIds(
-        recommendations.map((r) => r.tmdbId).toList(),
-      );
+
+      final ids = await _similarIds(movieId, exclude);
+      if (ids.isEmpty || isClosed) return;
+      final movies = await _repository.byIds(ids);
       if (movies.isEmpty || isClosed) return;
-      emit(state.copyWith(similarFromModel: await _repository.filterSensitive(movies)));
+      emit(state.copyWith(
+        similarFromModel: await _repository.filterSensitive(movies),
+      ));
     } catch (error) {
-      // The TMDb list is already on screen; the model is the better row, not the only one.
-      debugPrint('Model similar row skipped: $error');
+      // The TMDb list is already on screen; a better row is an improvement, not
+      // the only thing worth showing.
+      debugPrint('Similar row skipped: $error');
     }
+  }
+
+  /// The ids for the similar row, best source first.
+  ///
+  /// The content index knows what a film is about, which is what "similar"
+  /// means, so it answers first. It only covers films up to its build date, so
+  /// the on-device matrix answers for older films it knows, and for anything
+  /// newer the page keeps TMDb's re-ranked list, which is already on screen.
+  Future<List<int>> _similarIds(int movieId, Set<int> exclude) async {
+    final cache = SimilarRowCache.instance;
+    final cached = await cache.read(movieId);
+    if (cached != null && cached.isNotEmpty) {
+      return cached.where((id) => !exclude.contains(id)).toList();
+    }
+
+    final index = await ContentRecommender.ensureLoaded();
+    var ids = index?.neighboursOf(movieId, k: 12, exclude: exclude) ?? const <int>[];
+    if (ids.isNotEmpty) {
+      await cache.remember(movieId, ids);
+      return ids;
+    }
+
+    final model = StreamixModel.instance;
+    if (model != null && model.contains(movieId)) {
+      ids = model
+          .similarTo(tmdbId: movieId, k: 12, exclude: exclude)
+          .map((r) => r.tmdbId)
+          .toList();
+      if (ids.isNotEmpty) await cache.remember(movieId, ids);
+    }
+    return ids;
   }
 }

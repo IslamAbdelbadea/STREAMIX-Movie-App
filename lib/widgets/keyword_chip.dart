@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/localization/keyword_names_ar.dart';
+import '../core/localization/localization_service.dart';
 import '../data/models/keyword.dart';
 import '../features/browse/keyword_screen.dart';
 
@@ -7,8 +9,10 @@ import '../features/browse/keyword_screen.dart';
 /// and above search results, so a keyword looks and behaves the same wherever
 /// it is offered.
 ///
-/// The label is always English: TMDb does not translate keyword names, and a
-/// keyword id means the same category on both language pages.
+/// TMDb does not translate keyword names, so on an Arabic page the label is the
+/// curated Arabic name where one exists and TMDb's English name where it does
+/// not. A curated list beats machine translation: a wrong Arabic word reads
+/// worse than an honest English one.
 class KeywordChip extends StatelessWidget {
   const KeywordChip({super.key, required this.keyword, this.isTv = false});
 
@@ -27,8 +31,11 @@ class KeywordChip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(
-            keyword.name,
-            textDirection: TextDirection.ltr,
+            keywordLabel(keyword.name, arabic: LocalizationService().isArabic),
+            textDirection: LocalizationService().isArabic &&
+                    arabicKeywordNames.containsKey(keyword.name.trim().toLowerCase())
+                ? null
+                : TextDirection.ltr,
             style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
           ),
         ),

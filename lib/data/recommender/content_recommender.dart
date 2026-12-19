@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// One film the content model picked, together with the rated film that
 /// carried it there.
@@ -143,6 +144,25 @@ class ContentRecommender {
     ];
   }
 
+  /// The films closest to one film by what it is about, best first. Used by the
+  /// details page, where the question is "like this one", not "like what I
+  /// rated". Empty when the index does not know the film, which is every film
+  /// after the dataset's cutoff.
+  List<int> neighboursOf(int tmdbId, {int k = 12, Set<int> exclude = const {}}) {
+    final row = _indexByTmdbId[tmdbId];
+    if (row == null || k <= 0) return const [];
+    final neighbours = _neighbours[row];
+    if (neighbours == null) return const [];
+    final out = <int>[];
+    for (var i = 0; i < neighbours.length && out.length < k; i++) {
+      final candidate = _tmdbIds[neighbours[i]];
+      if (candidate <= 0 || candidate == tmdbId) continue;
+      if (exclude.contains(candidate)) continue;
+      out.add(candidate);
+    }
+    return out;
+  }
+
   String _titleFor(int? tmdbId) {
     if (tmdbId == null) return '';
     final row = _indexByTmdbId[tmdbId];
@@ -197,4 +217,64 @@ ContentRecommender buildContentRecommender(List<String> payload) {
   }
 
   return ContentRecommender._(tmdbIds, titles, indexByTmdbId, neighbours, scores);
+}
+
+/// The similar row computed for one film, kept so a returning visitor does not
+/// pay for the index parse again. Twelve ids per film, on the device: a server
+/// cache would be a backend for a row that is deterministic and cheap.
+class SimilarRowCache {
+  SimilarRowCache._();
+
+  static final SimilarRowCache instance = SimilarRowCache._();
+
+  static const String _prefix = 'similar_row_';
+
+  SharedPreferences? _prefs;
+  final Map<int, List<int>> _rows = {};
+
+  List<int>? rowFor(int tmdbId) => _rows[tmdbId];
+
+  Future<void> load() async {
+    try {
+      _prefs = await SharedPreferences.getInstance();
+    } catch (error) {
+      debugPrint('Similar row cache unavailable: $error');
+    }
+  }
+
+  /// Reads a film's stored row. Kept out of [load] because there is one key per
+  /// film and only the film being opened is worth reading.
+  Future<List<int>?> read(int tmdbId) async {
+    final cached = _rows[tmdbId];
+    if (cached != null) return cached;
+    try {
+      final prefs = _prefs ??= await SharedPreferences.getInstance();
+      final raw = prefs.getString('$_prefix$tmdbId');
+      if (raw == null || raw.isEmpty) return null;
+      final ids = raw.split(',').map(int.tryParse).whereType<int>().toList();
+      if (ids.isEmpty) return null;
+      _rows[tmdbId] = ids;
+      return ids;
+    } catch (error) {
+      debugPrint('Stored similar row for $tmdbId could not be read: $error');
+      return null;
+    }
+  }
+
+  Future<void> remember(int tmdbId, List<int> ids) async {
+    if (ids.isEmpty) return;
+    _rows[tmdbId] = ids;
+    try {
+      final prefs = _prefs ??= await SharedPreferences.getInstance();
+      await prefs.setString('$_prefix$tmdbId', ids.join(','));
+    } catch (error) {
+      debugPrint('Similar row for $tmdbId could not be saved: $error');
+    }
+  }
+
+  @visibleForTesting
+  void resetForTesting() {
+    _prefs = null;
+    _rows.clear();
+  }
 }

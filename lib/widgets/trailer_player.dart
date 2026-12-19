@@ -257,7 +257,15 @@ class _TrailerPlayerState extends State<TrailerPlayer> {
             right: 14,
             bottom: 10,
             child: Text(
-              _video.name.isEmpty ? LocalizationService().t('trailer') : _video.name,
+              // The video's own name comes from TMDb in English ("Final
+              // Trailer"), which is a Latin label on an Arabic page. The card
+              // says what it is in the reader's language instead; the kind of
+              // trailer is not worth a second script.
+              LocalizationService().isArabic
+                  ? LocalizationService().t('trailer')
+                  : (_video.name.isEmpty
+                      ? LocalizationService().t('trailer')
+                      : _video.name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(

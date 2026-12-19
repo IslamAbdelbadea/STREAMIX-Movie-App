@@ -210,6 +210,7 @@ class Movie {
   }
 
   Movie copyWith({
+    String? title,
     String? posterPath,
     String? overview,
     int? runtime,
@@ -217,7 +218,7 @@ class Movie {
   }) {
     return Movie(
       id: id,
-      title: title,
+      title: title ?? this.title,
       originalTitle: originalTitle,
       overview: overview ?? this.overview,
       posterPath: posterPath ?? this.posterPath,

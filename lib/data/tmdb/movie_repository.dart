@@ -93,6 +93,44 @@ class MovieRepository {
     return WatchProviders.fromJson(json, region);
   }
 
+  /// The title to show on an Arabic page.
+  ///
+  /// TMDb answers a request for ar-EG with the original title when it has no
+  /// Arabic translation, which is how a Malayalam title turned up in an Arabic
+  /// row. The translations block is the only place that says whether an Arabic
+  /// title exists, so it is asked for, and the answer is Arabic, then English,
+  /// and never a third language.
+  @visibleForTesting
+  static String? pickLocalizedTitle(List<Map<String, dynamic>> translations) {
+    String? arabic;
+    String? english;
+    for (final entry in translations) {
+      final data = entry['data'];
+      if (data is! Map) continue;
+      final title = '${data['title'] ?? data['name'] ?? ''}'.trim();
+      if (title.isEmpty) continue;
+      if (entry['iso_639_1'] == 'ar' && arabic == null) arabic = title;
+      if (entry['iso_639_1'] == 'en' && english == null) english = title;
+    }
+    return arabic ?? english;
+  }
+
+  Future<String?> _translatedTitle(int id, {required bool isTv}) async {
+    try {
+      final json = await _client.get(
+        '${isTv ? '/tv' : '/movie'}/$id/translations',
+        ttl: ApiConfig.detailCacheTtl,
+      );
+      final list = ((json['translations'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      return pickLocalizedTitle(list);
+    } catch (error) {
+      debugPrint('Translations unavailable for $id: $error');
+      return null;
+    }
+  }
+
   /// TMDb's own similar list, made presentable.
   ///
   /// Its order is a relevance score with no floor on how obscure a title is, so
@@ -174,6 +212,12 @@ class MovieRepository {
     );
 
     var movie = Movie.fromJson(json);
+    if (LocalizationService().isArabic) {
+      final translated = await _translatedTitle(movieId, isTv: isTv);
+      if (translated != null && translated != movie.title) {
+        movie = movie.copyWith(title: translated);
+      }
+    }
     final localizedPoster = _localizedPoster(json);
     if (localizedPoster != null) {
       movie = movie.copyWith(posterPath: localizedPoster);
