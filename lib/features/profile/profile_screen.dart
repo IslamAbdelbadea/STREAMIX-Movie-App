@@ -389,10 +389,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (signedIn)
             IconButton(
               tooltip: LocalizationService().t('edit_profile'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const UpdateProfileScreen()),
-              ),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const UpdateProfileScreen()),
+                );
+                // The edit screen writes the name and photo; show them here
+                // without waiting for a restart.
+                if (mounted) await _loadProfile();
+              },
               icon: const Icon(AppIcons.edit),
             ),
         ],
