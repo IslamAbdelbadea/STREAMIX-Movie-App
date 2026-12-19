@@ -15,6 +15,7 @@ import '../../widgets/back_arrow.dart';
 import '../../widgets/delayed_skeleton.dart';
 import '../shell/home_shell.dart';
 import '../../widgets/actor_card.dart';
+import '../../widgets/bidi_text.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_list_tile.dart';
 import '../../widgets/poster_image.dart';
@@ -464,7 +465,7 @@ class _Overview extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          Text(
+          BidiText(
             text,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.55, fontSize: 14),
           ),

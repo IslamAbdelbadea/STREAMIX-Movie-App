@@ -10,6 +10,7 @@ import '../../data/models/movie.dart';
 import '../../data/models/person.dart';
 
 import '../../widgets/back_arrow.dart';
+import '../../widgets/bidi_text.dart';
 import '../../widgets/delayed_skeleton.dart';
 import '../../widgets/movie_card.dart';
 import '../shell/home_shell.dart';
@@ -458,7 +459,7 @@ class _Header extends StatelessWidget {
                   ),
                 if (biography.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(
+                  BidiText(
                     biography,
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
