@@ -318,6 +318,7 @@ abstract class AppIcons {
   static const IconData chevronRight = Icons.chevron_right_rounded;
   static const IconData close = Icons.close_rounded;
   static const IconData settings = Icons.tune_rounded;
+  static const IconData shield = Icons.shield_outlined;
   static const IconData info = Icons.info_outline_rounded;
   static const IconData logout = Icons.logout_rounded;
   static const IconData login = Icons.login_rounded;

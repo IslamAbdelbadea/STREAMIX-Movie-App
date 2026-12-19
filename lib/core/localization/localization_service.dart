@@ -285,6 +285,11 @@ class LocalizationService {
       'ar': 'حساب واحد، ومكتبتك تبقى معك.'
     },
     'poster_layout': {'en': 'Poster layout', 'ar': 'شكل البوسترات'},
+    'sensitive_content': {'en': 'Hide sensitive content', 'ar': 'إخفاء المحتوى الحساس'},
+    'sensitive_content_note': {
+      'en': 'Hides sexual and sexual-violent titles from search, browse and every row.',
+      'ar': 'يخفي الأعمال الجنسية والعنيفة جنسيًا من البحث والاستعراض وكل الصفوف.',
+    },
     'view_grid': {'en': 'Grid', 'ar': 'مربعات'},
     'view_list': {'en': 'List', 'ar': 'قائمة'},
     'show_as_list': {'en': 'Show as list', 'ar': 'اعرض كقائمة'},

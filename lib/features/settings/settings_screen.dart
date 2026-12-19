@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_service.dart';
+import '../../core/sensitive_content.dart';
 import '../../core/view_mode.dart';
 import '../../core/responsive.dart';
 import '../../widgets/back_arrow.dart';
@@ -24,11 +25,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final LocalizationService _localization = LocalizationService();
   final ThemeService _themeService = ThemeService();
   final ViewModeService _viewMode = ViewModeService();
+  final SensitiveContentService _sensitive = SensitiveContentService();
+  late bool _sensitiveOn;
 
   @override
   void initState() {
     super.initState();
     _isDarkMode = _themeService.isDarkMode;
+    _sensitiveOn = _sensitive.isEnabled;
     _localization.localeNotifier.addListener(_onLocaleChanged);
     _viewMode.notifier.addListener(_onLocaleChanged);
   }
@@ -115,6 +119,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(
                   _localization.t('darkMode'),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          _sectionTitle(_localization.t('sensitive_content')),
+          _card(
+            children: [
+              SwitchListTile.adaptive(
+                value: _sensitiveOn,
+                onChanged: (value) {
+                  setState(() => _sensitiveOn = value);
+                  _sensitive.setEnabled(value);
+                },
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                secondary: Icon(AppIcons.shield, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
+                title: Text(
+                  _localization.t('sensitive_content'),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  _localization.t('sensitive_content_note'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
             ],

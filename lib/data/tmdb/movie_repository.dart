@@ -5,6 +5,7 @@ import '../models/movie_details.dart';
 import '../models/paged_movies.dart';
 import '../models/watch_providers.dart';
 import '../plays/play_catalog.dart';
+import 'sensitive_gate.dart';
 import 'tmdb_client.dart';
 
 /// Reads movies from TMDb and returns typed models.
@@ -258,6 +259,18 @@ class MovieRepository {
     Map<String, String>? extra,
   }) async {
     final json = await _client.get(path, query: {'page': '$page', ...?extra});
-    return PagedMovies.fromJson(json);
+    final paged = PagedMovies.fromJson(json);
+    return paged.copyWith(movies: await filterSensitive(paged.movies));
   }
+
+  /// The sensitive-content check, shared with the other TMDb reader so search
+  /// and the rails use one rule and one cache.
+  late final SensitiveGate contentGate = SensitiveGate(_client);
+
+  Future<bool> isSensitive(int id, {bool isTv = false}) =>
+      contentGate.isSensitive(id, isTv: isTv);
+
+  /// Drops the titles the sensitive-content filter hides. A no-op while the
+  /// filter is off, and it never reorders what it keeps.
+  Future<List<Movie>> filterSensitive(List<Movie> movies) => contentGate.filter(movies);
 }

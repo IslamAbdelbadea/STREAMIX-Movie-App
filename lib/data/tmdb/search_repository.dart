@@ -1,5 +1,7 @@
+import '../../core/sensitive_content.dart';
 import '../models/media_item.dart';
 import '../models/person.dart';
+import 'sensitive_gate.dart';
 import 'tmdb_client.dart';
 
 /// One place for every kind of search the app offers.
@@ -13,14 +15,33 @@ class SearchRepository {
 
   final TmdbClient _client;
 
+  /// The same sensitive-content rule the rails use, so search cannot leak what
+  /// the rails hide.
+  late final SensitiveGate contentGate = SensitiveGate(_client);
+
+  Future<PagedMedia> _filtered(PagedMedia paged) async {
+    if (!SensitiveContentService().isEnabled || paged.items.isEmpty) return paged;
+    final hidden = await Future.wait(paged.items.map(
+      (item) => contentGate.isSensitive(item.id, isTv: item.type == MediaType.tv),
+    ));
+    return PagedMedia(
+      items: [
+        for (var i = 0; i < paged.items.length; i++)
+          if (!hidden[i]) paged.items[i],
+      ],
+      page: paged.page,
+      totalPages: paged.totalPages,
+    );
+  }
+
   Future<PagedMedia> movies(String query, {int page = 1}) async {
     final json = await _client.get('/search/movie', query: {'query': query, 'page': '$page'});
-    return PagedMedia.fromJson(json, type: MediaType.movie);
+    return _filtered(PagedMedia.fromJson(json, type: MediaType.movie));
   }
 
   Future<PagedMedia> series(String query, {int page = 1}) async {
     final json = await _client.get('/search/tv', query: {'query': query, 'page': '$page'});
-    return PagedMedia.fromJson(json, type: MediaType.tv);
+    return _filtered(PagedMedia.fromJson(json, type: MediaType.tv));
   }
 
   /// Animation. Anime is animation from Japan; cartoons are the rest.
@@ -40,15 +61,15 @@ class SearchRepository {
         'vote_count.gte': '20',
       });
       final page1 = PagedMedia.fromJson(json, type: MediaType.movie);
-      if (!excludeAnime) return page1;
+      if (!excludeAnime) return _filtered(page1);
       // TMDb has no "without this language" filter, so a Japanese title still
       // comes back in the cartoons list. Dropping it here is the only way to
       // keep anime out of cartoons.
-      return PagedMedia(
+      return _filtered(PagedMedia(
         items: page1.items.where((item) => !item.isAnime).toList(),
         page: page1.page,
         totalPages: page1.totalPages,
-      );
+      ));
     }
 
     final json = await _client.get('/search/movie', query: {'query': query, 'page': '$page'});
@@ -57,7 +78,7 @@ class SearchRepository {
       if (!item.isAnimation) return false;
       return animeOnly ? item.originalLanguage == 'ja' : !item.isAnime;
     }).toList();
-    return PagedMedia(items: filtered, page: page1.page, totalPages: page1.totalPages);
+    return _filtered(PagedMedia(items: filtered, page: page1.page, totalPages: page1.totalPages));
   }
 
   /// People search returns people, not titles: a result opens their page.
@@ -93,11 +114,11 @@ class SearchRepository {
 
   Future<PagedMedia> trendingMovies({int page = 1}) async {
     final json = await _client.get('/trending/movie/week', query: {'page': '$page'});
-    return PagedMedia.fromJson(json, type: MediaType.movie);
+    return _filtered(PagedMedia.fromJson(json, type: MediaType.movie));
   }
 
   Future<PagedMedia> trendingSeries({int page = 1}) async {
     final json = await _client.get('/trending/tv/week', query: {'page': '$page'});
-    return PagedMedia.fromJson(json, type: MediaType.tv);
+    return _filtered(PagedMedia.fromJson(json, type: MediaType.tv));
   }
 }

@@ -22,6 +22,19 @@ class PagedMovies {
 
   bool get hasMore => page < totalPages;
 
+  PagedMovies copyWith({
+    List<Movie>? movies,
+    int? page,
+    int? totalPages,
+    int? totalResults,
+  }) =>
+      PagedMovies(
+        movies: movies ?? this.movies,
+        page: page ?? this.page,
+        totalPages: totalPages ?? this.totalPages,
+        totalResults: totalResults ?? this.totalResults,
+      );
+
   factory PagedMovies.fromJson(Map<String, dynamic> json) {
     final results = (json['results'] as List?) ?? const [];
     return PagedMovies(
