@@ -233,6 +233,10 @@ class LocalizationService {
     },
     'login': {'en': 'Login', 'ar': 'دخول'},
     'logout': {'en': 'Logout', 'ar': 'تسجيل الخروج'},
+    'sign_out_failed': {
+      'en': 'Could not sign out. Check your connection and try again.',
+      'ar': 'ما قدرناش نسجّل الخروج. اتأكد من الاتصال وحاول تاني.'
+    },
     'forgotPassword': {'en': 'Forgot Password', 'ar': 'هل نسيت كلمة المرور؟'},
     'email': {'en': 'Email', 'ar': 'البريد الإلكتروني'},
     'password': {'en': 'Password', 'ar': 'كلمة المرور'},

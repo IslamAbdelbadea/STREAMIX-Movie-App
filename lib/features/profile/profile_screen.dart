@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/auth_state.dart';
+import '../../core/google_auth.dart';
+import '../../core/session_end.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/profile_photo.dart';
@@ -33,6 +35,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _tab = 0;
   final Set<int> _selected = {};
   bool _selecting = false;
+  bool _signingOut = false;
   String _name = '';
   String _email = '';
   String? _avatar;
@@ -523,35 +526,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    try {
-      await FirebaseAuth.instance.signOut();
-      // On the web the saved session is restored after the app starts, so a
-      // sign-out that did not really clear it would come back on the next
-      // reload. One retry, then the truth is whatever the auth state says.
-      if (FirebaseAuth.instance.currentUser != null) {
-        await FirebaseAuth.instance.signOut();
-      }
-    } catch (error) {
-      debugPrint('Sign out skipped: $error');
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+
+    final auth = FirebaseAuth.instance;
+    // Clearing the in-memory user is not enough: the web build keeps the
+    // session in IndexedDB, so a sign-out that leaves it there comes back on
+    // the next reload.
+    final ended = await endSession(
+      signOut: auth.signOut,
+      isSignedIn: () => auth.currentUser != null,
+      clearPersisted: () => clearWebPersistence(auth),
+    );
+    // The Google plugin keeps its own account, which would otherwise sign the
+    // same person straight back in on the next tap.
+    await GoogleAuth.instance.signOut();
+    await clearLocalProfile();
+
+    if (!mounted) return;
+    setState(() => _signingOut = false);
+
+    if (!ended) {
+      // Saying "signed out" when the session survived is the defect itself.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LocalizationService().t('sign_out_failed')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      return;
     }
-    // The profile fields are stored on the phone as well as in the account.
-    // Leaving them behind shows the last person's name and photo to a guest.
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      for (final key in [
-        'user_name',
-        'user_email',
-        'user_phone',
-        'user_avatar',
-        'gender',
-        'about_me',
-        'date_of_birth',
-      ]) {
-        await prefs.remove(key);
-      }
-    } catch (error) {
-      debugPrint('Profile fields not cleared: $error');
-    }
+
     // Back to the library the phone had before anyone signed in.
     await LibraryRepository.instance.onAccountChanged();
     if (!mounted) return;
