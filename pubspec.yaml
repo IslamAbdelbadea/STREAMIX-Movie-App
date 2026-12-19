@@ -42,7 +42,6 @@ flutter:
     - assets/images/placeholder/
     - assets/images/
     - assets/icons/
-    - assets/model_ai/
     - assets/model/
     - assets/providers_eg.json
     - assets/netflix_ids.json
