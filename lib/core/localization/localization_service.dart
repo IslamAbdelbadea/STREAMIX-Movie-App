@@ -613,6 +613,59 @@ class LocalizationService {
     return translations[key]?[lang] ?? translations[key]?['en'] ?? key;
   }
 
+  /// Nouns that follow a number. Arabic agrees the noun with the number, so
+  /// "216 تصويت" is wrong and "216 تصويتًا" is right. Each noun carries its
+  /// own six forms and [count] picks one, so no screen has to know the rule.
+  ///
+  /// Categories follow CLDR for Arabic: zero, one, two, few (3-10 modulo 100),
+  /// many (11-99), other (100 and above).
+  static const Map<String, Map<String, String>> countedNouns = {
+    'votes': {
+      'en_one': '%n vote',
+      'en_other': '%n votes',
+      'zero': 'لا تصويت',
+      'one': 'تصويت واحد',
+      'two': 'تصويتان',
+      'few': '%n تصويتات',
+      'many': '%n تصويتًا',
+      'other': '%n تصويت',
+    },
+    'rate_stars': {
+      'en_one': 'Rate %n star',
+      'en_other': 'Rate %n stars',
+      'zero': 'قيّم بدون نجوم',
+      'one': 'قيّم نجمة واحدة',
+      'two': 'قيّم نجمتين',
+      'few': 'قيّم %n نجوم',
+      'many': 'قيّم %n نجمةً',
+      'other': 'قيّم %n نجمة',
+    },
+  };
+
+  /// The plural category Arabic uses for [n].
+  static String pluralCategory(int n) {
+    if (n == 0) return 'zero';
+    if (n == 1) return 'one';
+    if (n == 2) return 'two';
+    final m = n.abs() % 100;
+    if (m >= 3 && m <= 10) return 'few';
+    if (m >= 11 && m <= 99) return 'many';
+    return 'other';
+  }
+
+  /// A number with its counted noun, agreed for the current language.
+  /// Keys come from [countedNouns].
+  String count(String noun, int n) {
+    final forms = countedNouns[noun];
+    if (forms == null) return '$n';
+    if (_currentLocale.languageCode != 'ar') {
+      final form = n == 1 ? (forms['en_one'] ?? forms['en_other']) : forms['en_other'];
+      return (form ?? '%n').replaceAll('%n', '$n');
+    }
+    final form = forms[pluralCategory(n)] ?? forms['other']!;
+    return form.replaceAll('%n', '$n');
+  }
+
   static void switchLanguage(Locale locale) {
     _instance.setLocale(locale);
   }
