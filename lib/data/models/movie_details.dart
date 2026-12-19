@@ -196,6 +196,7 @@ class MovieDetails {
     this.cast = const [],
     this.videos = const [],
     this.similar = const [],
+    this.crossKind = const [],
     this.seasons = const [],
     this.collectionId,
     this.collectionName,
@@ -205,6 +206,10 @@ class MovieDetails {
   final List<CastMember> cast;
   final List<MovieVideo> videos;
   final List<Movie> similar;
+
+  /// Titles of the other kind that share this one's genres and keywords. TMDb
+  /// has no film-to-series relation, so this row is synthesised by discover.
+  final List<Movie> crossKind;
 
   /// A series lists its seasons here; a film has none.
   final List<TvSeason> seasons;

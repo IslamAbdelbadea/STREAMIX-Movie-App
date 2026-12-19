@@ -166,7 +166,10 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                 if ((state.similarFromModel ?? details.similar).isNotEmpty)
                   SliverToBoxAdapter(
                     child: _Similar(
-                      movies: state.similarFromModel ?? details.similar,
+                      movies: similarRow(
+                        same: state.similarFromModel ?? details.similar,
+                        cross: details.crossKind,
+                      ),
                       fromModel: state.similarFromModel != null,
                     ),
                   ),
@@ -502,6 +505,17 @@ class _Cast extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The similar row: the same-kind matches first, then the titles of the other
+/// kind, with the cross-kind part held to a third of the row so the same-kind
+/// matches stay the bulk of it.
+@visibleForTesting
+List<Movie> similarRow({required List<Movie> same, required List<Movie> cross}) {
+  if (cross.isEmpty) return same;
+  if (same.isEmpty) return cross;
+  final cap = (same.length / 2).ceil();
+  return [...same, ...cross.take(cap)];
 }
 
 class _Similar extends StatelessWidget {

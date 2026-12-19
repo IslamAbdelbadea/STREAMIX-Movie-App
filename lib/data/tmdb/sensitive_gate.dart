@@ -62,7 +62,14 @@ class SensitiveGate {
     return false;
   }
 
-  Future<List<String>> _keywords(int id, {required bool isTv}) async {
+  final Map<String, List<Map<String, dynamic>>> _keywordRows = {};
+
+  /// One keywords request per title, shared by the content check and the
+  /// cross-kind row.
+  Future<List<Map<String, dynamic>>> _keywordEntries(int id, {required bool isTv}) async {
+    final key = '${isTv ? 'tv' : 'movie'}:$id';
+    final cached = _keywordRows[key];
+    if (cached != null) return cached;
     final json = await _client.get(
       isTv ? '/tv/$id/keywords' : '/movie/$id/keywords',
       ttl: ApiConfig.detailCacheTtl,
@@ -70,11 +77,21 @@ class SensitiveGate {
     final list = isTv
         ? (json['results'] as List?) ?? const []
         : (json['keywords'] as List?) ?? const [];
-    return [
-      for (final keyword in list)
-        if (keyword is Map<String, dynamic>) '${keyword['name'] ?? ''}',
-    ];
+    final rows = list.whereType<Map<String, dynamic>>().toList();
+    _keywordRows[key] = rows;
+    return rows;
   }
+
+  Future<List<String>> _keywords(int id, {required bool isTv}) async => [
+        for (final keyword in await _keywordEntries(id, isTv: isTv))
+          '${keyword['name'] ?? ''}',
+      ];
+
+  /// The keyword ids for a title, most useful first as TMDb orders them.
+  Future<List<int>> keywordIds(int id, {required bool isTv}) async => [
+        for (final keyword in await _keywordEntries(id, isTv: isTv))
+          if ((keyword['id'] as num?) != null) (keyword['id'] as num).toInt(),
+      ];
 
   /// Drops the titles the filter hides, keeping the order of the rest. Does
   /// nothing while the filter is off.

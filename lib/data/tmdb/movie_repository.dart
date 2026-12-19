@@ -169,6 +169,12 @@ class MovieRepository {
         .take(12)
         .toList();
 
+    final crossKind = await crossKindSimilar(
+      movie,
+      isTv: isTv,
+      exclude: similar.map((m) => m.id).toSet(),
+    );
+
     final seasons = TvSeason.listFrom(json['seasons'] as List?);
 
     final collection = json['belongs_to_collection'];
@@ -178,6 +184,7 @@ class MovieRepository {
       cast: cast,
       videos: videos,
       similar: similar,
+      crossKind: crossKind,
       seasons: seasons,
       collectionId: collection is Map<String, dynamic>
           ? (collection['id'] as num?)?.toInt()
@@ -186,6 +193,47 @@ class MovieRepository {
           ? (collection['name'] as String?)
           : null,
     );
+  }
+
+  /// Titles of the other kind that share this one's genres and keywords.
+  ///
+  /// TMDb links no film to a series, so the row is synthesised: the title's
+  /// genres and its first keywords go to discover on the other media type,
+  /// ranked by popularity above a vote floor. A title without at least two
+  /// genres and two keywords gets nothing at all, because a thin match is
+  /// noise rather than a relation.
+  Future<List<Movie>> crossKindSimilar(
+    Movie movie, {
+    required bool isTv,
+    Set<int> exclude = const {},
+    int maxItems = 6,
+  }) async {
+    if (movie.genreIds.length < 2) return const [];
+    final keywords = await contentGate.keywordIds(movie.id, isTv: isTv);
+    if (keywords.length < 2) return const [];
+
+    final json = await _client.get(
+      isTv ? '/discover/movie' : '/discover/tv',
+      query: {
+        'with_genres': movie.genreIds.take(3).join('|'),
+        'with_keywords': keywords.take(6).join('|'),
+        'sort_by': 'popularity.desc',
+        'vote_count.gte': isTv ? '50' : '200',
+        'page': '1',
+      },
+    );
+    final results = (json['results'] as List?) ?? const [];
+    final seen = <int>{movie.id, ...exclude};
+    final candidates = <Movie>[];
+    for (final row in results.whereType<Map<String, dynamic>>()) {
+      final candidate = Movie.fromJson(row);
+      // One card per title: discover can return the same id twice, and a
+      // duplicate in a strip reads as a bug.
+      if (candidate.id <= 0 || !seen.add(candidate.id)) continue;
+      candidates.add(candidate);
+    }
+    final visible = await filterSensitive(candidates);
+    return visible.take(maxItems).toList();
   }
 
   /// One season's episodes. TMDb keeps episodes off the series response, so
