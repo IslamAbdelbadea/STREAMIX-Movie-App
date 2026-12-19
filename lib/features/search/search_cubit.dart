@@ -36,10 +36,6 @@ class SearchState {
 
   bool get hasQuery => query.trim().isNotEmpty;
 
-  /// TMDb cannot search by text inside a genre filter, so the filtered tabs
-  /// browse by filter when the field is empty. The UI says so.
-  bool get isBrowsingFilter => !hasQuery;
-
   SearchState copyWith({
     SearchTabKind? tab,
     String? query,
@@ -72,33 +68,42 @@ class SearchCubit extends Cubit<SearchState> {
   final SearchRepository _repository;
   final SearchHistoryRepository _history;
   Timer? _debounce;
+  Timer? _settle;
   int _requestId = 0;
+
+  /// How long a query has to stay put, with results on screen, before it counts
+  /// as a search worth remembering. Long enough that the half-typed prefixes on
+  /// the way to "harry potter" never reach the history.
+  static const Duration settleDelay = Duration(milliseconds: 1200);
 
   @override
   Future<void> close() {
     _debounce?.cancel();
+    _settle?.cancel();
     return super.close();
   }
 
-  /// An empty field is not an empty screen: every tab opens on what is popular
-  /// in it, the same way the anime and cartoon tabs always have.
-  void start() => _run('', remember: false);
+  /// Opening search is not a search. Nothing is fetched and no category is
+  /// browsed until something is typed: the screen shows what was searched for
+  /// before, and nothing else.
+  void start() => emit(const SearchState());
 
   void setTab(SearchTabKind tab) {
     if (state.tab == tab) return;
     _debounce?.cancel();
+    _settle?.cancel();
     emit(SearchState(tab: tab, query: state.query));
-    _run(state.query, remember: false);
+    if (state.hasQuery) _run(state.query, remember: false);
   }
 
   void queryChanged(String value) {
     final query = value.trim();
     _debounce?.cancel();
+    _settle?.cancel();
 
     if (query.isEmpty) {
       _requestId++;
       emit(state.copyWith(query: '', items: const [], page: 0, hasMore: false, isSearching: false, clearError: true));
-      _run('', remember: false);
       return;
     }
 
@@ -113,12 +118,35 @@ class SearchCubit extends Cubit<SearchState> {
   /// history, not every pause while typing.
   void submit(String value) {
     _debounce?.cancel();
+    _settle?.cancel();
     final query = value.trim();
     emit(state.copyWith(query: query, isSearching: true, clearError: true));
     _run(query, remember: true);
   }
 
-  void retry() => _run(state.query, remember: false);
+  /// A result the person opened is a search worth remembering, even if they
+  /// never pressed the search key and never paused long enough to settle.
+  void rememberCurrent() {
+    final query = state.query.trim();
+    if (query.isNotEmpty) unawaited(_history.add(query));
+  }
+
+  /// Results on screen for a query that stopped changing: that is a search the
+  /// person actually made, so it goes into the history. Typing alone does not,
+  /// and neither does a tab switch.
+  void _settleHistory(String query) {
+    _settle?.cancel();
+    if (query.isEmpty) return;
+    _settle = Timer(settleDelay, () {
+      if (isClosed || state.query != query) return;
+      if (state.items.isEmpty && state.people.isEmpty) return;
+      unawaited(_history.add(query));
+    });
+  }
+
+  void retry() {
+    if (state.hasQuery) _run(state.query, remember: false);
+  }
 
   Future<void> _run(String query, {required bool remember}) async {
     final id = ++_requestId;
@@ -138,6 +166,7 @@ class SearchCubit extends Cubit<SearchState> {
           page: people.people.isEmpty ? 0 : 1,
           hasMore: people.hasMore,
         ));
+        if (!remember) _settleHistory(query);
         return;
       }
       final page = await _fetch(tab, query, 1);
@@ -149,6 +178,7 @@ class SearchCubit extends Cubit<SearchState> {
         page: page.items.isEmpty ? 0 : 1,
         hasMore: page.hasMore,
       ));
+      if (!remember) _settleHistory(query);
     } catch (error) {
       if (isClosed || id != _requestId) return;
       emit(state.copyWith(isSearching: false, error: describeError(error)));

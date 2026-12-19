@@ -61,6 +61,7 @@ void main() {
     final repository = _FakeSearch();
     final history = SearchHistoryRepository.instance;
     final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
 
     // Typing searches, but it is not a search the person asked for.
     cubit.queryChanged('mat');
@@ -84,7 +85,7 @@ void main() {
     await cubit.close();
   });
 
-  testWidgets('recent searches stay on screen while a tab shows results',
+  testWidgets('an empty field shows the history and no results',
       (tester) async {
     Services.useSearch(_FakeSearch());
     await SearchHistoryRepository.instance.add('inception');
@@ -100,14 +101,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text(LocalizationService().t('recent_searches')), findsOneWidget,
-        reason: 'history is not hidden by the browse list underneath it');
-    expect(find.text('inception'), findsOneWidget);
-
-    // Still there after a tab switch, which reloads the results underneath.
-    await tester.tap(find.text(LocalizationService().t('series')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(LocalizationService().t('recent_searches')), findsOneWidget);
+    expect(find.text('inception'), findsOneWidget);
+    expect(find.text('A series'), findsNothing,
+        reason: 'nothing is browsed until something is typed');
+
+    // Typing brings the results in and the history goes.
+    await tester.enterText(find.byType(TextField), 'matrix');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('The Matrix'), findsOneWidget);
+    expect(find.text(LocalizationService().t('recent_searches')), findsNothing);
   });
 }

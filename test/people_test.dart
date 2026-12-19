@@ -159,11 +159,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SearchTab()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('People'));
-    await tester.pumpAndSettle();
-
+    // The category tabs appear once there is something to search for.
     await tester.enterText(find.byType(TextField), 'keanu');
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('People'));
     await tester.pumpAndSettle();
 
     expect(search.peopleQueries, contains('keanu'));
@@ -186,11 +185,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SearchTab()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('People'));
-    await tester.pumpAndSettle();
-
     await tester.enterText(find.byType(TextField), 'nobody at all');
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('People'));
     await tester.pumpAndSettle();
 
     expect(find.text('Keanu Reeves'), findsNothing);

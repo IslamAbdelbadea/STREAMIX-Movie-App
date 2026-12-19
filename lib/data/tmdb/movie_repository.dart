@@ -117,13 +117,22 @@ class MovieRepository {
     return results.whereType<Movie>().toList();
   }
 
-  /// One request for the whole details screen: details, cast, videos, similar.
+  /// Everything the details screen needs: one request for the film, its cast,
+  /// its images and its similar titles, plus one for its videos.
+  ///
+  /// Videos are asked for separately, in English, and that is the whole point.
+  /// TMDb filters every appended block by the request's `language`, and the
+  /// videos block is no exception: with `language=ar-SA` the app asked for
+  /// Arabic trailers, TMDb has almost none, and the trailer silently vanished
+  /// for anyone using the app in Arabic. Trailer keys are the same in every
+  /// language, so they are fetched once, in English, whatever the app's locale.
   Future<MovieDetails> details(int movieId, {bool isTv = false}) async {
     final path = isTv ? '/tv/$movieId' : '/movie/$movieId';
+    final videosRequest = _videos(movieId, isTv: isTv);
     final json = await _client.get(
       path,
       query: {
-        'append_to_response': 'credits,videos,similar,images',
+        'append_to_response': 'credits,similar,images',
         'include_image_language': 'ar,en,null',
       },
       ttl: ApiConfig.detailCacheTtl,
@@ -141,11 +150,7 @@ class MovieRepository {
         .map(CastMember.fromJson)
         .toList();
 
-    final videosJson = json['videos'] as Map<String, dynamic>?;
-    final videos = ((videosJson?['results'] as List?) ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(MovieVideo.fromJson)
-        .toList();
+    final videos = await videosRequest;
 
     final similarJson = json['similar'] as Map<String, dynamic>?;
     final similar = ((similarJson?['results'] as List?) ?? const [])
@@ -156,6 +161,27 @@ class MovieRepository {
         .toList();
 
     return MovieDetails(movie: movie, cast: cast, videos: videos, similar: similar);
+  }
+
+  /// The film's videos, always in English.
+  ///
+  /// A film with no videos, or a request that fails, returns an empty list
+  /// rather than breaking the screen: the trailer block is simply absent.
+  Future<List<MovieVideo>> _videos(int movieId, {required bool isTv}) async {
+    try {
+      final json = await _client.get(
+        '${isTv ? '/tv' : '/movie'}/$movieId/videos',
+        query: const {'language': 'en-US'},
+        ttl: ApiConfig.detailCacheTtl,
+      );
+      return ((json['results'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(MovieVideo.fromJson)
+          .where((v) => v.isYouTubeTrailer)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// TMDb list responses carry one poster; the images block carries them all.

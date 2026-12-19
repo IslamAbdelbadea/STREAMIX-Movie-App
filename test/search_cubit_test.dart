@@ -63,6 +63,7 @@ void main() {
   test('one keystroke burst produces one request', () async {
     final repository = _FakeSearch();
     final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
 
     cubit.queryChanged('m');
     cubit.queryChanged('ma');
@@ -77,6 +78,7 @@ void main() {
   test('typing alone does not write to history; submitting does', () async {
     final repository = _FakeSearch();
     final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
 
     cubit.queryChanged('alien');
     await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -107,6 +109,7 @@ void main() {
   test('switching tab refetches for that tab', () async {
     final repository = _FakeSearch();
     final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
 
     cubit.queryChanged('dune');
     await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -117,20 +120,62 @@ void main() {
     expect(cubit.state.tab, SearchTabKind.series);
   });
 
-  test('an empty field on a filtered tab browses the filter instead', () async {
+  test('an empty field fetches nothing at all', () async {
     final repository = _FakeSearch();
     final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
+
+    cubit.start();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(repository.calls, isEmpty, reason: 'no category is browsed on open');
+    expect(cubit.state.items, isEmpty);
+    expect(cubit.state.hasQuery, isFalse);
 
     cubit.setTab(SearchTabKind.anime);
     await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(repository.calls, isEmpty);
+    expect(cubit.state.items, isEmpty);
 
-    expect(cubit.state.isBrowsingFilter, isTrue);
-    expect(repository.calls.last, 'animation::1');
+    cubit.queryChanged('akira');
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(repository.calls, ['animation:akira:1']);
+  });
+
+  test('a search that settles is remembered, prefixes are not', () async {
+    final repository = _FakeSearch();
+    final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
+
+    cubit.queryChanged('har');
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    cubit.queryChanged('harry');
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    cubit.queryChanged('harry potter');
+    // 450 ms debounce, then the query has to sit still for the settle delay
+    await Future<void>.delayed(const Duration(milliseconds: 2100));
+
+    expect(history.entries.map((e) => e.query).toList(), ['harry potter'],
+        reason: 'only the query the person stopped typing at is a search');
+  });
+
+  test('opening a result remembers the search immediately', () async {
+    final repository = _FakeSearch();
+    final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
+
+    cubit.queryChanged('dune');
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(history.entries, isEmpty);
+
+    cubit.rememberCurrent();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(history.entries.single.query, 'dune');
   });
 
   test('paging appends and stops when the source is exhausted', () async {
     final repository = _FakeSearch(totalPages: 1);
     final cubit = SearchCubit(repository, history);
+    addTearDown(cubit.close);
 
     cubit.queryChanged('heat');
     await Future<void>.delayed(const Duration(milliseconds: 700));

@@ -92,18 +92,7 @@ class _SearchTabState extends State<SearchTab> {
                     ),
                   ),
                 ),
-                _tabs(state),
-                if (state.isBrowsingFilter)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                    child: Text(
-                      t.t('filter_browse_note'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
+                if (state.hasQuery) _tabs(state),
                 Expanded(child: _body(state)),
               ],
             ),
@@ -145,17 +134,71 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   Widget _body(SearchState state) {
-    // Recent searches sit above whatever the tab is showing, so they are there
-    // every time the field is empty instead of appearing and disappearing with
-    // the results.
-    final showHistory = !state.hasQuery && _history.entries.isNotEmpty;
-    final results = _results(state);
-    if (!showHistory) return results;
+    // An empty field shows what was searched for before and nothing else. No
+    // category is browsed and no result appears until something is typed.
+    if (!state.hasQuery) return _idleBody();
+    return _results(state);
+  }
+
+  Widget _idleBody() {
+    return ListenableBuilder(
+      listenable: _history,
+      builder: (context, _) {
+        final entries = _history.entries;
+        if (entries.isEmpty) return _idlePrompt();
+        return _historyList(entries);
+      },
+    );
+  }
+
+  Widget _idlePrompt() {
+    final t = LocalizationService();
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const _EmptySearchArt(),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Text(
+            t.t('search_prompt'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+        ),
+        const Spacer(),
+        const Padding(padding: EdgeInsets.only(bottom: 16), child: TmdbCredit()),
+      ],
+    );
+  }
+
+  Widget _historyList(List<SearchHistoryEntry> entries) {
+    final t = LocalizationService();
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       children: [
-        _historySection(),
-        Expanded(child: results),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                t.t('recent_searches'),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              TextButton(onPressed: _confirmClearAll, child: Text(t.t('clear_all'))),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 4),
+            itemCount: entries.length,
+            itemBuilder: (context, index) => _historyRow(entries[index], t, scheme),
+          ),
+        ),
+        const Padding(padding: EdgeInsets.only(bottom: 12), child: TmdbCredit()),
       ],
     );
   }
@@ -177,9 +220,7 @@ class _SearchTabState extends State<SearchTab> {
     }
 
     if (isEmpty) {
-      // Nothing typed yet is not the same as nothing found: an empty field
-      // says what can be searched, it does not report a failed search.
-      final idle = !state.hasQuery;
+      // Something was typed and nothing came back: a failed search says so.
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -188,7 +229,7 @@ class _SearchTabState extends State<SearchTab> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
-              t.t(idle ? 'search_prompt' : 'no_results'),
+              t.t('no_results'),
               textAlign: TextAlign.center,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -206,6 +247,7 @@ class _SearchTabState extends State<SearchTab> {
       controller: _scrollController,
       skeletonCount: state.isLoadingMore ? 2 : 0,
       onTapMovie: (movie) {
+        _cubit.rememberCurrent();
         final item = byId[movie.id];
         MovieDetailsScreen.open(
           context,
@@ -229,7 +271,6 @@ class _SearchTabState extends State<SearchTab> {
     }
 
     if (state.people.isEmpty) {
-      final idle = !state.hasQuery;
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -238,7 +279,7 @@ class _SearchTabState extends State<SearchTab> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
-              t.t(idle ? 'search_people_prompt' : 'no_results'),
+              t.t('no_results'),
               textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -257,55 +298,6 @@ class _SearchTabState extends State<SearchTab> {
         if (index >= state.people.length) return const PersonRowSkeleton();
         final person = state.people[index];
         return _PersonRow(person: person);
-      },
-    );
-  }
-
-  Widget _historySection() {
-    final t = LocalizationService();
-    final scheme = Theme.of(context).colorScheme;
-
-    return ListenableBuilder(
-      listenable: _history,
-      builder: (context, _) {
-        final entries = _history.entries;
-        if (entries.isEmpty) return const SizedBox.shrink();
-
-        return Container(
-          constraints: const BoxConstraints(maxHeight: 232),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: scheme.outline, width: 1)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      t.t('recent_searches'),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    TextButton(
-                      onPressed: () => _confirmClearAll(),
-                      child: Text(t.t('clear_all')),
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.only(bottom: 4),
-                  itemCount: entries.length,
-                  itemBuilder: (context, index) => _historyRow(entries[index], t, scheme),
-                ),
-              ),
-            ],
-          ),
-        );
       },
     );
   }
