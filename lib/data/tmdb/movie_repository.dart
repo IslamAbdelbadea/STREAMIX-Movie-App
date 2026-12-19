@@ -160,7 +160,48 @@ class MovieRepository {
         .take(12)
         .toList();
 
-    return MovieDetails(movie: movie, cast: cast, videos: videos, similar: similar);
+    final seasons = TvSeason.listFrom(json['seasons'] as List?);
+
+    final collection = json['belongs_to_collection'];
+
+    return MovieDetails(
+      movie: movie,
+      cast: cast,
+      videos: videos,
+      similar: similar,
+      seasons: seasons,
+      collectionId: collection is Map<String, dynamic>
+          ? (collection['id'] as num?)?.toInt()
+          : null,
+      collectionName: collection is Map<String, dynamic>
+          ? (collection['name'] as String?)
+          : null,
+    );
+  }
+
+  /// One season's episodes. TMDb keeps episodes off the series response, so
+  /// the season is asked for when the person picks it.
+  Future<TvSeasonDetails> season(int tvId, int seasonNumber) async {
+    final json = await _client.get(
+      '/tv/$tvId/season/$seasonNumber',
+      ttl: ApiConfig.detailCacheTtl,
+    );
+    return TvSeasonDetails.fromJson(json);
+  }
+
+  /// The films in a saga, in release order. A film TMDb files in no collection
+  /// never asks for this.
+  Future<CollectionParts?> collection(int collectionId) async {
+    try {
+      final json = await _client.get(
+        '/collection/$collectionId',
+        ttl: ApiConfig.detailCacheTtl,
+      );
+      final parts = CollectionParts.fromJson(json);
+      return parts.movies.isEmpty ? null : parts;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The film's videos, always in English.

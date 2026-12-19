@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
+import 'series_episodes.dart';
 import '../../data/library/library_repository.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/movie_details.dart';
@@ -148,6 +149,17 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
               if (details != null) ...[
                 if (movie.overview.isNotEmpty)
                   SliverToBoxAdapter(child: _Overview(text: movie.overview)),
+                if (details.seasons.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: SeriesEpisodes(tvId: movie.id, seasons: details.seasons),
+                  ),
+                if (details.collectionId != null)
+                  SliverToBoxAdapter(
+                    child: CollectionRow(
+                      collectionId: details.collectionId!,
+                      currentMovieId: movie.id,
+                    ),
+                  ),
                 if (details.cast.isNotEmpty) SliverToBoxAdapter(child: _Cast(members: details.cast)),
                 if ((state.similarFromModel ?? details.similar).isNotEmpty)
                   SliverToBoxAdapter(
