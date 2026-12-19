@@ -81,6 +81,19 @@ void main() {
     expect(LocalizationService.pluralCategory(202), 'other');
   });
 
+  test('the running time is in the reader\'s language', () {
+    l10n.setLocale(const Locale('en'));
+    expect(l10n.runtimeLabel(150), '2h 30m');
+    expect(l10n.runtimeLabel(45), '45m');
+    expect(l10n.runtimeLabel(120), '2h');
+    l10n.setLocale(const Locale('ar'));
+    expect(l10n.runtimeLabel(150), '2 س 30 د');
+    expect(l10n.runtimeLabel(45), '45 د');
+    expect(l10n.runtimeLabel(120), '2 س');
+    // No Latin hour or minute letters on an Arabic page.
+    expect(RegExp(r'[a-zA-Z]').hasMatch(l10n.runtimeLabel(150)), isFalse);
+  });
+
   test('no screen hardcodes the English word for votes', () {
     final offenders = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {

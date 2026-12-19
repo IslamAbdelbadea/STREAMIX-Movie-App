@@ -653,6 +653,23 @@ class LocalizationService {
     return 'other';
   }
 
+  /// A running time, in the reader's language: "2h 30m" in English,
+  /// "2 س 30 د" in Arabic. Never leaves Latin hour and minute letters on an
+  /// Arabic page.
+  String runtimeLabel(int minutes) {
+    if (minutes <= 0) return '';
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    final isAr = _currentLocale.languageCode == 'ar';
+    final h = isAr ? 'س' : 'h';
+    final m = isAr ? 'د' : 'm';
+    // Arabic sets the unit off from the number; English closes it up.
+    String unit(String u) => isAr ? ' $u' : u;
+    if (hours == 0) return '$rest${unit(m)}';
+    if (rest == 0) return '$hours${unit(h)}';
+    return '$hours${unit(h)} $rest${unit(m)}';
+  }
+
   /// A number with its counted noun, agreed for the current language.
   /// Keys come from [countedNouns].
   String count(String noun, int n) {

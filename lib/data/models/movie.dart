@@ -1,6 +1,7 @@
 import '../../core/config/api_config.dart';
 import '../../core/config/qa_artwork.dart';
 import '../../core/genres.dart';
+import '../../core/localization/localization_service.dart';
 
 /// One movie as TMDb describes it in list and search responses.
 class Movie {
@@ -205,10 +206,7 @@ class Movie {
   String? get runtimeLabel {
     final minutes = runtime;
     if (minutes == null || minutes <= 0) return null;
-    final hours = minutes ~/ 60;
-    final rest = minutes % 60;
-    if (hours == 0) return '${rest}m';
-    return '${hours}h ${rest}m';
+    return LocalizationService().runtimeLabel(minutes);
   }
 
   Movie copyWith({
