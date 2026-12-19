@@ -12,6 +12,7 @@ import 'core/theme/theme_service.dart';
 import 'core/view_mode.dart';
 import 'core/rail_preference.dart';
 import 'data/library/library_repository.dart';
+import 'data/local/arabic_poster_store.dart';
 import 'data/local/search_history_repository.dart';
 import 'data/ratings/rating_repository.dart';
 import 'data/recommender/streamix_model.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
   await SensitiveContentService().init();
   // Lists belong to an account, so a sign-in or sign-out has to move them.
   LibraryRepository.instance.watchAccount();
+  await ArabicPosterStore.instance.load();
   await RatingRepository.instance.load();
   await SearchHistoryRepository.instance.load();
   await _loadRecommender();

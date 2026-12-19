@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/services.dart';
+import 'package:streamix/data/local/arabic_poster_store.dart';
 import 'package:streamix/data/models/movie.dart';
 import 'package:streamix/data/tmdb/movie_repository.dart';
 import 'package:streamix/widgets/localized_poster.dart';
@@ -30,6 +31,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await LocalizationService().init();
     LocalizedPoster.clearCache();
+    ArabicPosterStore.instance.resetForTesting();
+    await ArabicPosterStore.instance.load();
   });
 
   testWidgets('in Arabic a card asks for the Arabic poster once', (tester) async {

@@ -5,6 +5,7 @@ import '../data/models/movie.dart';
 import '../features/details/movie_details_screen.dart';
 import 'localized_poster.dart';
 import 'rating_label.dart';
+import 'bidi_text.dart';
 import 'movie_card.dart';
 
 /// One film as a row: poster on the leading edge, then its title, its facts and
@@ -101,7 +102,7 @@ class MovieListTile extends StatelessWidget {
                   _Meta(movie: movie),
                   if (note.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(
+                    BidiText(
                       note,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

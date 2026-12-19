@@ -9,6 +9,7 @@ import '../../core/services.dart';
 import '../../core/responsive.dart';
 import '../../core/sensitive_content.dart';
 import '../../core/view_mode.dart';
+import '../../widgets/localized_poster.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_collection.dart';
 import '../../widgets/movie_list_tile.dart';
@@ -119,11 +120,13 @@ class _HomeTabState extends State<HomeTab> with SensitiveContentAware<HomeTab> {
                             _MovieRow(
                               title: LocalizationService().t('from_your_ratings'),
                               movies: state.fromRatings,
+                              prewarm: true,
                             ),
                           if (state.nearYourLikes.isNotEmpty)
                             _MovieRow(
                               title: LocalizationService().t('close_to_your_likes'),
                               movies: state.nearYourLikes,
+                              prewarm: true,
                             ),
                         ],
                       );
@@ -135,6 +138,7 @@ class _HomeTabState extends State<HomeTab> with SensitiveContentAware<HomeTab> {
                     child: _MovieRow(
                       title: LocalizationService().t('trending'),
                       movies: ready.feed.trending,
+                      prewarm: true,
                       onSeeAll: () => _open(
                         context,
                         const BrowseSource.trending(),
@@ -378,15 +382,41 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _MovieRow extends StatelessWidget {
-  const _MovieRow({required this.title, required this.movies, this.onSeeAll});
+class _MovieRow extends StatefulWidget {
+  const _MovieRow({
+    required this.title,
+    required this.movies,
+    this.onSeeAll,
+    this.prewarm = false,
+  });
 
   final String title;
   final List<Movie> movies;
   final VoidCallback? onSeeAll;
 
+  /// Whether this row is on the first screenful. Only those learn their Arabic
+  /// posters ahead of time; the rows below let their cards ask when they are
+  /// built, so a cold start does not open eighty requests at once.
+  final bool prewarm;
+
+  @override
+  State<_MovieRow> createState() => _MovieRowState();
+}
+
+class _MovieRowState extends State<_MovieRow> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.prewarm && LocalizationService().isArabic) {
+      LocalizedPoster.prewarm(widget.movies.map((movie) => movie.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final title = widget.title;
+    final movies = widget.movies;
+    final onSeeAll = widget.onSeeAll;
     final size = Window.of(context);
     final cardWidth = size.rowCardWidth;
 
