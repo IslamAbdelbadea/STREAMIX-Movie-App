@@ -6,6 +6,7 @@ import '../../core/error_messages.dart';
 import '../../core/navigation.dart';
 import 'login_screen.dart';
 import '../../core/responsive.dart';
+import '../../core/app_snackbar.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   static const routeName = "forget";
@@ -56,12 +57,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('password_reset_sent')),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 5),
-          ),
+        showAppSnack(
+          context,
+          LocalizationService().t('password_reset_sent'),
+          kind: SnackKind.success,
+          duration: const Duration(seconds: 5),
         );
 
         // Return to the login page after sending the email
@@ -83,22 +83,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
+        showAppSnack(
+          context,
+          errorMessage,
+          kind: SnackKind.error,
+          duration: const Duration(seconds: 3),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(describeError(e)),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
+        showAppSnack(
+          context,
+          describeError(e),
+          kind: SnackKind.error,
+          duration: const Duration(seconds: 3),
         );
       }
     } finally {

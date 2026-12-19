@@ -112,9 +112,13 @@ void main() {
     ));
     await tester.pump();
 
-    expect(find.text(LocalizationService().t('continue_as_guest')), findsOneWidget,
+    final guest = find.text(LocalizationService().t('continue_as_guest'));
+    expect(guest, findsOneWidget,
         reason: 'a visitor who chose sign-up still gets out without an account');
     expect(find.byType(OutlinedButton), findsNothing,
         reason: 'it is a way out at text weight, not a second button');
+    // Not merely present in the tree: on screen without scrolling, which is
+    // what was reported missing when it lived at the bottom of the form.
+    expect(tester.getBottomLeft(guest).dy, lessThanOrEqualTo(844));
   });
 }

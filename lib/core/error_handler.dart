@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'app_snackbar.dart';
 
 /// Centralized error handling service
 class ErrorHandler {
@@ -58,13 +59,7 @@ class ErrorHandler {
     String message, {
     Duration duration = const Duration(seconds: 3),
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        duration: duration,
-      ),
-    );
+    showAppSnack(context, message, kind: SnackKind.error, duration: duration);
   }
 
   /// Show success snackbar
@@ -73,13 +68,7 @@ class ErrorHandler {
     String message, {
     Duration duration = const Duration(seconds: 2),
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green,
-        duration: duration,
-      ),
-    );
+    showAppSnack(context, message, kind: SnackKind.success, duration: duration);
   }
 
   /// Show info snackbar
@@ -88,13 +77,7 @@ class ErrorHandler {
     String message, {
     Duration duration = const Duration(seconds: 2),
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.blue,
-        duration: duration,
-      ),
-    );
+    showAppSnack(context, message, kind: SnackKind.info, duration: duration);
   }
 
   /// Log error for debugging

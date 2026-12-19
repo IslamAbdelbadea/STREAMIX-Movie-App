@@ -13,6 +13,8 @@ import '../../widgets/back_arrow.dart';
 import '../../widgets/profile_avatar.dart';
 import '../shell/home_shell.dart';
 import 'login_screen.dart';
+import '../../core/app_snackbar.dart';
+import '../../core/account_deletion.dart';
 
 /// The one place an account is edited: who you are, the few optional details
 /// the app keeps, and the account actions (email, password, deletion).
@@ -73,7 +75,8 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     var name = user?.displayName?.trim() ?? '';
     if (name.isEmpty) name = prefs.getString('user_name') ?? '';
     var email = user?.email ?? prefs.getString('user_email') ?? '';
-    var avatar = prefs.getString('avatar') ?? prefs.getString('user_avatar') ?? '';
+    var avatar =
+        prefs.getString('avatar') ?? prefs.getString('user_avatar') ?? '';
     if (avatar == 'assets/images/avatar.png') avatar = '';
     var about = prefs.getString('about_me') ?? '';
     var gender = prefs.getString('gender') ?? 'not_selected';
@@ -169,7 +172,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   Future<void> _save() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     await _saveUserData();
     if (!mounted) return;
@@ -180,12 +182,11 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       'name': _nameController.text,
       'avatarPath': _currentAvatarPath,
     });
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(LocalizationService().t('changes_saved_successfully')),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 2),
-      ),
+    showAppSnack(
+      context,
+      LocalizationService().t('changes_saved_successfully'),
+      kind: SnackKind.success,
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -233,8 +234,10 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
     final picked = await photo.pickFromGallery();
     if (!picked && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocalizationService().t('photo_not_changed'))),
+      showAppSnack(
+        context,
+        LocalizationService().t('photo_not_changed'),
+        kind: SnackKind.info,
       );
     }
   }
@@ -287,25 +290,25 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     if (result != true) return;
 
     if (newEmailController.text.isEmpty) {
-      _toast(LocalizationService().t('enter_new_email'), Colors.orange);
+      _toast(LocalizationService().t('enter_new_email'), SnackKind.warning);
       return;
     }
 
     if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
         .hasMatch(newEmailController.text)) {
-      _toast(LocalizationService().t('invalid_email'), Colors.orange);
+      _toast(LocalizationService().t('invalid_email'), SnackKind.warning);
       return;
     }
 
     if (passwordController.text.isEmpty) {
-      _toast(LocalizationService().t('enter_password'), Colors.orange);
+      _toast(LocalizationService().t('enter_password'), SnackKind.warning);
       return;
     }
 
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null || user.email == null) {
-        _toast(LocalizationService().t('user_not_found'), Colors.red);
+        _toast(LocalizationService().t('user_not_found'), SnackKind.error);
         return;
       }
 
@@ -316,7 +319,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         );
         await user.reauthenticateWithCredential(credential);
       } catch (e) {
-        _toast(LocalizationService().t('incorrect_password'), Colors.red);
+        _toast(LocalizationService().t('incorrect_password'), SnackKind.error);
         return;
       }
 
@@ -325,7 +328,10 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_email', newEmailController.text);
 
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({
         'email': newEmailController.text,
         'updated_at': DateTime.now().toIso8601String(),
       });
@@ -334,11 +340,13 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       setState(() {
         _emailController.text = newEmailController.text;
       });
-      _toast(LocalizationService().t('email_verification_sent'), Colors.green);
+      _toast(LocalizationService().t('email_verification_sent'),
+          SnackKind.success);
     } on FirebaseAuthException catch (e) {
-      _toast('${LocalizationService().t('error')}: ${e.message}', Colors.red);
+      _toast(
+          '${LocalizationService().t('error')}: ${e.message}', SnackKind.error);
     } catch (e) {
-      _toast(describeError(e), Colors.red);
+      _toast(describeError(e), SnackKind.error);
     }
   }
 
@@ -397,29 +405,30 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     if (result != true) return;
 
     if (currentPwController.text.isEmpty) {
-      _toast(LocalizationService().t('enter_current_password'), Colors.orange);
+      _toast(
+          LocalizationService().t('enter_current_password'), SnackKind.warning);
       return;
     }
 
     if (newPwController.text.isEmpty) {
-      _toast(LocalizationService().t('enter_new_password'), Colors.orange);
+      _toast(LocalizationService().t('enter_new_password'), SnackKind.warning);
       return;
     }
 
     if (newPwController.text.length < 6) {
-      _toast(LocalizationService().t('password_min_length'), Colors.orange);
+      _toast(LocalizationService().t('password_min_length'), SnackKind.warning);
       return;
     }
 
     if (newPwController.text != confirmPwController.text) {
-      _toast(LocalizationService().t('passwords_not_match'), Colors.orange);
+      _toast(LocalizationService().t('passwords_not_match'), SnackKind.warning);
       return;
     }
 
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null || user.email == null) {
-        _toast(LocalizationService().t('user_not_found'), Colors.red);
+        _toast(LocalizationService().t('user_not_found'), SnackKind.error);
         return;
       }
 
@@ -430,23 +439,24 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         );
         await user.reauthenticateWithCredential(credential);
       } catch (e) {
-        _toast(LocalizationService().t('incorrect_password'), Colors.red);
+        _toast(LocalizationService().t('incorrect_password'), SnackKind.error);
         return;
       }
 
       await user.updatePassword(newPwController.text);
-      _toast(LocalizationService().t('password_changed'), Colors.green);
+      _toast(LocalizationService().t('password_changed'), SnackKind.success);
     } on FirebaseAuthException catch (e) {
-      _toast('${LocalizationService().t('error')}: ${e.message}', Colors.red);
+      _toast(
+          '${LocalizationService().t('error')}: ${e.message}', SnackKind.error);
     } catch (e) {
-      _toast(describeError(e), Colors.red);
+      _toast(describeError(e), SnackKind.error);
     }
   }
 
   Future<bool> _reauthenticateWithPassword() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.email == null) {
-      _toast(LocalizationService().t('user_not_found'), Colors.red);
+      _toast(LocalizationService().t('user_not_found'), SnackKind.error);
       return false;
     }
 
@@ -488,10 +498,10 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       } else if (e.code == 'too-many-requests') {
         errorMessage = LocalizationService().t('too_many_attempts');
       }
-      _toast(errorMessage, Colors.red);
+      _toast(errorMessage, SnackKind.error);
       return false;
     } catch (e) {
-      _toast(describeError(e), Colors.red);
+      _toast(describeError(e), SnackKind.error);
       return false;
     }
   }
@@ -517,25 +527,31 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     // Always require the password before an account and its lists go away.
     final reauthOk = await _reauthenticateWithPassword();
     if (!reauthOk) {
-      if (mounted) _toast(LocalizationService().t('reauth_failed'), Colors.red);
+      if (mounted) {
+        _toast(LocalizationService().t('reauth_failed'), SnackKind.error);
+      }
       return;
     }
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      _toast(LocalizationService().t('account_delete_error'), Colors.red);
+      _toast(LocalizationService().t('account_delete_error'), SnackKind.error);
       return;
     }
 
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .delete();
-      await user.delete();
+      // The account goes first: a profile document deleted before a failed
+      // account deletion would leave the person with no data and an account
+      // still open.
+      await deleteAccount(
+        deleteUser: user.delete,
+        deleteProfile: () => FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .delete(),
+      );
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.clear();
@@ -545,27 +561,21 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         LoginScreen.routeName,
         (Route<dynamic> route) => false,
       );
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(LocalizationService().t('account_deleted')),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      if (mounted) {
+        showAppSnack(
+          context,
+          LocalizationService().t('account_deleted'),
+          kind: SnackKind.success,
+        );
+      }
     } catch (e) {
-      _toast(describeError(e), Colors.red);
+      _toast(describeError(e), SnackKind.error);
     }
   }
 
-  void _toast(String message, Color background) {
+  void _toast(String message, SnackKind kind) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: background,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    showAppSnack(context, message, kind: kind);
   }
 
   @override
@@ -628,8 +638,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                               controller: _aboutController,
                               minLines: 2,
                               maxLines: 4,
-                              textCapitalization:
-                                  TextCapitalization.sentences,
+                              textCapitalization: TextCapitalization.sentences,
                               decoration: InputDecoration(
                                 labelText: t.t('about_me'),
                                 alignLabelWithHint: true,
@@ -682,7 +691,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                   _saveBar(t),
                 ],
               ),
-            ),
+      ),
     );
   }
 

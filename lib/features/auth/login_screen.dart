@@ -13,8 +13,7 @@ import '../../core/navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/error_messages.dart';
 import '../../widgets/wordmark.dart';
-
-
+import '../../core/app_snackbar.dart';
 
 // Define constants for colors and styles
 const kBackgroundColor = Color(0xFF0A1220);
@@ -119,14 +118,11 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!userCredential.user!.emailVerified) {
           if (mounted) {
             // Email not verified - show dialog with resend option
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  LocalizationService().t('email_not_verified'),
-                ),
-                backgroundColor: Colors.orange,
-                duration: Duration(seconds: 5),
-              ),
+            showAppSnack(
+              context,
+              LocalizationService().t('email_not_verified'),
+              kind: SnackKind.warning,
+              duration: const Duration(seconds: 5),
             );
 
             // Show dialog with option to resend verification email
@@ -179,12 +175,11 @@ class _LoginScreenState extends State<LoginScreen> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(LocalizationService().t('login_successful')),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
-            ),
+          showAppSnack(
+            context,
+            LocalizationService().t('login_successful'),
+            kind: SnackKind.success,
+            duration: const Duration(seconds: 2),
           );
           if (widget.popOnSuccess) {
             Navigator.of(context).pop(true);
@@ -214,24 +209,20 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 3),
-          ),
+        showAppSnack(
+          context,
+          errorMessage,
+          kind: SnackKind.error,
+          duration: const Duration(seconds: 3),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              describeError(e),
-            ),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 3),
-          ),
+        showAppSnack(
+          context,
+          describeError(e),
+          kind: SnackKind.error,
+          duration: const Duration(seconds: 3),
         );
       }
     } finally {
@@ -280,26 +271,20 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       await user.sendEmailVerification();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              LocalizationService().t('verification_email_resent'),
-            ),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 3),
-          ),
+        showAppSnack(
+          context,
+          LocalizationService().t('verification_email_resent'),
+          kind: SnackKind.success,
+          duration: const Duration(seconds: 3),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              describeError(e),
-            ),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 3),
-          ),
+        showAppSnack(
+          context,
+          describeError(e),
+          kind: SnackKind.error,
+          duration: const Duration(seconds: 3),
         );
       }
     }
@@ -310,7 +295,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final scheme = Theme.of(context).colorScheme;
     final isArabic = LocalizationService().isArabic;
 
-    Widget option(String label, bool selected, VoidCallback onTap) => GestureDetector(
+    Widget option(String label, bool selected, VoidCallback onTap) =>
+        GestureDetector(
           // The whole painted pill answers a tap, not just the glyphs: the
           // padding is part of the target.
           behavior: HitTestBehavior.opaque,
@@ -427,14 +413,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: StreamixWordmark(
                         markSize: 40,
                         gap: 12,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 3,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  color: scheme.onSurface,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 3,
+                                ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -468,7 +452,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             color:
                                 Theme.of(context).textTheme.labelSmall?.color),
                         prefixIcon: Icon(Icons.email,
-                            color: Theme.of(context).textTheme.labelSmall?.color),
+                            color:
+                                Theme.of(context).textTheme.labelSmall?.color),
                         border: kBorder,
                         focusedBorder: kBorder,
                         enabledBorder: kBorder,
@@ -495,7 +480,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             color:
                                 Theme.of(context).textTheme.labelSmall?.color),
                         prefixIcon: Icon(Icons.lock,
-                            color: Theme.of(context).textTheme.labelSmall?.color),
+                            color:
+                                Theme.of(context).textTheme.labelSmall?.color),
                         suffixIcon: IconButton(
                           icon: Icon(
                               _obscurePassword

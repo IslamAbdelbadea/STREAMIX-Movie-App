@@ -26,6 +26,7 @@ import '../auth/login_screen.dart';
 import '../auth/update_profile_screen.dart';
 import '../settings/settings_screen.dart';
 import 'visible_history.dart';
+import '../../core/app_snackbar.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -34,7 +35,8 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAware<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen>
+    with SensitiveContentAware<ProfileScreen> {
   final LibraryRepository _library = LibraryRepository.instance;
   int _tab = 0;
   final Set<int> _selected = {};
@@ -112,7 +114,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
             .timeout(const Duration(seconds: 6));
         final data = doc.data();
         if (data != null) {
-          name = (data['name'] as String?)?.trim().isNotEmpty == true ? data['name'] as String : name;
+          name = (data['name'] as String?)?.trim().isNotEmpty == true
+              ? data['name'] as String
+              : name;
           email = (data['email'] as String?) ?? email;
           avatar = (data['avatar'] as String?) ?? avatar;
         }
@@ -161,93 +165,99 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
                 SensitiveContentService().isEnabled;
 
             return AppContent(
-            centered: false,
+              centered: false,
               child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  // While the session is still being restored, wait: showing
-                  // Guest here and correcting it a moment later reads as a
-                  // sign-out that never happened.
-                  child: auth.restoring
-                      ? const _HeaderLoading()
-                      : _header(signedIn),
-                ),
-                SliverToBoxAdapter(child: _tabs()),
-                if (_selecting)
+                slivers: [
                   SliverToBoxAdapter(
-                    child: _selectionBar(movies.length),
+                    // While the session is still being restored, wait: showing
+                    // Guest here and correcting it a moment later reads as a
+                    // sign-out that never happened.
+                    child: auth.restoring
+                        ? const _HeaderLoading()
+                        : _header(signedIn),
                   ),
-                if (movies.isEmpty)
-                  // Compact, not full height: the menu below has to stay
-                  // reachable without scrolling past a wall of empty space.
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-                      child: EmptyView(
-                        message: switch (_tab) {
-                          0 => LocalizationService().t('watchlist_empty'),
-                          1 => LocalizationService().t('favorites_empty'),
-                          _ => historyHiddenByFilter
-                              ? '${LocalizationService().t('hidden_by_filter')}\n${LocalizationService().t('hidden_by_filter_note')}'
-                              : LocalizationService().t('history_empty'),
-                        },
-                        icon: AppIcons.empty,
+                  SliverToBoxAdapter(child: _tabs()),
+                  if (_selecting)
+                    SliverToBoxAdapter(
+                      child: _selectionBar(movies.length),
+                    ),
+                  if (movies.isEmpty)
+                    // Compact, not full height: the menu below has to stay
+                    // reachable without scrolling past a wall of empty space.
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.xxl),
+                        child: EmptyView(
+                          message: switch (_tab) {
+                            0 => LocalizationService().t('watchlist_empty'),
+                            1 => LocalizationService().t('favorites_empty'),
+                            _ => historyHiddenByFilter
+                                ? '${LocalizationService().t('hidden_by_filter')}\n${LocalizationService().t('hidden_by_filter_note')}'
+                                : LocalizationService().t('history_empty'),
+                          },
+                          icon: AppIcons.empty,
+                        ),
                       ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.sm,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    sliver: ViewModeService().isList
-                        ? SliverList.separated(
-                            itemCount: movies.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 2),
-                            itemBuilder: (context, index) {
-                              final movie = movies[index];
-                              return MovieListTile(
-                                movie: movie,
-                                selected: _selected.contains(movie.id),
-                                onLongPress: () => _startSelection(movie),
-                                onTap: _selecting
-                                    ? () => _toggleSelection(movie)
-                                    : () => MovieDetailsScreen.open(context, movie),
-                              );
-                            },
-                          )
-                        : SliverGrid(
-                            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 150,
-                              mainAxisExtent: MovieCard.heightForWidth(
-                                context,
-                                (MediaQuery.sizeOf(context).width - 32 - 24) / 3,
-                              ),
-                              crossAxisSpacing: AppSpacing.md,
-                              mainAxisSpacing: AppSpacing.lg,
-                            ),
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                      ),
+                      sliver: ViewModeService().isList
+                          ? SliverList.separated(
+                              itemCount: movies.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 2),
+                              itemBuilder: (context, index) {
                                 final movie = movies[index];
-                                return MovieCard(
+                                return MovieListTile(
                                   movie: movie,
-                                  width: double.infinity,
                                   selected: _selected.contains(movie.id),
                                   onLongPress: () => _startSelection(movie),
                                   onTap: _selecting
                                       ? () => _toggleSelection(movie)
-                                      : () => MovieDetailsScreen.open(context, movie),
+                                      : () => MovieDetailsScreen.open(
+                                          context, movie),
                                 );
                               },
-                              childCount: movies.length,
+                            )
+                          : SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 150,
+                                mainAxisExtent: MovieCard.heightForWidth(
+                                  context,
+                                  (MediaQuery.sizeOf(context).width - 32 - 24) /
+                                      3,
+                                ),
+                                crossAxisSpacing: AppSpacing.md,
+                                mainAxisSpacing: AppSpacing.lg,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final movie = movies[index];
+                                  return MovieCard(
+                                    movie: movie,
+                                    width: double.infinity,
+                                    selected: _selected.contains(movie.id),
+                                    onLongPress: () => _startSelection(movie),
+                                    onTap: _selecting
+                                        ? () => _toggleSelection(movie)
+                                        : () => MovieDetailsScreen.open(
+                                            context, movie),
+                                  );
+                                },
+                                childCount: movies.length,
+                              ),
                             ),
-                          ),
-                  ),
-                SliverToBoxAdapter(child: _menu(signedIn)),
-              ],
+                    ),
+                  SliverToBoxAdapter(child: _menu(signedIn)),
+                ],
               ),
             );
           },
@@ -299,8 +309,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
 
     final picked = await photo.pickFromGallery();
     if (!picked && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LocalizationService().t('photo_not_changed'))),
+      showAppSnack(
+        context,
+        LocalizationService().t('photo_not_changed'),
+        kind: SnackKind.info,
       );
     }
   }
@@ -350,7 +362,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
 
   Future<void> _deleteSelected() async {
     final list = _currentList;
-    final removed = _currentMovies.where((m) => _selected.contains(m.id)).toList();
+    final removed =
+        _currentMovies.where((m) => _selected.contains(m.id)).toList();
     if (removed.isEmpty) return;
 
     setState(() {
@@ -360,15 +373,15 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
     await _library.removeMany(list, removed);
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(LocalizationService()
-            .t('removed_count')
-            .replaceFirst('%n', '${removed.length}')),
-        action: SnackBarAction(
-          label: LocalizationService().t('undo'),
-          onPressed: () => _library.restoreMany(list, removed),
-        ),
+    showAppSnack(
+      context,
+      LocalizationService()
+          .t('removed_count')
+          .replaceFirst('%n', '${removed.length}'),
+      kind: SnackKind.info,
+      action: SnackBarAction(
+        label: LocalizationService().t('undo'),
+        onPressed: () => _library.restoreMany(list, removed),
       ),
     );
   }
@@ -379,9 +392,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
     final all = _selected.length == total && total > 0;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
+        padding:
+            const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -396,7 +411,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
             Expanded(
               child: Text(
                 t.t('selected_count').replaceFirst('%n', '${_selected.length}'),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
             TextButton(
@@ -416,7 +434,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
 
   Widget _header(bool signedIn) {
     final type = Theme.of(context).textTheme;
-    final label = signedIn ? (_name.isNotEmpty ? _name : _email) : LocalizationService().t('guest');
+    final label = signedIn
+        ? (_name.isNotEmpty ? _name : _email)
+        : LocalizationService().t('guest');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -440,7 +460,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: type.titleMedium),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.titleMedium),
                 const SizedBox(height: 2),
                 Text(
                   signedIn && _email.isNotEmpty
@@ -488,7 +511,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++) ...[
@@ -511,7 +535,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
     final scheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
       child: Container(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
@@ -551,13 +576,21 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
     );
   }
 
-  Widget _menuTile({required IconData icon, required String label, required VoidCallback onTap}) {
+  Widget _menuTile(
+      {required IconData icon,
+      required String label,
+      required VoidCallback onTap}) {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
       leading: Icon(icon, color: scheme.onSurfaceVariant, size: 20),
-      title: Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+      title: Text(label,
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(fontWeight: FontWeight.w600)),
       trailing: Icon(AppIcons.chevronRight, color: scheme.outline, size: 20),
     );
   }
@@ -585,12 +618,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
 
     if (!ended) {
       // Saying "signed out" when the session survived is the defect itself.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LocalizationService().t('sign_out_failed')),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          duration: const Duration(seconds: 4),
-        ),
+      showAppSnack(
+        context,
+        LocalizationService().t('sign_out_failed'),
+        kind: SnackKind.error,
+        duration: const Duration(seconds: 4),
       );
       return;
     }
@@ -612,7 +644,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
   /// It opens on the root navigator, though, so the rail is not left standing
   /// beside a focused sign-in form.
   Future<void> _goToLogin() async {
-    final signedIn = await Navigator.of(context, rootNavigator: true).push<bool>(
+    final signedIn =
+        await Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute(builder: (_) => const LoginScreen(popOnSuccess: true)),
     );
     if (!mounted) return;
@@ -655,7 +688,9 @@ class _Segment extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                        color: selected
+                            ? scheme.onPrimary
+                            : scheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
                       ),
                 ),

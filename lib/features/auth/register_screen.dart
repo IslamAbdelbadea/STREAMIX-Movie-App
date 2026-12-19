@@ -16,6 +16,7 @@ import '../../core/navigation.dart';
 import 'login_screen.dart';
 import '../../widgets/wordmark.dart';
 import '../../core/responsive.dart';
+import '../../core/app_snackbar.dart';
 
 // Define constants for colors and styles to improve maintainability
 const kBackgroundColor = Color(0xFF0A1220);
@@ -162,11 +163,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _signUp() async {
     if (!_formKey.currentState!.validate()) return;
     if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LocalizationService().t('passwords_not_match')),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
+      showAppSnack(
+        context,
+        LocalizationService().t('passwords_not_match'),
+        kind: SnackKind.error,
       );
       return;
     }
@@ -174,10 +174,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final auth = _auth;
     final firestore = _firestore;
     if (auth == null || firestore == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LocalizationService().t('accounts_unavailable')),
-        ),
+      showAppSnack(
+        context,
+        LocalizationService().t('accounts_unavailable'),
+        kind: SnackKind.error,
       );
       return;
     }
@@ -225,12 +225,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         } catch (firestoreError) {
           debugPrint('Error saving data to Firestore: $firestoreError');
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(LocalizationService().t('failed_save_server')),
-                backgroundColor: Colors.orange,
-                duration: Duration(seconds: 4),
-              ),
+            showAppSnack(
+              context,
+              LocalizationService().t('failed_save_server'),
+              kind: SnackKind.warning,
+              duration: const Duration(seconds: 4),
             );
           }
         }
@@ -257,14 +256,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             if (mounted) {
               // Show email verification message
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    LocalizationService().t('email_verification_link_sent'),
-                  ),
-                  backgroundColor: Colors.blue,
-                  duration: Duration(seconds: 4),
-                ),
+              showAppSnack(
+                context,
+                LocalizationService().t('email_verification_link_sent'),
+                kind: SnackKind.info,
+                duration: const Duration(seconds: 4),
               );
 
               // Wait briefly before navigation
@@ -272,14 +268,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               // Navigate to the login page
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      LocalizationService()
-                          .t('please_verify_email_before_login'),
-                    ),
-                    duration: Duration(seconds: 5),
-                  ),
+                showAppSnack(
+                  context,
+                  LocalizationService().t('please_verify_email_before_login'),
+                  kind: SnackKind.info,
+                  duration: const Duration(seconds: 5),
                 );
 
                 await Future.delayed(Duration(seconds: 2));
@@ -295,14 +288,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
           if (mounted) {
             // Even if email verification fails, allow user to proceed
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  LocalizationService()
-                      .t('registration_successful_but_email_issue'),
-                ),
-                duration: Duration(seconds: 5),
-              ),
+            showAppSnack(
+              context,
+              LocalizationService()
+                  .t('registration_successful_but_email_issue'),
+              kind: SnackKind.warning,
+              duration: const Duration(seconds: 5),
             );
 
             await Future.delayed(Duration(seconds: 3));
@@ -315,12 +306,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         if (mounted) {
           // Show success message
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(LocalizationService().t('registration_successful')),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 3),
-            ),
+          showAppSnack(
+            context,
+            LocalizationService().t('registration_successful'),
+            kind: SnackKind.success,
+            duration: const Duration(seconds: 3),
           );
 
           // Wait briefly to ensure the message is visible before navigation
@@ -473,8 +463,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             LocalizationService().t('create_account_subtitle'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color:
-                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontSize: 14,
                               height: 1.35,
                             ),
@@ -638,26 +629,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ],
                           ),
-                          if (!widget.firstRun) ...[
-                            const SizedBox(height: 4),
-                            // Same wording and same weight as sign-in, in the
-                            // same place: under the form, at the weight of a
-                            // way out rather than a second button.
-                            Center(
-                              child: TextButton(
-                                onPressed: _continueAsGuest,
-                                child: Text(
-                                  LocalizationService().t('continue_as_guest'),
-                                  style: TextStyle(
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
                           SizedBox(height: 20),
                         ],
                       ),
@@ -691,9 +662,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ],
                   ),
-                  child: widget.firstRun
-                      ? _guestSection(context)
-                      : _createButton(context),
+                  // The guest way in sits under the primary action on every
+                  // sign-up, first run or not. On the sign-up reached from
+                  // sign-in it used to sit at the bottom of the scroll instead,
+                  // which is how it came to be reported missing.
+                  child: _guestSection(context),
                 ),
               ],
             ),
@@ -784,23 +757,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// of a long scroll: the escape hatch has to be visible without hunting.
   Widget _guestSection(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final guest = TextButton(
+      onPressed: _continueAsGuest,
+      child: Text(
+        LocalizationService().t('continue_as_guest'),
+        style: TextStyle(
+          color: scheme.primary,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    // On a wide window the two sit side by side: stacked, the bar grows tall
+    // enough to cut the row above it in half, and the row above it is the last
+    // way into the app.
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+    if (wide) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Expanded(child: _createButton(context)),
+            const SizedBox(width: 12),
+            guest,
+          ],
+        ),
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _createButton(context),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: TextButton(
-            onPressed: _continueAsGuest,
-            child: Text(
-              LocalizationService().t('continue_as_guest'),
-              style: TextStyle(
-                color: scheme.primary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+          child: guest,
         ),
       ],
     );
