@@ -11,6 +11,12 @@ bool hasArabicLetters(String text) => RegExp(r'[\u0600-\u06FF]').hasMatch(text);
 /// the visual start - ".A hacker learns the world he knows is a simulation".
 /// A paragraph with no Arabic letters in it gets LTR direction, so it reads the
 /// way it was written; a paragraph with Arabic keeps the page's direction.
+///
+/// Direction alone is not enough. An RTL page aligns to the start, which is the
+/// right edge, so a Latin sentence kept its direction but hung off the right
+/// with a ragged left edge, which reads as a broken line on an Arabic page. A
+/// Latin paragraph is therefore aligned left as well, unless the caller asks
+/// for something else.
 class BidiText extends StatelessWidget {
   const BidiText(
     this.data, {
@@ -38,14 +44,24 @@ class BidiText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final direction = directionFor(data, Directionality.maybeOf(context));
+    final text = Text(
       data,
       style: style,
-      textAlign: textAlign,
+      textAlign: textAlign ??
+          (direction == TextDirection.ltr ? TextAlign.left : null),
       maxLines: maxLines,
       overflow: overflow,
       semanticsLabel: semanticsLabel,
-      textDirection: directionFor(data, Directionality.maybeOf(context)),
+      textDirection: direction,
     );
+    // A Column sizes this paragraph to its own width, so on an RTL page the
+    // whole paragraph sits against the right edge no matter what it is aligned
+    // to inside its own box. A Latin paragraph takes the full width instead, so
+    // it really starts at the left edge.
+    if (direction == TextDirection.ltr) {
+      return SizedBox(width: double.infinity, child: text);
+    }
+    return text;
   }
 }

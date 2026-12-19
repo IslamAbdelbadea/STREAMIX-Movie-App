@@ -4,6 +4,21 @@ import 'package:streamix/widgets/bidi_text.dart';
 
 /// An English paragraph on an Arabic page must not borrow the page's direction:
 /// its full stop belongs at the end of the sentence, not at the visual start.
+Future<TextAlign?> _alignOf(
+  WidgetTester tester,
+  String text, {
+  required TextDirection page,
+}) async {
+  await tester.pumpWidget(MaterialApp(
+    home: Directionality(
+      textDirection: page,
+      child: Scaffold(body: BidiText(text)),
+    ),
+  ));
+  await tester.pump();
+  return tester.widget<Text>(find.byType(Text)).textAlign;
+}
+
 Future<TextDirection?> _directionOf(
   WidgetTester tester,
   String text, {
@@ -55,5 +70,30 @@ void main() {
       await _directionOf(tester, 'مصفوفة: حكاية هكر.', page: TextDirection.rtl),
       isNull,
     );
+  });
+
+  testWidgets('a Latin paragraph on an Arabic page is also aligned left',
+      (tester) async {
+    // Direction without alignment left the sentence hanging off the right edge
+    // of an Arabic page, which reads as a broken line.
+    expect(await _alignOf(tester, 'A hacker learns the truth.', page: TextDirection.rtl),
+        TextAlign.left);
+  });
+
+  testWidgets('an Arabic paragraph keeps the page alignment', (tester) async {
+    expect(await _alignOf(tester, 'حكاية هكر.', page: TextDirection.rtl), isNull);
+  });
+
+  testWidgets('a caller who asked for alignment keeps it', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: const Scaffold(
+          body: BidiText('A hacker learns the truth.', textAlign: TextAlign.center),
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(tester.widget<Text>(find.byType(Text)).textAlign, TextAlign.center);
   });
 }
