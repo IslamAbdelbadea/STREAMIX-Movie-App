@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/auth_state.dart';
 import 'core/firebase_options.dart';
 import 'core/google_auth.dart';
 import 'core/localization/localization_service.dart';
@@ -17,6 +18,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await _initFirebase();
+  // A saved session is only known after the first auth event. Waiting for it
+  // here means the lists load for the right person and no screen ever paints
+  // Guest over a signed-in session.
+  await AuthState.instance.waitForRestore();
   await ThemeService().init();
   await LocalizationService().init();
   await ViewModeService().init();

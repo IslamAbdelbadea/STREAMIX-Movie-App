@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/auth_state.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/profile_photo.dart';
@@ -39,13 +40,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    // The session is restored after the app starts on the web, so the name and
+    // the email have to follow it instead of being read once.
+    AuthState.instance.addListener(_onSessionChanged);
     _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    AuthState.instance.removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (mounted) _loadProfile();
   }
 
   /// Firebase is optional at startup, so a missing app must not crash the tab.
   User? _currentUser() {
     try {
-      return FirebaseAuth.instance.currentUser;
+      return AuthState.instance.user;
     } catch (_) {
       return null;
     }
@@ -90,14 +104,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final signedIn = _currentUser() != null;
-
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          // Both the saved lists and the grid/list choice repaint this tab.
-          listenable: Listenable.merge([_library, ViewModeService().notifier]),
+          // The saved lists, the restored session and the grid/list choice all
+          // repaint this tab. The session belongs here because it arrives after
+          // the first frame: read once, it left the header on Guest for good.
+          listenable: Listenable.merge([
+            _library,
+            AuthState.instance,
+            ViewModeService().notifier,
+          ]),
           builder: (context, _) {
+            final auth = AuthState.instance;
+            final signedIn = auth.signedIn;
             final movies = switch (_tab) {
               0 => _library.watchlist,
               1 => _library.favorites,
@@ -108,7 +128,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             centered: false,
               child: CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(child: _header(signedIn)),
+                SliverToBoxAdapter(
+                  // While the session is still being restored, wait: showing
+                  // Guest here and correcting it a moment later reads as a
+                  // sign-out that never happened.
+                  child: auth.restoring
+                      ? const _HeaderLoading()
+                      : _header(signedIn),
+                ),
                 SliverToBoxAdapter(child: _tabs()),
                 if (_selecting)
                   SliverToBoxAdapter(
@@ -574,6 +601,62 @@ class _Segment extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The header's shape while the session is being restored.
+class _HeaderLoading extends StatelessWidget {
+  const _HeaderLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget bar(double width, double height) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                bar(140, 14),
+                const SizedBox(height: 8),
+                bar(200, 11),
+              ],
+            ),
+          ),
+          const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ],
       ),
     );
   }

@@ -3,6 +3,8 @@ import 'package:streamix/features/auth/avatar_selection_screen.dart';
 import 'package:streamix/features/auth/login_screen.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/auth_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/error_messages.dart';
@@ -38,9 +40,12 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   }
 
   /// Firebase is optional at startup, so a missing app must not crash here.
+  /// The session comes from the shared state: it is restored after the app
+  /// starts on the web, so reading `currentUser` here once would show an empty
+  /// form for someone who is signed in.
   User? _authUser() {
     try {
-      return FirebaseAuth.instance.currentUser;
+      return AuthState.instance.user;
     } catch (_) {
       return null;
     }
