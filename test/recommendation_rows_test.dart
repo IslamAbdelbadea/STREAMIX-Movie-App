@@ -19,10 +19,21 @@ class _FakeRepository extends MovieRepository {
 
   static const int hidden = 603;
 
+  /// In the index, on taste, and rated by almost nobody: it must not reach the
+  /// personal row.
+  static const int obscure = 777;
+
   @override
   Future<List<Movie>> byIds(List<int> tmdbIds) async {
     asked.add(tmdbIds);
-    return [for (final id in tmdbIds) Movie(id: id, title: 'Film $id')];
+    return [
+      for (final id in tmdbIds)
+        Movie(
+          id: id,
+          title: 'Film $id',
+          voteCount: id == obscure ? 3 : 5000,
+        ),
+    ];
   }
 
   @override
@@ -80,10 +91,79 @@ void main() {
     await cubit.refresh();
 
     expect(cubit.state.fromRatings.map((m) => m.id), [11, 12]);
-    expect(cubit.state.nearYourLikes.map((m) => m.id), [21]);
+    // The personal row is the blend: the content pick first, then the two
+    // collaborative ids it outranks, with the hidden one gone.
+    expect(cubit.state.nearYourLikes.map((m) => m.id), [21, 11, 12]);
     // Every id either row proposed reached the gate, the hidden one included.
     expect(repository.judged, containsAll([11, _FakeRepository.hidden, 12, 21]));
     expect(cubit.state.error, isNull);
+    await cubit.close();
+  });
+
+  test('the personal row is six parts content to four parts collaborative', () {
+    // Both lists are scored on rank, so a film both models like beats a film
+    // only one of them put first.
+    final blended = RecommendationsCubit.blendIds(
+      content: const [100, 200, 300],
+      collaborative: const [300, 400, 500],
+      contentWeight: 0.6,
+    );
+    // 300: 0.6/3 + 0.4/1 = 0.6; 100: 0.6; tie broken by map order, then 200
+    // at 0.3, 400 at 0.2, 500 at 0.133.
+    expect(blended.take(3), containsAll([300, 100, 200]));
+    expect(blended.skip(3), [400, 500]);
+  });
+
+  test('a film nobody has voted on never reaches the personal row', () async {
+    final repository = _FakeRepository();
+    final cubit = RecommendationsCubit(
+      repository,
+      RatingRepository.instance,
+      collaborative: (ratings, k) => const [
+        Recommendation(tmdbId: 11, movieId: 1, score: 3),
+        Recommendation(tmdbId: 12, movieId: 3, score: 1),
+      ],
+      content: (ratings, k) => const [
+        ContentPick(
+          tmdbId: _FakeRepository.obscure,
+          score: 9,
+          anchorTmdbId: 862,
+          anchorTitle: 'Toy Story',
+        ),
+        ContentPick(
+          tmdbId: 21,
+          score: 2,
+          anchorTmdbId: 863,
+          anchorTitle: 'Toy Story 2',
+        ),
+      ],
+    );
+
+    await cubit.refresh();
+
+    final ids = cubit.state.nearYourLikes.map((m) => m.id).toList();
+    expect(ids, isNot(contains(_FakeRepository.obscure)));
+    expect(ids, contains(21));
+    expect(ids, contains(11));
+    await cubit.close();
+  });
+
+  test('with no content index the personal row falls back to the collaborative list', () async {
+    final repository = _FakeRepository();
+    final cubit = RecommendationsCubit(
+      repository,
+      RatingRepository.instance,
+      collaborative: (ratings, k) => const [
+        Recommendation(tmdbId: 11, movieId: 1, score: 3),
+        Recommendation(tmdbId: 12, movieId: 3, score: 1),
+      ],
+      content: (ratings, k) => const [],
+    );
+
+    await cubit.refresh();
+
+    // The row never goes blank: the collaborative half carries it alone.
+    expect(cubit.state.nearYourLikes.map((m) => m.id), [11, 12]);
     await cubit.close();
   });
 
