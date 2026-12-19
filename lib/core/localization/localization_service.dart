@@ -112,7 +112,7 @@ class LocalizationService {
       'ar': 'المفضلة والسجل على أي جهاز.'
     },
     'votes_count': {'en': '%n votes', 'ar': '%n تصويت'},
-    'where_to_watch': {'en': 'Where to watch', 'ar': 'يتفرج فين'},
+    'where_to_watch': {'en': 'Where to watch', 'ar': 'يتشاف فين'},
     'included': {'en': 'Included', 'ar': 'ضمن الاشتراك'},
     'free': {'en': 'Free', 'ar': 'مجاني'},
     'with_ads': {'en': 'With ads', 'ar': 'بإعلانات'},
