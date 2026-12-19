@@ -50,4 +50,9 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/logo.png"
+  image_path: "assets/images/logo_tile.png"
+  # The mark is drawn on the app's own dark surface, and the adaptive icon keeps
+  # it inside Android's safe zone so a round or squircle mask never clips it.
+  adaptive_icon_background: "#0A1220"
+  adaptive_icon_foreground: "assets/icons/adaptive_foreground.png"
+  remove_alpha_ios: true
