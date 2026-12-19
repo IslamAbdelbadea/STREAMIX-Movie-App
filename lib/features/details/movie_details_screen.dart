@@ -72,10 +72,11 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
           final details = state.details;
           final movie = details?.movie ?? widget.movie;
 
+          // A pushed route: the shell's rail is not drawn under it, so there is
+          // nothing for a rail inset to line up with. The column centres in the
+          // window instead of hugging one edge with empty navy beside it.
           return AppContent(
             maxWidth: 760,
-            centered: false,
-            alignWithRail: true,
             child: CustomScrollView(
             slivers: [
               _BackdropAppBar(movie: movie),
