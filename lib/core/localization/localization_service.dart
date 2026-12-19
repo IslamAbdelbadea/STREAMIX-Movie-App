@@ -83,30 +83,30 @@ class LocalizationService {
     'wrong_password': {'en': 'The password is incorrect.', 'ar': 'كلمة المرور مش صحيحة.'},
     'err_bad_data': {'en': 'TMDb sent data the app could not read.', 'ar': 'TMDb بعت بيانات التطبيق مش قادر يقراها.'},
     'trailer': {'en': 'Trailer', 'ar': 'الإعلان'},
-    'onboard_1_title': {'en': 'Every film, one place', 'ar': 'كل الأفلام في مكان واحد'},
+    'onboard_1_title': {'en': 'Every film, one place.', 'ar': 'كل الأفلام في مكان واحد'},
     'onboard_1_body': {
-      'en': 'Browse thousands of movies with posters, ratings, cast, runtime and trailers. No guessing what something is about.',
-      'ar': 'اتفرج على آلاف الأفلام بصورها وتقييماتها وأبطالها ومدتها والإعلانات بتاعتها. من غير ما تحتار الفيلم عن إيه.'
+      'en': 'Thousands of films and series with their details in one app.',
+      'ar': 'آلاف الأفلام والمسلسلات بتفاصيلها في تطبيق واحد.'
     },
-    'onboard_2_title': {'en': 'Find something for tonight', 'ar': 'لاقي حاجة تتفرج عليها النهاردة'},
+    'onboard_2_title': {'en': 'Find something for tonight.', 'ar': 'لاقي حاجة تتفرج عليها الليلة'},
     'onboard_2_body': {
-      'en': 'Browse by genre, sort by what is popular right now, and open any film to see everything you need before you commit.',
-      'ar': 'دوّر بالنوع، ورتّب حسب الأكثر رواجًا دلوقتي، وافتح أي فيلم تشوف كل حاجة عنه قبل ما تختار.'
+      'en': 'Browse by genre, or see what is popular right now.',
+      'ar': 'اتصفح حسب النوع، أو شوف الأشهر دلوقتي.'
     },
-    'onboard_3_title': {'en': 'Keep your list with you', 'ar': 'خلي قايمتك معاك'},
+    'onboard_3_title': {'en': 'Know before you commit.', 'ar': 'اعرف قبل ما تختار'},
     'onboard_3_body': {
-      'en': 'Add films to your watchlist and favourites. They stay on your device, and follow you to your other devices when you sign in.',
-      'ar': 'ضيف أفلام للقايمة والمفضلة. بتفضل على جهازك، وبتوصل معاك لأجهزتك التانية لما تسجل دخول.'
+      'en': 'Cast, runtime, rating and the trailer before you pick.',
+      'ar': 'الممثلين، المدة، التقييم، والإعلان قبل ما تقرر.'
     },
-    'onboard_4_title': {'en': 'Pick up where you stopped', 'ar': 'كمّل من المكان اللي وقفت عنده'},
+    'onboard_4_title': {'en': 'Start without an account.', 'ar': 'ابدأ من غير حساب'},
     'onboard_4_body': {
-      'en': 'Everything you open is kept in your history, so you never lose the film you meant to watch.',
-      'ar': 'كل فيلم تفتحه بيتسجل في السجل، فمش هتنسى الفيلم اللي كنت ناوي تتفرج عليه.'
+      'en': 'Browse as a guest, and sign in only when you need it.',
+      'ar': 'اتصفح كضيف، وسجّل دخول بس لما تحتاج.'
     },
-    'onboard_5_title': {'en': 'Honest data, credited', 'ar': 'بيانات حقيقية ومصدرها مذكور'},
+    'onboard_5_title': {'en': 'Your list follows you.', 'ar': 'قايمتك معاك في كل مكان'},
     'onboard_5_body': {
-      'en': 'Movie details and artwork come from The Movie Database (TMDb). Streamix credits it everywhere the data appears.',
-      'ar': 'بيانات الأفلام وصورها من TMDb، وستريمكس بيكتب المصدر ده في كل مكان بتظهر فيه البيانات.'
+      'en': 'Watchlist, favourites and history on any device.',
+      'ar': 'المفضلة والسجل على أي جهاز.'
     },
     'votes_count': {'en': '%n votes', 'ar': '%n تصويت'},
     'where_to_watch': {'en': 'Where to watch', 'ar': 'يتفرج فين'},
