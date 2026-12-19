@@ -15,6 +15,7 @@ import '../../widgets/wordmark.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/rating_label.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/delayed_skeleton.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
@@ -63,7 +64,9 @@ class _HomeTabState extends State<HomeTab> {
     return BlocBuilder<HomeCubit, HomeState>(
       bloc: _cubit,
       builder: (context, state) {
-        if (state is HomeLoading) return const _HomeSkeleton();
+        if (state is HomeLoading) {
+          return const DelayedSkeleton(child: _HomeSkeleton());
+        }
         if (state is HomeFailure) {
           return ErrorView(
             message: state.message,

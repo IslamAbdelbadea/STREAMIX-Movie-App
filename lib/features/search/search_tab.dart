@@ -7,6 +7,7 @@ import '../../data/models/media_item.dart';
 import '../../data/models/person.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../widgets/delayed_skeleton.dart';
 import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
@@ -212,7 +213,9 @@ class _SearchTabState extends State<SearchTab> {
     if (isPeople) return _peopleBody(state);
 
     if (state.isSearching && isEmpty) {
-      return const MovieCollection(movies: [], skeletonCount: 6);
+      return const DelayedSkeleton(
+        child: MovieCollection(movies: [], skeletonCount: 6),
+      );
     }
 
     if (state.error != null && isEmpty) {
@@ -263,7 +266,9 @@ class _SearchTabState extends State<SearchTab> {
     final scheme = Theme.of(context).colorScheme;
 
     if (state.isSearching && state.people.isEmpty) {
-      return const MovieCollection(movies: [], skeletonCount: 6);
+      return const DelayedSkeleton(
+        child: MovieCollection(movies: [], skeletonCount: 6),
+      );
     }
 
     if (state.error != null && state.people.isEmpty) {

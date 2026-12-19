@@ -10,6 +10,7 @@ import '../../data/models/movie.dart';
 import '../../data/models/person.dart';
 
 import '../../widgets/back_arrow.dart';
+import '../../widgets/delayed_skeleton.dart';
 import '../../widgets/movie_card.dart';
 import '../shell/home_shell.dart';
 import '../../widgets/movie_list_tile.dart';
@@ -73,16 +74,18 @@ class _PersonScreenState extends State<PersonScreen> {
         bloc: _cubit,
         builder: (context, state) {
           if (state.isLoading) {
-            return const Padding(
-              padding: EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Skeleton(height: 140, borderRadius: 16),
-                  SizedBox(height: 12),
-                  Skeleton(height: 18, width: 200),
-                  SizedBox(height: 8),
-                  Skeleton(height: 18, width: 140),
-                ],
+            return const DelayedSkeleton(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Skeleton(height: 140, borderRadius: 16),
+                    SizedBox(height: 12),
+                    Skeleton(height: 18, width: 200),
+                    SizedBox(height: 8),
+                    Skeleton(height: 18, width: 140),
+                  ],
+                ),
               ),
             );
           }

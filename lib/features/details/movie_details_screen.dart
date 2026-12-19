@@ -11,6 +11,7 @@ import '../../core/responsive.dart';
 import '../../core/view_mode.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/back_arrow.dart';
+import '../../widgets/delayed_skeleton.dart';
 import '../shell/home_shell.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
@@ -121,16 +122,18 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
               ),
               if (state.isLoading)
                 const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Skeleton(height: 14),
-                        SizedBox(height: 8),
-                        Skeleton(height: 14),
-                        SizedBox(height: 8),
-                        Skeleton(height: 14),
-                      ],
+                  child: DelayedSkeleton(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          Skeleton(height: 14),
+                          SizedBox(height: 8),
+                          Skeleton(height: 14),
+                          SizedBox(height: 8),
+                          Skeleton(height: 14),
+                        ],
+                      ),
                     ),
                   ),
                 ),
