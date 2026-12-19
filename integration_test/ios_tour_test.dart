@@ -75,7 +75,7 @@ void main() {
     await hold(tester, 20); // home: hero carousel and poster rows
 
     await tapIcon(tester, Icons.search_outlined, 'search tab');
-    await hold(tester, 4);
+    await hold(tester, 12); // search with nothing typed
 
     final field = find.byType(TextField);
     if (field.evaluate().isNotEmpty) {
@@ -99,6 +99,14 @@ void main() {
       await hold(tester, 4);
     } else {
       debugPrint('TOUR: no movie cards to open');
+    }
+
+    // A query nothing can match, so the no-results state gets photographed too.
+    final fieldAgain = find.byType(TextField);
+    if (fieldAgain.evaluate().isNotEmpty) {
+      await tester.enterText(fieldAgain.first, 'zzzqqqxx');
+      debugPrint('TOUR: typed a query with no results');
+      await hold(tester, 18);
     }
 
     await tapIcon(tester, Icons.explore_outlined, 'browse tab');
