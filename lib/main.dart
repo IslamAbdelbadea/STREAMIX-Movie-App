@@ -9,6 +9,7 @@ import 'core/localization/localization_service.dart';
 import 'core/profile_photo.dart';
 import 'core/theme/theme_service.dart';
 import 'core/view_mode.dart';
+import 'core/rail_preference.dart';
 import 'data/library/library_repository.dart';
 import 'data/local/search_history_repository.dart';
 import 'data/ratings/rating_repository.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   await ThemeService().init();
   await LocalizationService().init();
   await ViewModeService().init();
+  await RailPreferenceService().init();
   await ProfilePhoto.instance.load();
   // The only thing knowable without a tap: whether this build has what Google
   // needs. A build without it hides the button instead of failing on it.

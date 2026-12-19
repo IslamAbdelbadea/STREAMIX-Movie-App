@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/localization/localization_service.dart';
+import '../../core/rail_preference.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/wordmark.dart';
@@ -122,11 +123,19 @@ class _MainScreenState extends State<MainScreen> {
     // shell rebuilds itself and the tab stack below it is keyed by language,
     // so the tabs refetch instead of keeping the old language on screen.
     LocalizationService().localeNotifier.addListener(_onLocaleChanged);
+    // Collapsing the rail changes the shell's own layout, so the shell listens
+    // for the choice instead of only reading it when it builds.
+    RailPreferenceService().notifier.addListener(_onRailChanged);
+  }
+
+  void _onRailChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     LocalizationService().localeNotifier.removeListener(_onLocaleChanged);
+    RailPreferenceService().notifier.removeListener(_onRailChanged);
     _pageOnTop.dispose();
     super.dispose();
   }
@@ -240,6 +249,9 @@ class _MainScreenState extends State<MainScreen> {
     // A tablet or a desktop window gets a rail: a bottom bar under a 1400pt
     // window is a phone control stretched across the screen.
     if (size.usesNavigationRail) {
+      // The window decides until someone decides for themselves; after that
+      // their choice holds at every width.
+      final railExpanded = RailPreferenceService().isExpanded(size);
       return Scaffold(
         body: SafeArea(
           bottom: false,
@@ -248,9 +260,11 @@ class _MainScreenState extends State<MainScreen> {
               NavigationRail(
                 selectedIndex: _index,
                 onDestinationSelected: _selectTab,
-                extended: size.isExpanded,
+                extended: railExpanded,
                 minExtendedWidth: 190,
-                labelType: size.isExpanded ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                labelType: railExpanded
+                    ? NavigationRailLabelType.none
+                    : NavigationRailLabelType.all,
                 leading: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                   child: size.isExpanded ? const _Wordmark() : const _Mark(),
@@ -263,6 +277,19 @@ class _MainScreenState extends State<MainScreen> {
                       label: Text(d.$3),
                     ),
                 ],
+                // The collapse control sits at the end of the item list, so it
+                // reads as the last thing in the rail rather than as a header.
+                trailing: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: IconButton(
+                    key: const ValueKey('rail-toggle'),
+                    tooltip: localizations
+                        .t(railExpanded ? 'collapse_menu' : 'expand_menu'),
+                    onPressed: () => RailPreferenceService()
+                        .setExpanded(!railExpanded),
+                    icon: Icon(_railToggleIcon(context, railExpanded)),
+                  ),
+                ),
               ),
               VerticalDivider(width: 1, color: Theme.of(context).colorScheme.outline),
               Expanded(child: _content()),
@@ -299,6 +326,16 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
   }
+}
+
+/// The chevron points the way the rail will move, which depends on which side
+/// the rail is on: left in English, right in Arabic.
+IconData _railToggleIcon(BuildContext context, bool expanded) {
+  final rtl = Directionality.of(context) == TextDirection.rtl;
+  if (expanded) {
+    return rtl ? Icons.chevron_right : Icons.chevron_left;
+  }
+  return rtl ? Icons.chevron_left : Icons.chevron_right;
 }
 
 class _Wordmark extends StatelessWidget {

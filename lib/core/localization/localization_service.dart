@@ -113,6 +113,8 @@ class LocalizationService {
     },
     'votes_count': {'en': '%n votes', 'ar': '%n تصويت'},
     'where_to_watch': {'en': 'Where to watch', 'ar': 'يتشاف فين'},
+    'collapse_menu': {'en': 'Collapse menu', 'ar': 'اطوِ القائمة'},
+    'expand_menu': {'en': 'Expand menu', 'ar': 'وسّع القائمة'},
     'included': {'en': 'Included', 'ar': 'ضمن الاشتراك'},
     'free': {'en': 'Free', 'ar': 'مجاني'},
     'with_ads': {'en': 'With ads', 'ar': 'بإعلانات'},
