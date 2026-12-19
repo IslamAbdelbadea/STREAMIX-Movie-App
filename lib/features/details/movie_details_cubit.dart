@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/error_messages.dart';
+import '../../core/sensitive_content.dart';
 import '../../data/models/movie.dart';
 import '../../data/recommender/streamix_model.dart';
 import '../../data/models/movie_details.dart';
@@ -22,6 +23,7 @@ class DetailsState {
     this.similarFromModel,
     this.providers,
     this.providersStatus = ProvidersStatus.loading,
+    this.hiddenByFilter = false,
   });
 
   final MovieDetails? details;
@@ -37,6 +39,10 @@ class DetailsState {
 
   final ProvidersStatus providersStatus;
 
+  /// True when the sensitive-content filter hides this title. The page then
+  /// shows a short notice instead of the film.
+  final bool hiddenByFilter;
+
   /// Two async paths write this state: the provider lookup and the on-device
   /// model row. Each one merges into what is already there, so whichever
   /// answers last cannot wipe the other.
@@ -48,6 +54,7 @@ class DetailsState {
     List<Movie>? similarFromModel,
     WatchProviders? providers,
     ProvidersStatus? providersStatus,
+    bool? hiddenByFilter,
   }) {
     return DetailsState(
       details: details ?? this.details,
@@ -56,6 +63,7 @@ class DetailsState {
       similarFromModel: similarFromModel ?? this.similarFromModel,
       providers: providers ?? this.providers,
       providersStatus: providersStatus ?? this.providersStatus,
+      hiddenByFilter: hiddenByFilter ?? this.hiddenByFilter,
     );
   }
 }
@@ -104,6 +112,18 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     }
     if (isClosed) return;
 
+    // A title the filter hides must not open even when its id is known: the
+    // search results, a person's filmography and the cross-kind row can all
+    // hand one over.
+    if (SensitiveContentService().isEnabled) {
+      final hidden = details.movie.adult || await _repository.isSensitive(movieId, isTv: isTv);
+      if (isClosed) return;
+      if (hidden) {
+        emit(state.copyWith(isLoading: false, hiddenByFilter: true));
+        return;
+      }
+    }
+
     emit(state.copyWith(details: details, isLoading: false));
 
     unawaited(_loadProviders());
@@ -124,7 +144,7 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
         recommendations.map((r) => r.tmdbId).toList(),
       );
       if (movies.isEmpty || isClosed) return;
-      emit(state.copyWith(similarFromModel: movies));
+      emit(state.copyWith(similarFromModel: await _repository.filterSensitive(movies)));
     } catch (error) {
       // The TMDb list is already on screen; the model is the better row, not the only one.
       debugPrint('Model similar row skipped: $error');

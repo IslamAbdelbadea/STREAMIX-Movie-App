@@ -3,6 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/config/api_config.dart';
 import 'package:streamix/core/sensitive_content.dart';
 import 'package:streamix/data/models/movie.dart';
+import 'package:streamix/data/models/movie_details.dart';
+import 'package:streamix/data/models/watch_providers.dart';
+import 'package:streamix/features/details/movie_details_cubit.dart';
+import 'package:streamix/data/tmdb/movie_repository.dart';
 import 'package:streamix/data/tmdb/sensitive_gate.dart';
 import 'package:streamix/data/tmdb/tmdb_client.dart';
 
@@ -42,6 +46,36 @@ class _FakeClient extends TmdbClient {
     }
     return {'results': [], 'keywords': []};
   }
+}
+
+/// A repository whose one film is sensitive, so the page must refuse it.
+class _HiddenFilmRepository extends MovieRepository {
+  int detailsCalls = 0;
+
+  @override
+  Future<bool> isSensitive(int id, {bool isTv = false}) async => true;
+
+  @override
+  Future<MovieDetails> details(int movieId, {bool isTv = false}) async {
+    detailsCalls++;
+    return const MovieDetails(
+      movie: Movie(id: 1, title: 'Rated R'),
+      cast: [],
+      videos: [],
+      similar: [],
+    );
+  }
+
+  @override
+  Future<WatchProviders> watchProviders(
+    int movieId, {
+    String region = 'EG',
+    bool isTv = false,
+  }) async =>
+      const WatchProviders(region: 'EG', providers: []);
+
+  @override
+  Future<List<Movie>> byIds(List<int> tmdbIds) async => const [];
 }
 
 void main() {
@@ -98,6 +132,34 @@ void main() {
       SensitiveContentService().resetForTesting();
       await SensitiveContentService().init();
       expect(SensitiveContentService().isEnabled, isTrue);
+    });
+  });
+
+  group('the details page', () {
+    test('a title the filter hides does not open, even by id', () async {
+      await SensitiveContentService().setEnabled(true);
+      final repository = _HiddenFilmRepository();
+      final cubit = MovieDetailsCubit(repository, 1);
+
+      await cubit.load();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(cubit.state.hiddenByFilter, isTrue);
+      expect(cubit.state.details, isNull,
+          reason: 'nothing of the film is shown when the filter hides it');
+      await cubit.close();
+    });
+
+    test('with the filter off the same title opens normally', () async {
+      final repository = _HiddenFilmRepository();
+      final cubit = MovieDetailsCubit(repository, 1);
+
+      await cubit.load();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(cubit.state.hiddenByFilter, isFalse);
+      expect(cubit.state.details, isNotNull);
+      await cubit.close();
     });
   });
 

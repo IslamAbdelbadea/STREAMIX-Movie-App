@@ -73,6 +73,10 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
           final details = state.details;
           final movie = details?.movie ?? widget.movie;
 
+          if (state.hiddenByFilter) {
+            return AppContent(maxWidth: 760, child: _HiddenByFilter(movie: movie));
+          }
+
           // A pushed route: the shell's rail is not drawn under it, so there is
           // nothing for a rail inset to line up with. The column centres in the
           // window instead of hugging one edge with empty navy beside it.
@@ -185,6 +189,60 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// What a title the content filter hides opens to, so a link, a search result
+/// or a filmography entry can never bypass the setting.
+class _HiddenByFilter extends StatelessWidget {
+  const _HiddenByFilter({required this.movie});
+
+  final Movie movie;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = LocalizationService();
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: AppBackButton(fallbackRoute: MainScreen.routeName),
+            ),
+          ],
+        ),
+        Expanded(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(AppIcons.shield, size: 40, color: scheme.onSurfaceVariant),
+                  const SizedBox(height: 12),
+                  Text(
+                    t.t('hidden_by_filter'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    t.t('hidden_by_filter_note'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

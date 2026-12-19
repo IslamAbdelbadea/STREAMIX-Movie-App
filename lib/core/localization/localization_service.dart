@@ -286,6 +286,14 @@ class LocalizationService {
     },
     'poster_layout': {'en': 'Poster layout', 'ar': 'شكل البوسترات'},
     'sensitive_content': {'en': 'Hide sensitive content', 'ar': 'إخفاء المحتوى الحساس'},
+    'hidden_by_filter': {
+      'en': 'Hidden by your content filter',
+      'ar': 'مخفي بسبب فلتر المحتوى',
+    },
+    'hidden_by_filter_note': {
+      'en': 'You can turn the filter off in Settings.',
+      'ar': 'تقدر توقف الفلتر من الإعدادات.',
+    },
     'sensitive_content_note': {
       'en': 'Hides sexual and sexual-violent titles from search, browse and every row.',
       'ar': 'يخفي الأعمال الجنسية والعنيفة جنسيًا من البحث والاستعراض وكل الصفوف.',
