@@ -29,7 +29,7 @@ class _Fake extends MovieRepository {
   Future<MovieDetails> details(int movieId, {bool isTv = false}) async =>
       const MovieDetails(movie: _film, cast: [], videos: [], similar: []);
   @override
-  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async =>
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG', bool isTv = false}) async =>
       WatchProviders.empty(region);
   @override
   Future<List<Movie>> byIds(List<int> tmdbIds) async => const [];

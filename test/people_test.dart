@@ -84,7 +84,7 @@ class _FakeMovies extends MovieRepository {
       const MovieDetails(movie: _film, cast: [], videos: [], similar: []);
 
   @override
-  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async =>
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG', bool isTv = false}) async =>
       WatchProviders.empty(region);
 }
 

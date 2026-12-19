@@ -33,7 +33,7 @@ class _Fake extends MovieRepository {
         CastMember(id: 1, name: 'Keanu Reeves', character: 'Neo'),
       ], videos: [], similar: []);
   @override
-  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async =>
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG', bool isTv = false}) async =>
       const WatchProviders(region: 'EG', link: null, providers: [
         WatchProvider(id: 8, name: 'Netflix'),
       ]);

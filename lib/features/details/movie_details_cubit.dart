@@ -78,7 +78,8 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
 
   Future<void> _loadProviders() async {
     try {
-      final providers = await _repository.watchProviders(movieId);
+      final providers =
+          await _repository.watchProviders(movieId, isTv: isTv);
       if (isClosed) return;
       emit(state.copyWith(
         providers: providers,

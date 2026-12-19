@@ -69,11 +69,19 @@ class MovieRepository {
   Future<PagedMovies> similar(int movieId, {int page = 1}) =>
       _paged('/movie/$movieId/similar', page: page);
 
-  /// Where this film can be watched, for one country. TMDb answers per
+  /// Where this title can be watched, for one country. TMDb answers per
   /// country and falls back to the US when it has nothing for the region.
-  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async {
+  ///
+  /// Films and series live in separate namespaces with separate provider
+  /// blocks: asking the film endpoint about a series id answers with nothing,
+  /// which is why a series page said it could not check where to watch.
+  Future<WatchProviders> watchProviders(
+    int id, {
+    String region = 'EG',
+    bool isTv = false,
+  }) async {
     final json = await _client.get(
-      '/movie/$movieId/watch/providers',
+      '${isTv ? '/tv' : '/movie'}/$id/watch/providers',
       ttl: ApiConfig.detailCacheTtl,
     );
     return WatchProviders.fromJson(json, region);

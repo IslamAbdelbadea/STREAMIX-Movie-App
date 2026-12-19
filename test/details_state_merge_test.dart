@@ -29,7 +29,7 @@ class _Flaky extends MovieRepository {
       const MovieDetails(movie: _film, cast: [], videos: [], similar: []);
 
   @override
-  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async {
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG', bool isTv = false}) async {
     if (fail) throw Exception('network is down');
     return WatchProviders(region: 'EG', providers: providers);
   }
@@ -50,7 +50,7 @@ class _Fake extends MovieRepository {
       const MovieDetails(movie: _film, cast: [], videos: [], similar: []);
 
   @override
-  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG'}) async {
+  Future<WatchProviders> watchProviders(int movieId, {String region = 'EG', bool isTv = false}) async {
     return const WatchProviders(
       region: 'EG',
       providers: [WatchProvider(id: 8, name: 'Netflix')],
