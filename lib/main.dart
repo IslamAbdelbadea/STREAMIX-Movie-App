@@ -7,6 +7,7 @@ import 'core/firebase_options.dart';
 import 'core/google_auth.dart';
 import 'core/localization/localization_service.dart';
 import 'core/profile_photo.dart';
+import 'core/sensitive_content.dart';
 import 'core/theme/theme_service.dart';
 import 'core/view_mode.dart';
 import 'core/rail_preference.dart';
@@ -32,6 +33,9 @@ Future<void> main() async {
   // needs. A build without it hides the button instead of failing on it.
   GoogleAuth.instance.probe();
   await LibraryRepository.instance.load();
+  // The filter is remembered across launches, and it belongs to whoever is
+  // signed in, the same way the lists do.
+  await SensitiveContentService().init();
   // Lists belong to an account, so a sign-in or sign-out has to move them.
   LibraryRepository.instance.watchAccount();
   await RatingRepository.instance.load();

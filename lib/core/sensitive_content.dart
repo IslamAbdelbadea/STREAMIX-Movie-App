@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,19 +95,61 @@ class SensitiveContentService {
 
   static const String _key = 'sensitive_content_filter';
 
+  /// The choice a phone has before anyone signs in. Its key is the bare one, so
+  /// a choice saved before accounts existed is still the guest one.
+  static const String _guest = 'guest';
+
   final ValueNotifier<bool> _enabled = ValueNotifier<bool>(false);
   SharedPreferences? _prefs;
+
+  /// Whose choice the phone is showing. Two people who sign in on the same
+  /// phone must never inherit each other's filter, so an account keeps its own
+  /// key and the guest keeps the bare one.
+  String _namespace = _guest;
+
+  /// Set in a test to stand in for the signed-in account.
+  @visibleForTesting
+  String? debugUid;
 
   ValueNotifier<bool> get notifier => _enabled;
 
   bool get isEnabled => _enabled.value;
 
+  /// Firebase is optional: the app runs without it, so reading the current user
+  /// must not throw when the app never started.
+  String? get _uid {
+    final debug = debugUid;
+    if (debug != null) return debug;
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String get _storageKey => _namespace == _guest ? _key : '${_key}_$_namespace';
+
   Future<void> init() async {
     try {
       _prefs = await SharedPreferences.getInstance();
-      _enabled.value = _prefs?.getBool(_key) ?? false;
+      _namespace = _uid ?? _guest;
+      _enabled.value = _prefs?.getBool(_storageKey) ?? false;
     } catch (error) {
       debugPrint('Content filter preference was not read: $error');
+    }
+    _watchAccount();
+  }
+
+  /// The account can change without any screen asking: a session restored at
+  /// startup, a sign-out, a sign-in. One listener keeps the choice on the right
+  /// person, the same way the library does.
+  void _watchAccount() {
+    try {
+      FirebaseAuth.instance.authStateChanges().listen((_) {
+        unawaited(onAccountChanged());
+      });
+    } catch (error) {
+      debugPrint('Account changes are not being watched for the filter: $error');
     }
   }
 
@@ -111,10 +157,76 @@ class SensitiveContentService {
     if (_enabled.value != enabled) _enabled.value = enabled;
     try {
       final prefs = _prefs ??= await SharedPreferences.getInstance();
-      await prefs.setBool(_key, enabled);
+      await prefs.setBool(_storageKey, enabled);
     } catch (error) {
       // The choice still holds for this session; only the memory of it is lost.
       debugPrint('Content filter preference was not saved: $error');
+    }
+    await _pushToCloud(enabled);
+  }
+
+  /// Points the filter at whoever is signed in now, and moves a guest's choice
+  /// into the account the first time that account signs in on this phone.
+  /// Returns whether the account changed.
+  Future<bool> onAccountChanged() async {
+    final target = _uid ?? _guest;
+    if (target == _namespace) return false;
+
+    final leavingGuest = _namespace == _guest;
+    final guestChoice = _enabled.value;
+    final guestHadChoice = _prefs?.containsKey(_key) ?? false;
+    _namespace = target;
+
+    var value = _prefs?.getBool(_storageKey) ?? false;
+    final cloud = await _pullFromCloud();
+    if (cloud != null) {
+      value = cloud;
+    } else if (target != _guest && leavingGuest && guestHadChoice) {
+      final flag = '${_key}_guest_moved_$target';
+      if (_prefs?.getBool(flag) != true) {
+        value = guestChoice;
+        await _prefs?.setBool(_storageKey, value);
+        await _prefs?.setBool(flag, true);
+        // The guest keys are emptied, so a second account can never inherit them.
+        await _prefs?.remove(_key);
+        await _pushToCloud(value);
+      }
+    }
+
+    if (_enabled.value != value) _enabled.value = value;
+    return true;
+  }
+
+  /// The account keeps the choice so it follows the person to another phone.
+  Future<void> _pushToCloud(bool enabled) async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .set({_key: enabled, 'updated_at': DateTime.now().toIso8601String()},
+              SetOptions(merge: true))
+          .timeout(const Duration(seconds: 8));
+    } catch (error) {
+      debugPrint('Content filter upload skipped: $error');
+    }
+  }
+
+  Future<bool?> _pullFromCloud() async {
+    final uid = _uid;
+    if (uid == null) return null;
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 6));
+      final value = snapshot.data()?[_key];
+      return value is bool ? value : null;
+    } catch (error) {
+      debugPrint('Content filter download skipped: $error');
+      return null;
     }
   }
 
@@ -122,6 +234,8 @@ class SensitiveContentService {
   void resetForTesting() {
     _enabled.value = false;
     _prefs = null;
+    _namespace = _guest;
+    debugUid = null;
   }
 }
 
