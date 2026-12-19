@@ -69,8 +69,12 @@ class RecommendationsCubit extends Cubit<RecommendationsState> {
     ));
     try {
       final watch = Stopwatch()..start();
+      // Both files are read here, on the first rating that makes a row worth
+      // showing, rather than at startup: a first-time visitor never downloads
+      // them, and the row has its own loading state while they arrive.
+      final model = _collaborative != null ? null : await StreamixModel.ensureLoaded();
       final collaborative = _collaborative?.call(ratings, rowLength) ??
-          StreamixModel.instance?.recommend(
+          model?.recommend(
             ratings: ratings,
             k: rowLength,
             titles: _ratings.titles,

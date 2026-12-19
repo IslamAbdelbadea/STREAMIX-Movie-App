@@ -15,7 +15,6 @@ import 'data/library/library_repository.dart';
 import 'data/local/arabic_poster_store.dart';
 import 'data/local/search_history_repository.dart';
 import 'data/ratings/rating_repository.dart';
-import 'data/recommender/streamix_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,19 +41,12 @@ Future<void> main() async {
   await ArabicPosterStore.instance.load();
   await RatingRepository.instance.load();
   await SearchHistoryRepository.instance.load();
-  await _loadRecommender();
 
+  // Nothing the first screen needs is waited for here any more. The two
+  // recommender files (a 3.7 MB matrix and a 6.8 MB content index) are read
+  // when a row actually needs them, which is after the third rating: a
+  // first-time visitor never downloads either of them before the app paints.
   runApp(const StreamixApp());
-}
-
-/// The recommender is bundled, so this is a file read, not a download.
-Future<void> _loadRecommender() async {
-  try {
-    final model = await StreamixModel.ensureLoaded();
-    debugPrint('Recommender ready: ${model.length} films, ${model.nFactors} factors');
-  } catch (error) {
-    debugPrint('Recommender unavailable: $error');
-  }
 }
 
 /// Firebase is optional at startup: without it the app still browses, searches
