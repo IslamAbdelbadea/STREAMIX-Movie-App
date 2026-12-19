@@ -108,6 +108,12 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
 
     unawaited(_loadProviders());
 
+    // The on-device recommender is built from a film dataset, so it only ever
+    // answers with films. A series id can collide with a film id in its item
+    // space, which would put unrelated films on a series page and hide the
+    // series TMDb actually lists as similar. Series pages keep TMDb's row.
+    if (isTv) return;
+
     final model = StreamixModel.instance;
     if (model == null || !model.contains(movieId)) return;
 

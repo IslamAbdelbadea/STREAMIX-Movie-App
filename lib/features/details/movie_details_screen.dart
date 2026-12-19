@@ -517,7 +517,7 @@ class _Similar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: LocalizationService().t('similar_movies'),
+            title: LocalizationService().t('similar_titles'),
             actionLabel: fromModel ? LocalizationService().t('from_your_model') : null,
           ),
           // Same rule as the home shelves: a strip in the poster layout, a

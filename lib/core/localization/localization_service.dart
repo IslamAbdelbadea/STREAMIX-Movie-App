@@ -387,7 +387,10 @@ class LocalizationService {
     },
     'favorites': {'en': 'Favorites', 'ar': 'المفضلة'},
     'screenshots': {'en': 'Screenshots', 'ar': 'لقطات شاشة'},
-    'similar_movies': {'en': 'Similar Movies', 'ar': 'أفلام مشابهة'},
+    // One row, one name, on films and on series alike: TMDb's similar list
+    // holds titles of the same kind as the page it came from, so calling it
+    // "Similar Movies" was wrong on every series page.
+    'similar_titles': {'en': 'Similar', 'ar': 'مشابه'},
     'summary': {'en': 'Summary', 'ar': 'الملخص'},
     'available_now': {'en': 'Available Now', 'ar': 'متوفر الآن'},
     'watch_now': {'en': 'Watch Now', 'ar': 'شاهد الآن'},
