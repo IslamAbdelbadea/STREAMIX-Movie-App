@@ -17,11 +17,29 @@ void main() {
     expect(l10n.formatDate('1964-09-02'), '2 September 1964');
     expect(l10n.formatDate(null), '');
     l10n.setLocale(const Locale('ar'));
-    expect(l10n.formatDate('1964-09-02'), '٢ سبتمبر ١٩٦٤');
-    // No Latin left in the Arabic date.
-    expect(RegExp(r'[0-9A-Za-z]').hasMatch(l10n.formatDate('1964-09-02')), isFalse);
+    // Latin digits, the same system as the ratings, years and counts beside it.
+    expect(l10n.formatDate('1964-09-02'), '2 سبتمبر 1964');
+    expect(RegExp(r'[٠-٩]').hasMatch(l10n.formatDate('1964-09-02')), isFalse);
+    expect(l10n.formatDate('1964-09-02').contains('سبتمبر'), isTrue);
     // Something that is not a date is left alone rather than mangled.
     expect(l10n.formatDate('unknown'), 'unknown');
+  });
+
+  test('a birthplace on an Arabic page is the country alone', () {
+    l10n.setLocale(const Locale('ar'));
+    expect(l10n.localizePlace('Beirut, Lebanon'), 'لبنان');
+    expect(l10n.localizePlace('London, United Kingdom'), 'المملكة المتحدة');
+    expect(l10n.localizePlace('Cairo, Egypt'), 'مصر');
+    // No country part: left as TMDb sent it.
+    expect(l10n.localizePlace('Beirut'), 'Beirut');
+    // A country we do not hold: not half-translated into a mixed string.
+    expect(l10n.localizePlace('Springfield, Freedonia'), 'Springfield, Freedonia');
+    expect(l10n.localizePlace(null), '');
+  });
+
+  test('an English page leaves the birthplace alone', () {
+    l10n.setLocale(const Locale('en'));
+    expect(l10n.localizePlace('Beirut, Lebanon'), 'Beirut, Lebanon');
   });
 
   test('an Arabic biography loses its citation markers and Latin titles', () {

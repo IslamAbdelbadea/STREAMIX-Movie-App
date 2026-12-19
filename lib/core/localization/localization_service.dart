@@ -715,9 +715,153 @@ class LocalizationService {
     if (year == null || month == null || day == null) return iso;
     if (month < 1 || month > 12) return iso;
     if (_currentLocale.languageCode == 'ar') {
-      return '${arabicDigits('$day')} ${_arabicMonths[month - 1]} ${arabicDigits('$year')}';
+      // Latin digits, like the ratings, years and counts beside it. The app
+      // prints 8.5 and 2011 in Latin digits everywhere, so the date matches
+      // them rather than being the one place that switches system.
+      return '$day ${_arabicMonths[month - 1]} $year';
     }
     return '$day ${_englishMonths[month - 1]} $year';
+  }
+
+  /// Countries as Arabic reads them. Finite and factual: a birthplace arrives
+  /// as "City, Country", TMDb often leaves the country in English, and a
+  /// country name has one right answer where a city transliteration does not.
+  static const Map<String, String> _arabicCountries = {
+    'egypt': 'مصر',
+    'lebanon': 'لبنان',
+    'syria': 'سوريا',
+    'jordan': 'الأردن',
+    'iraq': 'العراق',
+    'saudi arabia': 'السعودية',
+    'united arab emirates': 'الإمارات',
+    'qatar': 'قطر',
+    'kuwait': 'الكويت',
+    'bahrain': 'البحرين',
+    'oman': 'عُمان',
+    'yemen': 'اليمن',
+    'palestine': 'فلسطين',
+    'palestinian territory': 'فلسطين',
+    'israel': 'إسرائيل',
+    'turkey': 'تركيا',
+    'iran': 'إيران',
+    'morocco': 'المغرب',
+    'algeria': 'الجزائر',
+    'tunisia': 'تونس',
+    'libya': 'ليبيا',
+    'sudan': 'السودان',
+    'mauritania': 'موريتانيا',
+    'somalia': 'الصومال',
+    'djibouti': 'جيبوتي',
+    'comoros': 'جزر القمر',
+    'united states of america': 'الولايات المتحدة',
+    'united states': 'الولايات المتحدة',
+    'usa': 'الولايات المتحدة',
+    'canada': 'كندا',
+    'mexico': 'المكسيك',
+    'brazil': 'البرازيل',
+    'argentina': 'الأرجنتين',
+    'chile': 'تشيلي',
+    'colombia': 'كولومبيا',
+    'peru': 'بيرو',
+    'venezuela': 'فنزويلا',
+    'uruguay': 'أوروغواي',
+    'cuba': 'كوبا',
+    'united kingdom': 'المملكة المتحدة',
+    'england': 'إنجلترا',
+    'scotland': 'اسكتلندا',
+    'wales': 'ويلز',
+    'northern ireland': 'أيرلندا الشمالية',
+    'ireland': 'أيرلندا',
+    'france': 'فرنسا',
+    'germany': 'ألمانيا',
+    'italy': 'إيطاليا',
+    'spain': 'إسبانيا',
+    'portugal': 'البرتغال',
+    'netherlands': 'هولندا',
+    'belgium': 'بلجيكا',
+    'switzerland': 'سويسرا',
+    'austria': 'النمسا',
+    'sweden': 'السويد',
+    'norway': 'النرويج',
+    'denmark': 'الدنمارك',
+    'finland': 'فنلندا',
+    'iceland': 'آيسلندا',
+    'poland': 'بولندا',
+    'czech republic': 'التشيك',
+    'czechia': 'التشيك',
+    'slovakia': 'سلوفاكيا',
+    'hungary': 'المجر',
+    'romania': 'رومانيا',
+    'bulgaria': 'بلغاريا',
+    'greece': 'اليونان',
+    'croatia': 'كرواتيا',
+    'serbia': 'صربيا',
+    'slovenia': 'سلوفينيا',
+    'bosnia and herzegovina': 'البوسنة والهرسك',
+    'albania': 'ألبانيا',
+    'ukraine': 'أوكرانيا',
+    'russia': 'روسيا',
+    'belarus': 'بيلاروسيا',
+    'lithuania': 'ليتوانيا',
+    'latvia': 'لاتفيا',
+    'estonia': 'إستونيا',
+    'georgia': 'جورجيا',
+    'armenia': 'أرمينيا',
+    'azerbaijan': 'أذربيجان',
+    'kazakhstan': 'كازاخستان',
+    'uzbekistan': 'أوزبكستان',
+    'afghanistan': 'أفغانستان',
+    'pakistan': 'باكستان',
+    'india': 'الهند',
+    'bangladesh': 'بنغلاديش',
+    'sri lanka': 'سريلانكا',
+    'nepal': 'نيبال',
+    'china': 'الصين',
+    'hong kong': 'هونغ كونغ',
+    'taiwan': 'تايوان',
+    'japan': 'اليابان',
+    'south korea': 'كوريا الجنوبية',
+    'north korea': 'كوريا الشمالية',
+    'mongolia': 'منغوليا',
+    'vietnam': 'فيتنام',
+    'thailand': 'تايلاند',
+    'malaysia': 'ماليزيا',
+    'singapore': 'سنغافورة',
+    'indonesia': 'إندونيسيا',
+    'philippines': 'الفلبين',
+    'cambodia': 'كمبوديا',
+    'myanmar': 'ميانمار',
+    'australia': 'أستراليا',
+    'new zealand': 'نيوزيلندا',
+    'south africa': 'جنوب أفريقيا',
+    'nigeria': 'نيجيريا',
+    'ghana': 'غانا',
+    'kenya': 'كينيا',
+    'ethiopia': 'إثيوبيا',
+    'senegal': 'السنغال',
+    'cameroon': 'الكاميرون',
+    'ivory coast': 'ساحل العاج',
+    "cote d'ivoire": 'ساحل العاج',
+    'zimbabwe': 'زيمبابوي',
+    'uganda': 'أوغندا',
+    'tanzania': 'تنزانيا',
+    'angola': 'أنغولا',
+    'mozambique': 'موزمبيق',
+    'democratic republic of the congo': 'الكونغو الديمقراطية',
+    'congo': 'الكونغو',
+  };
+
+  /// A birthplace on an Arabic page: the country alone when we hold its Arabic
+  /// name, because a mixed "Beirut, Lebanon" reads as a defect. A place with no
+  /// country part, or a country we do not hold, is left exactly as TMDb sent it.
+  String localizePlace(String? place) {
+    final value = (place ?? '').trim();
+    if (value.isEmpty) return '';
+    if (_currentLocale.languageCode != 'ar') return value;
+    final parts = value.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    if (parts.length < 2) return value;
+    final country = parts.last.toLowerCase();
+    return _arabicCountries[country] ?? value;
   }
 
   /// A biography fit to read on this page.

@@ -308,7 +308,8 @@ class _Header extends StatelessWidget {
     final facts = [
       if (person.knownFor.isNotEmpty) roleLabel(person.knownFor),
       if (person.birthday != null) t.formatDate(person.birthday),
-      if (person.placeOfBirth != null) person.placeOfBirth!,
+      if (person.placeOfBirth != null && t.localizePlace(person.placeOfBirth).isNotEmpty)
+        t.localizePlace(person.placeOfBirth),
     ];
     final biography = t.cleanBiography(person.biography);
 
