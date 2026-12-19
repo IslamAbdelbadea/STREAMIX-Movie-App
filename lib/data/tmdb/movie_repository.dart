@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
 import '../../core/config/api_config.dart';
 import '../../core/localization/localization_service.dart';
 import '../models/keyword.dart';
@@ -89,6 +93,27 @@ class MovieRepository {
     return WatchProviders.fromJson(json, region);
   }
 
+  /// TMDb's own similar list, made presentable.
+  ///
+  /// Its order is a relevance score with no floor on how obscure a title is, so
+  /// a Marvel page offered a 1987 martial-arts film that shares two tags. The
+  /// list is filtered to titles with a real audience and re-ordered so a
+  /// well-liked, well-known neighbour comes first: how many people have rated a
+  /// film, on a log scale, times how well they rated it. Titles already shown
+  /// elsewhere on the page are dropped by the caller.
+  static const int minVotesForSimilar = 50;
+
+  @visibleForTesting
+  static List<Movie> tidySimilar(List<Movie> movies, {int limit = 12}) {
+    final kept = movies
+        .where((m) => m.voteCount >= minVotesForSimilar && m.voteAverage > 0)
+        .toList();
+    double weight(Movie m) =>
+        math.log(1 + m.voteCount) * (0.5 + 0.5 * (m.voteAverage / 10));
+    kept.sort((a, b) => weight(b).compareTo(weight(a)));
+    return kept.take(limit).toList();
+  }
+
   /// The Arabic poster for one film, or null when TMDb has none.
   ///
   /// The list endpoints return a single poster in one language; only this
@@ -162,13 +187,30 @@ class MovieRepository {
 
     final videos = await videosRequest;
 
+    final collection = json['belongs_to_collection'];
+    final collectionId = collection is Map<String, dynamic>
+        ? (collection['id'] as num?)?.toInt()
+        : null;
+
+    // A film shown in the collection row one screen above is not a similarity.
+    var inCollection = const <int>{};
+    if (collectionId != null) {
+      try {
+        final parts = await collection(collectionId);
+        if (parts != null) inCollection = parts.movies.map((m) => m.id).toSet();
+      } catch (error) {
+        debugPrint('Collection ids unavailable for the similar row: $error');
+      }
+    }
+
     final similarJson = json['similar'] as Map<String, dynamic>?;
-    final similar = ((similarJson?['results'] as List?) ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(Movie.fromJson)
-        .where((m) => m.id > 0 && m.id != movieId)
-        .take(12)
-        .toList();
+    final similar = tidySimilar(
+      ((similarJson?['results'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(Movie.fromJson)
+          .where((m) => m.id > 0 && m.id != movieId && !inCollection.contains(m.id))
+          .toList(),
+    );
 
     final crossKind = await crossKindSimilar(
       movie,
@@ -180,8 +222,6 @@ class MovieRepository {
 
     final seasons = TvSeason.listFrom(json['seasons'] as List?);
 
-    final collection = json['belongs_to_collection'];
-
     return MovieDetails(
       movie: movie,
       cast: cast,
@@ -190,9 +230,7 @@ class MovieRepository {
       crossKind: crossKind,
       seasons: seasons,
       keywords: titleKeywords,
-      collectionId: collection is Map<String, dynamic>
-          ? (collection['id'] as num?)?.toInt()
-          : null,
+      collectionId: collectionId,
       collectionName: collection is Map<String, dynamic>
           ? (collection['name'] as String?)
           : null,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -146,6 +147,12 @@ class StreamixModel {
 
   bool contains(int tmdbId) => _rowByTmdbId.containsKey(tmdbId);
 
+  /// How many ratings the model holds for a film, 0 when it does not know it.
+  int ratingsFor(int tmdbId) {
+    final row = _rowByTmdbId[tmdbId];
+    return row == null ? 0 : ratingsCount[row];
+  }
+
   int? rowForTmdbId(int tmdbId) => _rowByTmdbId[tmdbId];
 
   double confidenceFor(int row) => ratingsCount[row] / (ratingsCount[row] + confidenceK);
@@ -236,10 +243,38 @@ class StreamixModel {
   }
 
   /// The nearest films to one movie, by the learned factors.
+  /// Films with fewer ratings than this never appear in a similar row. The
+  /// factors of a film with a handful of ratings are mostly noise, and a title
+  /// that happens to point the same way as a blockbuster reads as a mistake to
+  /// anyone who knows the catalogue.
+  static const int minRatingsForSimilar = 50;
+
+  /// How much the row leans on how well known a film is, on top of how close it
+  /// is. Pure similarity put an obscure 1987 martial-arts film next to a Marvel
+  /// film because they share "superhero" and "based on comic"; a third of the
+  /// weight on how many people have rated a film is enough to keep the row
+  /// recognisable without turning it into a popularity chart.
+  static const double similarProminenceWeight = 0.2;
+
+  late final double _maxLogRatings = () {
+    var max = 0;
+    for (var i = 0; i < ratingsCount.length; i++) {
+      if (ratingsCount[i] > max) max = ratingsCount[i];
+    }
+    return math.log(1 + max);
+  }();
+
+  /// How well known one item is, 0 to 1 on a log scale.
+  double _prominence(int row) {
+    if (_maxLogRatings <= 0) return 0;
+    return math.log(1 + ratingsCount[row]) / _maxLogRatings;
+  }
+
   List<Recommendation> similarTo({
     required int tmdbId,
     int k = 12,
     Set<int> exclude = const {},
+    bool sameKindOnly = true,
   }) {
     final row = _rowByTmdbId[tmdbId];
     if (row == null) return const [];
@@ -248,8 +283,9 @@ class StreamixModel {
     final base = row * k32;
     final scores = Float64List(length);
     final selfNorm = _normAt(base);
+    final weight = similarProminenceWeight;
     for (var i = 0; i < length; i++) {
-      if (i == row) {
+      if (i == row || ratingsCount[i] < minRatingsForSimilar) {
         scores[i] = -1e9;
         continue;
       }
@@ -259,7 +295,8 @@ class StreamixModel {
         dot += factors[base + j] * factors[other + j];
       }
       final norm = selfNorm * _normAt(other);
-      scores[i] = norm == 0 ? 0 : dot / norm;
+      final similarity = norm == 0 ? 0.0 : dot / norm;
+      scores[i] = similarity * ((1 - weight) + weight * _prominence(i));
     }
 
     final top = _topIndices(scores, k + exclude.length);

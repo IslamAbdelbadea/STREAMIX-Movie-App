@@ -138,7 +138,20 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     if (model == null || !model.contains(movieId)) return;
 
     try {
-      final recommendations = model.similarTo(tmdbId: movieId, k: 12);
+      // A film already in the collection row one screen above is not a
+      // similarity, it is a repeat.
+      final exclude = <int>{};
+      final collectionId = details.collectionId;
+      if (collectionId != null) {
+        try {
+          final parts = await _repository.collection(collectionId);
+          if (parts != null) exclude.addAll(parts.movies.map((m) => m.id));
+        } catch (error) {
+          debugPrint('Collection row ids unavailable for the similar row: $error');
+        }
+      }
+      final recommendations =
+          model.similarTo(tmdbId: movieId, k: 12, exclude: exclude);
       if (recommendations.isEmpty) return;
       final movies = await _repository.byIds(
         recommendations.map((r) => r.tmdbId).toList(),

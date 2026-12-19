@@ -91,6 +91,32 @@ void main() {
     expect(similar.any((r) => r.tmdbId == 862), isFalse);
   });
 
+  test('a similar row never offers a film nobody has rated', () {
+    final similar = model.similarTo(tmdbId: 862, k: 12);
+    for (final row in similar) {
+      expect(
+        model.ratingsFor(row.tmdbId),
+        greaterThanOrEqualTo(StreamixModel.minRatingsForSimilar),
+        reason: '${row.tmdbId} is below the floor and would read as noise',
+      );
+    }
+  });
+
+  test('a similar row is recognisable, not just tag-adjacent', () {
+    // Toy Story's neighbours should be films people know. Before the
+    // prominence term this row was full of near-unvoted titles.
+    final similar = model.similarTo(tmdbId: 862, k: 6);
+    final counts = similar.map((r) => model.ratingsFor(r.tmdbId)).toList();
+    final median = (counts..sort())[counts.length ~/ 2];
+    expect(median, greaterThan(200),
+        reason: 'the middle of the row should be a film with a real audience: $counts');
+  });
+
+  test('similarTo skips the ids it is told to skip', () {
+    final similar = model.similarTo(tmdbId: 862, k: 12, exclude: const {863, 10193});
+    expect(similar.any((r) => r.tmdbId == 863 || r.tmdbId == 10193), isFalse);
+  });
+
   test('scoring stays fast enough for the main thread', () {
     final watch = Stopwatch()..start();
     model.recommend(ratings: const {862: 5, 13: 4, 603: 5}, k: 12);
