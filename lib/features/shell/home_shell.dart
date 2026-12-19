@@ -11,6 +11,82 @@ import '../home/home_tab.dart';
 import '../profile/profile_screen.dart';
 import '../search/search_tab.dart';
 
+// IndexedStack keeps each tab alive, so switching tabs never re-fetches.
+const List<Widget> _tabs = [
+  HomeTab(),
+  SearchTab(),
+  BrowseTab(),
+  ProfileScreen(),
+];
+
+/// What the shell tells the tab stack: which tab is showing, and in which
+/// language, so a language switch rebuilds every tab in the new one.
+class _ShellScope extends InheritedWidget {
+  const _ShellScope({
+    required this.index,
+    required this.language,
+    required super.child,
+  });
+
+  final int index;
+  final String language;
+
+  static _ShellScope of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_ShellScope>();
+    assert(scope != null, 'the tabs only build under the shell');
+    return scope!;
+  }
+
+  @override
+  bool updateShouldNotify(_ShellScope oldWidget) =>
+      oldWidget.index != index || oldWidget.language != language;
+}
+
+/// The tabs, as the first route of the shell's own navigator, so a page a tab
+/// pushes opens beside the rail instead of on top of the whole app.
+class _TabStack extends StatelessWidget {
+  const _TabStack();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _ShellScope.of(context);
+    // Keyed by language: every tab is rebuilt from scratch on a language
+    // switch, so they all refetch and repaint in the new language at once.
+    return IndexedStack(
+      key: ValueKey('tabs-${scope.language}'),
+      index: scope.index,
+      children: _tabs,
+    );
+  }
+}
+
+/// Counts the routes on the shell's navigator, so the shell knows when a page
+/// is open on top of the tabs.
+class _PageDepth extends NavigatorObserver {
+  _PageDepth(this.onChanged);
+
+  final ValueChanged<int> onChanged;
+  int _depth = 0;
+
+  void _set(int value) {
+    if (value == _depth) return;
+    _depth = value;
+    onChanged(value);
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _set(_depth + 1);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _set(_depth - 1);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _set(_depth - 1);
+}
+
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -22,6 +98,22 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _index = 0;
+
+  /// The shell's own navigator. Pages a tab pushes land here, so the rail and
+  /// the tabs stay where they are while a film or a person is open.
+  final GlobalKey<NavigatorState> _contentNav = GlobalKey<NavigatorState>();
+
+  /// Whether a page is open on top of the tabs. Drives the bottom bar, which
+  /// only belongs on the tabs.
+  final ValueNotifier<bool> _pageOnTop = ValueNotifier<bool>(false);
+
+  /// Whether the back press being dispatched was answered by closing a page in
+  /// the shell. Only true for the duration of that press.
+  bool _pagePopHandled = false;
+
+  late final _PageDepth _depth = _PageDepth((routes) {
+    _pageOnTop.value = routes > 1;
+  });
 
   @override
   void initState() {
@@ -35,6 +127,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void dispose() {
     LocalizationService().localeNotifier.removeListener(_onLocaleChanged);
+    _pageOnTop.dispose();
     super.dispose();
   }
 
@@ -42,23 +135,42 @@ class _MainScreenState extends State<MainScreen> {
     if (mounted) setState(() {});
   }
 
-  // IndexedStack keeps each tab alive, so switching tabs never re-fetches.
-  static const List<Widget> _tabs = [
-    HomeTab(),
-    SearchTab(),
-    BrowseTab(),
-    ProfileScreen(),
-  ];
+  /// Switching tabs from the rail or the bar closes whatever page is open
+  /// first, so the tab someone lands on is the tab they asked for.
+  void _selectTab(int value) {
+    final nav = _contentNav.currentState;
+    if (nav != null && nav.canPop()) nav.popUntil((route) => route.isFirst);
+    setState(() => _index = value);
+  }
 
-  /// The tabs are rebuilt from scratch when the language changes, so every
-  /// screen refetches and repaints in the new language in one go instead of
-  /// leaving the tabs that are already loaded in the old one.
-  Widget _tabStack() {
-    final language = LocalizationService().currentLocale.languageCode;
-    return IndexedStack(
-      key: ValueKey('tabs-$language'),
+  /// The tabs, plus whatever a tab has pushed. A push from inside a tab finds
+  /// this navigator first, so the page opens beside the rail and the rail keeps
+  /// its place and its selection.
+  Widget _content() {
+    return _ShellScope(
       index: _index,
-      children: _tabs,
+      language: LocalizationService().currentLocale.languageCode,
+      child: NavigatorPopHandler<Object?>(
+        onPopWithResult: (_) {
+          final nav = _contentNav.currentState;
+          if (nav == null || !nav.canPop()) return;
+          nav.pop();
+          // Every pop scope in the route hears about the same press, in no
+          // fixed order. This marks the press as spent until the frame ends.
+          _pagePopHandled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _pagePopHandled = false;
+          });
+        },
+        child: Navigator(
+          key: _contentNav,
+          observers: [_depth],
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const _TabStack(),
+          ),
+        ),
+      ),
     );
   }
 
@@ -73,7 +185,17 @@ class _MainScreenState extends State<MainScreen> {
   /// the system button means on a phone. The browser owns that control on the
   /// web, so there the pop is left alone.
   void _onSystemBack(bool didPop, Object? result) {
-    if (didPop || kIsWeb) return;
+    if (didPop) return;
+    // A page inside the shell takes the press first. The shell's own scope is
+    // told about the attempt as well, so it has to step aside both when the
+    // page has already closed and when it is about to.
+    if (_pagePopHandled) {
+      _pagePopHandled = false;
+      return;
+    }
+    final nav = _contentNav.currentState;
+    if (nav != null && nav.canPop()) return;
+    if (kIsWeb) return;
     if (_index != 0) {
       setState(() => _index = 0);
       return;
@@ -125,7 +247,7 @@ class _MainScreenState extends State<MainScreen> {
             children: [
               NavigationRail(
                 selectedIndex: _index,
-                onDestinationSelected: (value) => setState(() => _index = value),
+                onDestinationSelected: _selectTab,
                 extended: size.isExpanded,
                 minExtendedWidth: 190,
                 labelType: size.isExpanded ? NavigationRailLabelType.none : NavigationRailLabelType.all,
@@ -143,30 +265,37 @@ class _MainScreenState extends State<MainScreen> {
                 ],
               ),
               VerticalDivider(width: 1, color: Theme.of(context).colorScheme.outline),
-              Expanded(child: _tabStack()),
+              Expanded(child: _content()),
             ],
           ),
         ),
       );
     }
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: _tabStack(),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        height: 64,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: [
-          for (final d in destinations)
-            NavigationDestination(
-              icon: Icon(d.$2),
-              selectedIcon: Icon(d.$1),
-              label: d.$3,
-            ),
-        ],
+    // A phone has no rail. A page opens over the whole screen the way it does
+    // today, so the bar goes away while one is on top.
+    return ValueListenableBuilder<bool>(
+      valueListenable: _pageOnTop,
+      builder: (context, pageOnTop, _) => Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: _content(),
+        ),
+        bottomNavigationBar: pageOnTop
+            ? null
+            : NavigationBar(
+                selectedIndex: _index,
+                height: 64,
+                onDestinationSelected: _selectTab,
+                destinations: [
+                  for (final d in destinations)
+                    NavigationDestination(
+                      icon: Icon(d.$2),
+                      selectedIcon: Icon(d.$1),
+                      label: d.$3,
+                    ),
+                ],
+              ),
       ),
     );
   }

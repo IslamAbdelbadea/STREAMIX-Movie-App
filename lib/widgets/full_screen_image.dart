@@ -14,9 +14,11 @@ class FullScreenImage extends StatelessWidget {
   final String? url;
   final Object? heroTag;
 
+  /// It opens on the root navigator: a viewer is not a page of the app, so it
+  /// covers the rail instead of sitting beside it.
   static Future<void> open(BuildContext context, {required String? url, Object? heroTag}) {
     if (url == null) return Future<void>.value();
-    return Navigator.of(context).push(
+    return Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder(
         opaque: false,
         barrierColor: Colors.black,

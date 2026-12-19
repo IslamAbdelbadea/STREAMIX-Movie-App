@@ -561,7 +561,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // Back to the library the phone had before anyone signed in.
     await LibraryRepository.instance.onAccountChanged();
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
     );
@@ -569,8 +569,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Signing in is an upgrade from guest, not a replacement for the app:
   /// the shell stays underneath, so backing out of sign-in costs nothing.
+  /// It opens on the root navigator, though, so the rail is not left standing
+  /// beside a focused sign-in form.
   Future<void> _goToLogin() async {
-    final signedIn = await Navigator.of(context).push<bool>(
+    final signedIn = await Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute(builder: (_) => const LoginScreen(popOnSuccess: true)),
     );
     if (!mounted) return;
