@@ -525,8 +525,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _signOut() async {
     try {
       await FirebaseAuth.instance.signOut();
+      // On the web the saved session is restored after the app starts, so a
+      // sign-out that did not really clear it would come back on the next
+      // reload. One retry, then the truth is whatever the auth state says.
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
     } catch (error) {
       debugPrint('Sign out skipped: $error');
+    }
+    // The profile fields are stored on the phone as well as in the account.
+    // Leaving them behind shows the last person's name and photo to a guest.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in [
+        'user_name',
+        'user_email',
+        'user_phone',
+        'user_avatar',
+        'gender',
+        'about_me',
+        'date_of_birth',
+      ]) {
+        await prefs.remove(key);
+      }
+    } catch (error) {
+      debugPrint('Profile fields not cleared: $error');
     }
     // Back to the library the phone had before anyone signed in.
     await LibraryRepository.instance.onAccountChanged();

@@ -510,8 +510,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     // Belongs to the password field above it, so it sits
                     // against it rather than in a row of its own.
+                    // Leading, not trailing: in Arabic it sits on the right
+                    // under the field it belongs to, in English on the left.
                     Align(
-                      alignment: AlignmentDirectional.centerEnd,
+                      alignment: AlignmentDirectional.centerStart,
                       child: TextButton(
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(

@@ -431,13 +431,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     // The last field has to be able to scroll clear of the pinned
                     // footer, so the room at the end is the footer's measured
                     // height rather than a guess that breaks in Arabic.
-                    padding: EdgeInsets.fromLTRB(24, 24, 24, _footerHeight + 8),
+                    padding: EdgeInsets.fromLTRB(24, 8, 24, _footerHeight + 16),
                     child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          SizedBox(height: 20),
                           // The same wordmark as the home header: the mark on its
                           // own read as an unfinished logo at this size.
                           ...[
@@ -454,7 +453,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     letterSpacing: 3,
                                   ),
                             ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 14),
                           ],
                           // Says what this screen is for, under the mark.
                           Text(
@@ -467,12 +466,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               height: 1.35,
                             ),
                           ),
-                          SizedBox(height: 24),
+                          SizedBox(height: 20),
                           // A real photo, picked from the gallery, instead of
                           // three preset faces: the picture someone chooses is
                           // their own, and it is optional.
                           _buildPhotoPicker(),
-                          SizedBox(height: 28),
+                          SizedBox(height: 20),
                           _buildTextField(
                             controller: _nameController,
                             hintText: LocalizationService().t('name'),
@@ -490,7 +489,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               return null;
                             },
                           ),
-                          SizedBox(height: 20),
+                          SizedBox(height: 16),
                           _buildTextField(
                             controller: _emailController,
                             hintText: LocalizationService().t('email'),
@@ -509,7 +508,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               return null;
                             },
                           ),
-                          SizedBox(height: 20),
+                          SizedBox(height: 16),
                           ValueListenableBuilder<bool>(
                             valueListenable: obscurePasswordNotifier,
                             builder: (context, obscurePassword, child) {
@@ -547,7 +546,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               );
                             },
                           ),
-                          SizedBox(height: 20),
+                          SizedBox(height: 16),
                           ValueListenableBuilder<bool>(
                             valueListenable: obscureConfirmPasswordNotifier,
                             builder: (context, obscureConfirmPassword, child) {
@@ -586,7 +585,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               );
                             },
                           ),
-                          SizedBox(height: 20),
+                          SizedBox(height: 16),
                           // The other way in, placed after the form it is an
                           // alternative to, so the screen has one primary
                           // action instead of two.

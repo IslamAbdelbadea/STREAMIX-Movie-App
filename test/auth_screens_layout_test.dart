@@ -78,6 +78,43 @@ void main() {
     });
   }
 
+  for (final language in ['en', 'ar']) {
+    testWidgets('the forgot-password link is leading-aligned: $language',
+        (tester) async {
+      await LocalizationService().init();
+      LocalizationService().setLocale(Locale(language));
+      addTearDown(() => LocalizationService().setLocale(const Locale('en')));
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final isRtl = language == 'ar';
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        // The strings are not enough: the screen has to lay itself out
+        // right to left, the way it does when the app language is Arabic.
+        builder: (context, child) => Directionality(
+          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          child: child!,
+        ),
+        home: const LoginScreen(),
+      ));
+      await tester.pump();
+
+      final field = tester.getRect(find.byType(TextFormField).last);
+      final link = tester.getRect(
+          find.text(LocalizationService().t('forgotPassword')));
+      // Under the field it belongs to, on the side the text starts from.
+      final gapStart = isRtl ? field.right - link.right : link.left - field.left;
+      final gapEnd = isRtl ? link.left - field.left : field.right - link.right;
+      expect(gapStart.abs(), lessThan(12),
+          reason: 'the link sits against the field on the side the text '
+              'starts from in $language');
+      expect(gapEnd, greaterThan(gapStart.abs()),
+          reason: 'it must not hang off the far side in $language');
+    });
+  }
+
   testWidgets('a sign-in screen opened on top of the app offers the way back',
       (tester) async {
     await LocalizationService().init();

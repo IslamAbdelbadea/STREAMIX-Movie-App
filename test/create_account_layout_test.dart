@@ -144,4 +144,46 @@ void main() {
     expect(createBottom, lessThan(guestBottom),
         reason: 'create the account, then the guest way in underneath it');
   });
+
+  for (final size in [const Size(1500, 813), const Size(360, 780), const Size(430, 932)]) {
+    for (final language in ['en', 'ar']) {
+      testWidgets('no row is sliced by the pinned bar: ${size.width}x${size.height} $language',
+          (tester) async => _noRowIsSliced(tester, size, language));
+    }
+  }
+}
+
+/// A pinned bar that slices the last row in half makes the screen look
+/// unfinished, whatever the padding says. At rest the last visible row is
+/// either fully above the bar or fully behind it, never cut through.
+void _noRowIsSliced(WidgetTester tester, Size size, String language) async {
+  await LocalizationService().init();
+  LocalizationService().setLocale(Locale(language));
+  addTearDown(() => LocalizationService().setLocale(const Locale('en')));
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(MaterialApp(
+    theme: AppTheme.dark(),
+    home: const RegisterScreen(),
+    routes: {'Home': (_) => const Scaffold(body: Text('home'))},
+  ));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+
+  final footerTop = tester
+      .getTopLeft(find.widgetWithText(
+          ElevatedButton, LocalizationService().t('create_account')))
+      .dy;
+  final googleTop =
+      tester.getTopLeft(find.text(LocalizationService().t('continue_with_google'))).dy;
+  final googleBottom = tester
+      .getBottomLeft(find.text(LocalizationService().t('continue_with_google')))
+      .dy;
+
+  final sliced = googleTop < footerTop && googleBottom > footerTop;
+  expect(sliced, isFalse,
+      reason: 'the bar cuts the Google row in $language at ${size.width}x${size.height}: '
+          'top $googleTop, bottom $googleBottom, bar starts $footerTop');
 }
