@@ -101,4 +101,26 @@ void main() {
     expect(movies.asked, isNot(contains(1)));
     expect(movies.asked.every((id) => ids.contains(id)), isTrue);
   });
+
+  testWidgets('the session ceiling stops lookups instead of running away',
+      (tester) async {
+    final movies = _FakeMovies();
+    Services.useMovie(movies);
+    LocalizationService().setLocale(const Locale('ar'));
+
+    LocalizedPoster.clearCache();
+    ArabicPosterStore.instance.resetForTesting();
+    await ArabicPosterStore.instance.load();
+    for (var id = 1000; id < 1000 + ArabicPosters.sessionBudget; id++) {
+      LocalizedPoster.prewarm([id], cap: 1);
+    }
+    await tester.pump(const Duration(milliseconds: 900));
+    final spent = movies.asked.length;
+    expect(spent, lessThanOrEqualTo(ArabicPosters.sessionBudget));
+
+    LocalizedPoster.prewarm([999999], cap: 1);
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(movies.asked.length, spent,
+        reason: 'past the ceiling nothing more is requested');
+  });
 }

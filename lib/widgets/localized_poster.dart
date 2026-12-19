@@ -82,6 +82,21 @@ class _LocalizedPosterState extends State<LocalizedPoster> {
 class ArabicPosters {
   static const int prewarmCap = 12;
 
+  /// A ceiling on how many lookups one app session will ever issue, so a
+  /// pathological case cannot run away with the person's data. Normal use never
+  /// comes near it: a cold home load is about 112, and the ceiling only bites
+  /// after several hundred distinct films have been seen in one session.
+  static const int sessionBudget = 600;
+
+  static int _issued = 0;
+
+  /// How many lookups this session has issued. Tests read it.
+  @visibleForTesting
+  static int get issued => _issued;
+
+  @visibleForTesting
+  static void resetBudget() => _issued = 0;
+
   static final Map<int, String?> _cache = {};
   static final Map<int, Future<String?>> _inFlight = {};
   static int _active = 0;
@@ -91,6 +106,7 @@ class ArabicPosters {
   static void clear() {
     _cache.clear();
     _inFlight.clear();
+    _issued = 0;
   }
 
   /// Starts the lookups for a row's first [cap] cards and returns at once. A
@@ -113,6 +129,8 @@ class ArabicPosters {
     if (_cache.containsKey(id)) return Future.value(_cache[id]);
     final existing = _inFlight[id];
     if (existing != null) return existing;
+    if (_issued >= sessionBudget) return Future.value(null);
+    _issued++;
 
     final completer = Completer<String?>();
     _inFlight[id] = completer.future;

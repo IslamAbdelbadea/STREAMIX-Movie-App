@@ -132,7 +132,7 @@ class _Meta extends StatelessWidget {
     final style = MovieCard.metaStyle(context);
     final parts = <String>[
       if (movie.year != null) '${movie.year}',
-      if (movie.runtime != null && movie.runtime! > 0) '${movie.runtime} min',
+      if (movie.runtimeLabel != null) movie.runtimeLabel!,
     ];
 
     return Row(
