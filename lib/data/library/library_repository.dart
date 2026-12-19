@@ -26,6 +26,14 @@ class LibraryRepository extends ChangeNotifier {
   static const String _favoritesKey = 'favorites';
   static const String _historyKey = 'history';
 
+  /// The library a phone has before anyone signs in. Its keys are the bare
+  /// ones, so a library saved before accounts existed is still the guest one.
+  static const String _guest = 'guest';
+
+  /// Set in a test to stand in for the signed-in account.
+  @visibleForTesting
+  String? debugUid;
+
   final Set<int> _watchlist = {};
   final Set<int> _favorites = {};
   final List<int> _history = [];
@@ -38,13 +46,27 @@ class LibraryRepository extends ChangeNotifier {
 
   /// Firebase is optional: the app runs without it, so reading the current user
   /// must not throw when the app never started.
-  String? get _uid {
+  String? get _uid => debugUid ?? _firebaseUid;
+
+  String? get _firebaseUid {
     try {
       return FirebaseAuth.instance.currentUser?.uid;
     } catch (_) {
       return null;
     }
   }
+
+  /// Whose lists the phone is showing. Two people who sign in on the same phone
+  /// must never see each other's films, so every account keeps its own keys and
+  /// a guest keeps the bare ones.
+  String get _namespace => _uid ?? _guest;
+
+  String? _loadedNamespace;
+
+  static String _keyFor(String namespace, String base) =>
+      namespace == _guest ? base : '${base}_$namespace';
+
+  String _key(String base) => _keyFor(_namespace, base);
 
   List<int> get watchlistIds => _watchlist.toList();
   List<int> get favoriteIds => _favorites.toList();
@@ -70,6 +92,8 @@ class LibraryRepository extends ChangeNotifier {
   @visibleForTesting
   void reset() {
     _prefs = null;
+    debugUid = null;
+    _loadedNamespace = null;
     _movies.clear();
     _watchlist.clear();
     _favorites.clear();
@@ -78,6 +102,13 @@ class LibraryRepository extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    _loadedNamespace = _namespace;
+    await _readAll();
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _readAll() async {
     _prefs ??= await SharedPreferences.getInstance();
     _readList(_watchlistKey, (ids) {
       _watchlist
@@ -91,17 +122,51 @@ class LibraryRepository extends ChangeNotifier {
     });
     _readHistory();
     _readMovies();
-    _loaded = true;
+  }
+
+  /// The account can change without any screen asking: a session restored at
+  /// startup, a sign-out, a sign-in from the login screen. One listener keeps
+  /// the lists on the right person.
+  void watchAccount() {
+    try {
+      FirebaseAuth.instance.authStateChanges().listen((_) {
+        unawaited(onAccountChanged());
+      });
+    } catch (error) {
+      debugPrint('Account changes are not being watched: $error');
+    }
+  }
+
+  /// Points the library at whoever is signed in now, and moves a guest library
+  /// into the account the first time that account signs in on this phone.
+  /// Returns whether the account changed.
+  Future<bool> onAccountChanged() async {
+    if (!_loaded) return false;
+    final target = _namespace;
+    if (target == _loadedNamespace) return false;
+    final leavingGuest = _loadedNamespace == _guest;
+    _loadedNamespace = target;
+    await _readAll();
     notifyListeners();
+    if (target == _guest) return true;
+
+    final pulled = await syncFromCloud();
+    final moved = leavingGuest ? await _migrateGuestLists(target) : false;
+    if (moved) {
+      await _readAll();
+      notifyListeners();
+      if (pulled) await _pushListsToCloud();
+    }
+    return true;
   }
 
   void _readList(String key, void Function(List<int>) apply) {
-    final raw = _prefs?.getStringList(key) ?? const <String>[];
+    final raw = _prefs?.getStringList(_key(key)) ?? const <String>[];
     apply(raw.map(int.tryParse).whereType<int>().toList());
   }
 
   void _readHistory() {
-    final raw = _prefs?.getStringList(_historyKey) ?? const <String>[];
+    final raw = _prefs?.getStringList(_key(_historyKey)) ?? const <String>[];
     _history
       ..clear()
       ..addAll(raw.map(int.tryParse).whereType<int>());
@@ -168,7 +233,7 @@ class LibraryRepository extends ChangeNotifier {
       case LibraryList.history:
         _history.removeWhere(ids.contains);
         final prefs = _prefs ??= await SharedPreferences.getInstance();
-        await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+        await prefs.setStringList(_key(_historyKey), _history.map((id) => '$id').toList());
     }
 
     notifyListeners();
@@ -199,7 +264,7 @@ class LibraryRepository extends ChangeNotifier {
         _history.removeWhere(ids.contains);
         _history.insertAll(0, ids);
         final prefs = _prefs ??= await SharedPreferences.getInstance();
-        await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+        await prefs.setStringList(_key(_historyKey), _history.map((id) => '$id').toList());
     }
 
     for (final movie in movies) {
@@ -223,14 +288,14 @@ class LibraryRepository extends ChangeNotifier {
     if (_history.length > 100) _history.removeRange(100, _history.length);
     await _persistMovie(movie);
     final prefs = _prefs ??= await SharedPreferences.getInstance();
-    await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+    await prefs.setStringList(_key(_historyKey), _history.map((id) => '$id').toList());
     notifyListeners();
   }
 
   Future<void> clearHistory() async {
     _history.clear();
     final prefs = _prefs ??= await SharedPreferences.getInstance();
-    await prefs.remove(_historyKey);
+    await prefs.remove(_key(_historyKey));
     notifyListeners();
     final uid = _uid;
     if (uid == null) return;
@@ -242,13 +307,14 @@ class LibraryRepository extends ChangeNotifier {
   }
 
   /// Pulls the cloud lists once after sign-in so a new device sees them.
-  Future<void> syncFromCloud() async {
+  /// Returns whether the account was actually read.
+  Future<bool> syncFromCloud() async {
     final uid = _uid;
-    if (uid == null) return;
+    if (uid == null) return false;
     try {
       final snapshot = await _userDoc(uid).get().timeout(const Duration(seconds: 6));
       final data = snapshot.data();
-      if (data == null) return;
+      if (data == null) return false;
 
       final cloudWatchlist = _ids(data['watchlist']);
       final cloudFavorites = _ids(data['favorites']);
@@ -265,8 +331,10 @@ class LibraryRepository extends ChangeNotifier {
       }
       await _hydrateMovies(uid, {...cloudWatchlist, ...cloudFavorites, ...cloudHistory},
           legacy: data['movieData']);
+      return true;
     } catch (error) {
       debugPrint('Library sync skipped: $error');
+      return false;
     }
   }
 
@@ -291,7 +359,62 @@ class LibraryRepository extends ChangeNotifier {
 
   Future<void> _saveHistory() async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
-    await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+    await prefs.setStringList(_key(_historyKey), _history.map((id) => '$id').toList());
+  }
+
+  /// Moves the guest library into an account, once per account.
+  ///
+  /// The flag is written only when there was something to move, and the guest
+  /// keys are emptied afterwards, so a second account can never inherit them.
+  Future<bool> _migrateGuestLists(String uid) async {
+    final prefs = _prefs ??= await SharedPreferences.getInstance();
+    final flag = 'library_guest_migrated_$uid';
+    if (prefs.getBool(flag) == true) return false;
+
+    final guestWatchlist = prefs.getStringList(_watchlistKey) ?? const <String>[];
+    final guestFavorites = prefs.getStringList(_favoritesKey) ?? const <String>[];
+    final guestHistory = prefs.getStringList(_historyKey) ?? const <String>[];
+    if (guestWatchlist.isEmpty && guestFavorites.isEmpty && guestHistory.isEmpty) {
+      return false;
+    }
+
+    await _appendIds(_keyFor(uid, _watchlistKey), guestWatchlist);
+    await _appendIds(_keyFor(uid, _favoritesKey), guestFavorites);
+    await _appendIds(_keyFor(uid, _historyKey), guestHistory, cap: 100);
+
+    await prefs.remove(_watchlistKey);
+    await prefs.remove(_favoritesKey);
+    await prefs.remove(_historyKey);
+    await prefs.setBool(flag, true);
+    return true;
+  }
+
+  /// Adds ids the key does not already hold, keeping the order it had.
+  Future<void> _appendIds(String key, List<String> incoming, {int? cap}) async {
+    final prefs = _prefs ??= await SharedPreferences.getInstance();
+    final current = prefs.getStringList(key) ?? const <String>[];
+    final added = incoming.where((id) => int.tryParse(id) != null && !current.contains(id));
+    if (added.isEmpty) return;
+    final merged = [...current, ...added];
+    await prefs.setStringList(
+        key, cap != null && merged.length > cap ? merged.sublist(0, cap) : merged);
+  }
+
+  /// The account keeps a copy in the cloud so the films follow the person to
+  /// another phone.
+  Future<void> _pushListsToCloud() async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await _userDoc(uid).set({
+        'watchlist': FieldValue.arrayUnion(_watchlist.toList()),
+        'favorites': FieldValue.arrayUnion(_favorites.toList()),
+        'history': _history,
+        'updated_at': DateTime.now().toIso8601String(),
+      }, SetOptions(merge: true)).timeout(const Duration(seconds: 8));
+    } catch (error) {
+      debugPrint('Library upload skipped: $error');
+    }
   }
 
   /// Brings the films behind the ids onto this phone.
@@ -353,7 +476,7 @@ class LibraryRepository extends ChangeNotifier {
 
   Future<void> _saveList(String key, Set<int> ids) async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
-    await prefs.setStringList(key, ids.map((id) => '$id').toList());
+    await prefs.setStringList(_key(key), ids.map((id) => '$id').toList());
   }
 
   Future<void> _persistMovie(Movie movie, {bool writeToPrefsOnly = false}) async {

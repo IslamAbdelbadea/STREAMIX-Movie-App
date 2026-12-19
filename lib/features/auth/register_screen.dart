@@ -178,10 +178,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           await prefs.setString('user_avatar', 'assets/images/avatar.png');
           // Set gender to not_selected by default
           await prefs.setString('gender', 'not_selected');
-          // Initialize empty lists
-          await prefs.setStringList('watchlist', []);
-          await prefs.setStringList('history', []);
-          await prefs.setStringList('favorites', []);
+          // The lists stay with the library: a new account starts with
+          // whatever this phone had as a guest, not with a wiped library.
         } catch (prefsError) {
           debugPrint('Failed to write SharedPreferences: $prefsError');
         }

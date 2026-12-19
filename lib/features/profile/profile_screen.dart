@@ -75,7 +75,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } catch (_) {
         // Offline or Firestore unavailable: the cached values above still work.
       }
-      await _library.syncFromCloud();
+      // Whoever is signed in owns the lists; switching accounts moves them.
+      final switched = await _library.onAccountChanged();
+      if (!switched) await _library.syncFromCloud();
     }
 
     if (!mounted) return;
@@ -499,6 +501,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (error) {
       debugPrint('Sign out skipped: $error');
     }
+    // Back to the library the phone had before anyone signed in.
+    await LibraryRepository.instance.onAccountChanged();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),

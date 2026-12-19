@@ -25,6 +25,8 @@ Future<void> main() async {
   // needs. A build without it hides the button instead of failing on it.
   GoogleAuth.instance.probe();
   await LibraryRepository.instance.load();
+  // Lists belong to an account, so a sign-in or sign-out has to move them.
+  LibraryRepository.instance.watchAccount();
   await RatingRepository.instance.load();
   await SearchHistoryRepository.instance.load();
   await _loadRecommender();

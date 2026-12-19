@@ -168,23 +168,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     'date_of_birth', userData['date_of_birth'].toString());
               }
 
-              // Fetch user lists from Firestore (optional)
-              try {
-                final watchlist =
-                    List<String>.from(userData['watchlist'] ?? []);
-                final history = List<String>.from(userData['history'] ?? []);
-                final favorites =
-                    List<String>.from(userData['favorites'] ?? []);
-
-                // Save lists to SharedPreferences
-                await prefs.setStringList('watchlist', watchlist);
-                await prefs.setStringList('history', history);
-                await prefs.setStringList('favorites', favorites);
-
-                debugPrint('User lists loaded from Firebase');
-              } catch (e) {
-                debugPrint('Firebase list sync optional: $e');
-              }
+              // The lists are the library's business: it moves them to the
+              // account that just signed in, and never lets one account's
+              // films land in another's.
             }
           }
         } catch (firestoreError) {
