@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/localization/localization_service.dart';
+import '../core/localization/title_script.dart';
 import '../core/theme/app_theme.dart';
 import '../data/models/movie.dart';
 import '../features/details/movie_details_screen.dart';
@@ -89,10 +91,14 @@ class MovieListTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    movie.title,
+                    displayTitle(movie.title, movie.originalTitle,
+                            arabic: LocalizationService().isArabic) ??
+                        movie.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    semanticsLabel: movie.title,
+                    semanticsLabel: displayTitle(movie.title, movie.originalTitle,
+                            arabic: LocalizationService().isArabic) ??
+                        movie.title,
                     style: MovieCard.titleStyle(context).copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/localization/localization_service.dart';
+import '../core/localization/title_script.dart';
 import '../data/models/movie.dart';
 import '../features/details/movie_details_screen.dart';
 import 'localized_poster.dart';
@@ -78,6 +80,14 @@ class MovieCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // A title in a script nobody on this page can read falls back to the
+    // original when that one is readable; the rows drop a card when neither is.
+    final title = displayTitle(
+          movie.title,
+          movie.originalTitle,
+          arabic: LocalizationService().isArabic,
+        ) ??
+        movie.title;
 
     return SizedBox(
       width: width,
@@ -136,11 +146,11 @@ class MovieCard extends StatelessWidget {
               SizedBox(
                 height: titleBoxHeight(context),
                 child: Text(
-                  movie.title,
+                  title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   // A screen reader gets the whole title, not the clipped lines.
-                  semanticsLabel: movie.title,
+                  semanticsLabel: title,
                   style: titleStyle(context),
                 ),
               ),

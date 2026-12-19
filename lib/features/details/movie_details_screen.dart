@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/genres.dart';
 import '../../core/localization/localization_service.dart';
+import '../../core/localization/title_script.dart';
 import 'series_episodes.dart';
 import '../../data/library/library_repository.dart';
 import '../../data/models/movie.dart';
@@ -686,10 +687,19 @@ class _Cast extends StatelessWidget {
 /// matches stay the bulk of it.
 @visibleForTesting
 List<Movie> similarRow({required List<Movie> same, required List<Movie> cross}) {
-  if (cross.isEmpty) return same;
-  if (same.isEmpty) return cross;
-  final cap = (same.length / 2).ceil();
-  return [...same, ...cross.take(cap)];
+  // A card whose title nobody on an Arabic page can read is dropped rather than
+  // drawn: eleven readable cards beat twelve with one in another script.
+  final arabic = LocalizationService().isArabic;
+  List<Movie> readable(List<Movie> movies) => arabic
+      ? movies.where((m) => showsOnArabicPage(m.title, m.originalTitle)).toList()
+      : movies;
+
+  final sameReadable = readable(same);
+  final crossReadable = readable(cross);
+  if (crossReadable.isEmpty) return sameReadable;
+  if (sameReadable.isEmpty) return crossReadable;
+  final cap = (sameReadable.length / 2).ceil();
+  return [...sameReadable, ...crossReadable.take(cap)];
 }
 
 class _Similar extends StatelessWidget {

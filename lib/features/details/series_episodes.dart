@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/localization_service.dart';
+import '../../core/localization/title_script.dart';
 import '../../core/services.dart';
 import '../../data/models/movie_details.dart';
 import '../../widgets/delayed_skeleton.dart';
@@ -287,7 +288,13 @@ class _CollectionRowState extends State<CollectionRow> {
     }
     final parts = _parts;
     if (parts == null) return const SizedBox.shrink();
-    final others = parts.movies.where((m) => m.id != widget.currentMovieId).toList();
+    final arabic = LocalizationService().isArabic;
+    final others = parts.movies
+        .where((m) => m.id != widget.currentMovieId)
+        // A title in a script nobody on an Arabic page can read is dropped
+        // rather than drawn as an unreadable card.
+        .where((m) => !arabic || showsOnArabicPage(m.title, m.originalTitle))
+        .toList();
     if (others.isEmpty) return const SizedBox.shrink();
 
     return Padding(
