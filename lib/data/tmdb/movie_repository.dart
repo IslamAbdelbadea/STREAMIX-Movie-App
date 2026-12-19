@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import '../../core/config/api_config.dart';
+import '../../core/sensitive_content.dart';
 import '../../core/localization/localization_service.dart';
 import '../models/movie.dart';
 import '../models/movie_details.dart';
@@ -193,6 +196,49 @@ class MovieRepository {
           ? (collection['name'] as String?)
           : null,
     );
+  }
+
+  /// The age certification TMDb holds for this title, for the app's region
+  /// first and the United States second, or null when it holds neither.
+  ///
+  /// A film carries its certifications inside release_dates and a series
+  /// inside content_ratings, in country blocks. The value is what the country
+  /// printed - "R", "PG-13", "TV-MA" - not a translation, because that is what
+  /// the person sees on the box and in the cinema.
+  final Map<String, String?> _certifications = {};
+
+  Future<String?> certification(int id, {bool isTv = false}) async {
+    final key = '${isTv ? 'tv' : 'movie'}:$id';
+    if (_certifications.containsKey(key)) return _certifications[key];
+
+    String? found;
+    try {
+      final json = await _client.get(
+        isTv ? '/tv/$id/content_ratings' : '/movie/$id/release_dates',
+        ttl: ApiConfig.detailCacheTtl,
+      );
+      final results = (json['results'] as List?) ?? const [];
+      for (final country in SensitiveContentPolicy.certificationCountries) {
+        for (final entry in results) {
+          if (entry is! Map<String, dynamic>) continue;
+          if (entry['iso_3166_1'] != country) continue;
+          final values = <String>[
+            if (isTv) '${entry['rating'] ?? ''}',
+            for (final release in (entry['release_dates'] as List?) ?? const [])
+              if (release is Map<String, dynamic>) '${release['certification'] ?? ''}',
+          ].map((value) => value.trim()).where((value) => value.isNotEmpty);
+          if (values.isNotEmpty) {
+            found = values.first;
+            break;
+          }
+        }
+        if (found != null) break;
+      }
+    } catch (error) {
+      debugPrint('Certification skipped for $key: $error');
+    }
+    _certifications[key] = found;
+    return found;
   }
 
   /// Titles of the other kind that share this one's genres and keywords.

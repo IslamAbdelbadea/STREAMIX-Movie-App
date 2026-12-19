@@ -88,7 +88,11 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: _FilmHeader(movie: movie, actions: _Actions(movie: movie)),
+                  child: _FilmHeader(
+                    movie: movie,
+                    isTv: widget.isTv,
+                    actions: _Actions(movie: movie),
+                  ),
                 ),
               ),
               if (details != null && details.videos.isNotEmpty)
@@ -311,10 +315,11 @@ class _BackdropAppBar extends StatelessWidget {
 /// rather than only in the wide one. A Row follows the ambient text direction,
 /// so the poster sits on the right in Arabic without a second layout.
 class _FilmHeader extends StatelessWidget {
-  const _FilmHeader({required this.movie, required this.actions});
+  const _FilmHeader({required this.movie, required this.actions, this.isTv = false});
 
   final Movie movie;
   final Widget actions;
+  final bool isTv;
 
   @override
   Widget build(BuildContext context) {
@@ -351,7 +356,7 @@ class _FilmHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _MetaLine(movie: movie),
+                _MetaLine(movie: movie, isTv: isTv),
                 const SizedBox(height: 12),
                 actions,
               ],
@@ -363,10 +368,78 @@ class _FilmHeader extends StatelessWidget {
   }
 }
 
+/// The age certification TMDb holds for this title, drawn as a small outlined
+/// pill in front of the year and the running time.
+///
+/// The value is the country's own mark - "R", "PG-13", "TV-MA" - so it is shown
+/// as TMDb gives it rather than translated; a title TMDb holds no certification
+/// for shows nothing at all instead of a guess.
+class _CertificationPill extends StatefulWidget {
+  const _CertificationPill({required this.id, required this.isTv});
+
+  final int id;
+  final bool isTv;
+
+  @override
+  State<_CertificationPill> createState() => _CertificationPillState();
+}
+
+class _CertificationPillState extends State<_CertificationPill> {
+  String? _rating;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    String? rating;
+    try {
+      rating = await Services.movie.certification(widget.id, isTv: widget.isTv);
+    } catch (_) {
+      rating = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _rating = rating;
+      _done = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rating = _rating;
+    if (!_done || rating == null || rating.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Text(
+          rating,
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.movie});
+  const _MetaLine({required this.movie, this.isTv = false});
 
   final Movie movie;
+  final bool isTv;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +468,8 @@ class _MetaLine extends StatelessWidget {
               starSize: 18,
               textStyle: const TextStyle(fontSize: 15),
             ),
+            if (facts.isNotEmpty)
+              _CertificationPill(id: movie.id, isTv: isTv),
             if (facts.isNotEmpty)
               Expanded(
                 child: Text(
