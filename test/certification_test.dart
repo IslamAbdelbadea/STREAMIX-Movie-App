@@ -40,7 +40,7 @@ void main() {
     expect(await MovieRepository(client: client).certification(1), 'PG-13');
   });
 
-  test('Egypt is asked before the United States', () async {
+  test('Egypt wins when both countries have a mark, and only one is returned', () async {
     final client = _FakeClient({
       '/movie/2/release_dates': {
         'results': [
