@@ -1,3 +1,4 @@
+import '../../core/localization/localization_service.dart';
 import '../../core/config/qa_artwork.dart';
 import 'media_item.dart';
 
@@ -112,6 +113,21 @@ class Credit {
   /// filtered by it without a second request.
   bool get isAnimation => genreIds.contains(16);
 
+  /// What the credit says the person was here: their character, or the plain
+  /// word for an appearance as themselves.
+  String characterLabel(LocalizationService t) =>
+      isSelf ? t.t('self') : character;
+
+  /// TMDb writes "Self", "Self - Host" and so on when the person is on screen
+  /// as themselves - a talk-show guest, an interview, a documentary about them.
+  /// That is not a role, and it must never outrank one.
+  bool get isSelf => character.toLowerCase().startsWith('self');
+
+  /// Talk shows, reality and news: television the person appeared on, as
+  /// opposed to a series they acted in.
+  bool get isTvProgramme =>
+      type == MediaType.tv && genreIds.any((g) => g == 10767 || g == 10764 || g == 10763);
+
   int? get releaseYear => int.tryParse(year ?? '');
 
   /// A rating only counts once enough people have voted on it, the same bar the
@@ -125,7 +141,7 @@ enum CreditSort { newest, topRated, popular }
 
 /// What a filmography is narrowed to. Animation comes from the credit's own
 /// genre; TMDb has no theatre category, so there is nothing to offer for plays.
-enum CreditFilter { all, movies, series, animation }
+enum CreditFilter { all, movies, series, tvProgrammes, animation }
 
 class PagedPeople {
   const PagedPeople({required this.people, required this.page, required this.totalPages});
@@ -143,13 +159,23 @@ class PagedPeople {
 }
 
 class PersonCredits {
-  const PersonCredits({required this.person, this.acting = const [], this.crew = const []});
+  const PersonCredits({
+    required this.person,
+    this.acting = const [],
+    this.crew = const [],
+    this.self = const [],
+  });
 
   final Person person;
   final List<Credit> acting;
   final List<Credit> crew;
 
-  bool get isEmpty => acting.isEmpty && crew.isEmpty;
+  /// Appearances as themselves - a talk-show guest, an interview, a
+  /// documentary about them. Not a role, so it gets its own group rather than
+  /// sitting at the end of the acting list and breaking its order.
+  final List<Credit> self;
+
+  bool get isEmpty => acting.isEmpty && crew.isEmpty && self.isEmpty;
 
   /// Newest first, because that is how people read a filmography.
   static List<Credit> byYearDescending(Iterable<Credit> credits) {
@@ -207,7 +233,9 @@ class PersonCredits {
         case CreditFilter.movies:
           return c.type == MediaType.movie;
         case CreditFilter.series:
-          return c.type == MediaType.tv;
+          return c.type == MediaType.tv && !c.isTvProgramme;
+        case CreditFilter.tvProgrammes:
+          return c.isTvProgramme;
         case CreditFilter.animation:
           return c.isAnimation;
       }
@@ -236,6 +264,7 @@ class PersonCredits {
           return b.voteCount.compareTo(a.voteCount);
       }
     });
+
     return list;
   }
 
@@ -258,10 +287,12 @@ class PersonCredits {
         .where((c) => seen.add('${c.type.name}:${c.id}'))
         .toList();
 
+    final allCast = dedupe(cast);
     return PersonCredits(
       person: person,
-      acting: knownForOrder(dedupe(cast)),
+      acting: knownForOrder(allCast.where((c) => !c.isSelf)),
       crew: knownForOrder(dedupe(crew)),
+      self: knownForOrder(allCast.where((c) => c.isSelf)),
     );
   }
 }

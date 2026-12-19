@@ -88,14 +88,26 @@ class _PersonScreenState extends State<PersonScreen> {
             return EmptyView(message: t.t('no_results'), icon: Icons.person_off_outlined);
           }
 
-          final base = _tab == 0 ? credits.acting : credits.crew;
-          final list = PersonCredits.arrange(base, filter: _filter, sort: _sort);
+          // Three groups, in this order. A group the filter empties is hidden
+          // rather than shown as an empty heading.
+          final groups = <(String, List<Credit>)>[
+            (t.t('acting'), credits.acting),
+            (t.t('crew'), credits.crew),
+            (t.t('self_group'), credits.self),
+          ];
+          final shown = <int>[
+            for (var i = 0; i < groups.length; i++)
+              if (PersonCredits.arrange(groups[i].$2, filter: _filter).isNotEmpty) i,
+          ];
+          final active = shown.contains(_tab) ? _tab : (shown.isEmpty ? 0 : shown.first);
+          final list = PersonCredits.arrange(groups[active].$2,
+              filter: _filter, sort: _sort);
           return AppContent(
             maxWidth: 900,
             child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Header(person: credits.person)),
-              SliverToBoxAdapter(child: _tabs(credits)),
+              SliverToBoxAdapter(child: _tabs(groups, shown, active)),
               SliverToBoxAdapter(child: _controls()),
               if (list.isEmpty)
                 SliverFillRemaining(
@@ -173,6 +185,7 @@ class _PersonScreenState extends State<PersonScreen> {
       (CreditFilter.all, t.t('filter_all')),
       (CreditFilter.movies, t.t('films')),
       (CreditFilter.series, t.t('series')),
+      (CreditFilter.tvProgrammes, t.t('filter_tv')),
       (CreditFilter.animation, t.t('animation')),
     ];
 
@@ -243,38 +256,34 @@ class _PersonScreenState extends State<PersonScreen> {
     );
   }
 
-  Widget _tabs(PersonCredits credits) {
-    final t = LocalizationService();
-    final labels = [
-      '${t.t('acting')} (${credits.acting.length})',
-      '${t.t('crew')} (${credits.crew.length})',
-    ];
+  Widget _tabs(List<(String, List<Credit>)> groups, List<int> shown, int active) {
+    final scheme = Theme.of(context).colorScheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
-          for (var i = 0; i < labels.length; i++) ...[
+          for (final i in shown) ...[
             Expanded(
               child: GestureDetector(
                 onTap: () => setState(() => _tab = i),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                   decoration: BoxDecoration(
-                    color: _tab == i
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: active == i
+                        ? scheme.primary
+                        : scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    labels[i],
+                    '${groups[i].$1} (${groups[i].$2.length})',
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: _tab == i
-                          ? Theme.of(context).colorScheme.onPrimary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: active == i
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -282,12 +291,16 @@ class _PersonScreenState extends State<PersonScreen> {
                 ),
               ),
             ),
-            if (i != labels.length - 1) const SizedBox(width: 8),
+            if (i != shown.last) const SizedBox(width: 8),
           ],
         ],
       ),
     );
   }
+
+  /// The order and the narrowing of the filmography. Both sit under the tabs
+  /// because they act on whichever tab is open.
+
 }
 
 /// The person page while it loads, drawn in the shape of the page that is
@@ -500,7 +513,7 @@ class _CreditRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final movie = _movieFor(credit);
     final note = credit.character.isNotEmpty
-        ? credit.character
+        ? credit.characterLabel(LocalizationService())
         : creditJobLabel(LocalizationService(), credit.job);
     return MovieListTile(
       movie: movie,
@@ -544,7 +557,7 @@ class _CreditPoster extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 credit.character.isNotEmpty
-                    ? credit.character
+                    ? credit.characterLabel(LocalizationService())
                     : creditJobLabel(LocalizationService(), credit.job),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

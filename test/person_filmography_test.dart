@@ -72,6 +72,51 @@ void main() {
     expect(list.map((c) => c.title), ['Loud', 'Between', 'Quiet']);
   });
 
+  test('a self appearance is its own group, not the tail of the acting list', () {
+    final credits = PersonCredits.fromJson({
+      'cast': [
+        {'id': 1, 'media_type': 'tv', 'name': 'A talk show', 'character': 'Self - Guest',
+          'first_air_date': '2026-01-01', 'vote_count': 50},
+        {'id': 2, 'media_type': 'movie', 'title': 'A real role', 'character': 'Neo',
+          'release_date': '1999-03-31', 'vote_count': 900},
+      ],
+    }, person: const Person(id: 5, name: 'Someone'));
+
+    expect(credits.acting.map((c) => c.title), ['A real role'],
+        reason: 'a guest spot is not a role and does not sit in the acting group');
+    expect(credits.self.map((c) => c.title), ['A talk show']);
+
+    // Nothing forces them anywhere: the chosen order applies inside the group.
+    final selves = PersonCredits.arrange([
+      credit('Old appearance', year: '1990', character: 'Self'),
+      credit('New appearance', year: '2024', character: 'Self'),
+    ], sort: CreditSort.newest);
+    expect(selves.map((c) => c.title), ['New appearance', 'Old appearance']);
+  });
+
+  test('a self appearance is labelled in the page language', () {
+    l10n.setLocale(const Locale('ar'));
+    expect(credit('x', character: 'Self - Guest').characterLabel(l10n), 'بنفسه');
+    expect(credit('x', character: 'Neo').characterLabel(l10n), 'Neo');
+  });
+
+  test('television programmes are separate from scripted series', () {
+    final all = [
+      credit('A series', type: MediaType.tv, genreIds: const [18, 10765]),
+      credit('A talk show', type: MediaType.tv, genreIds: const [10767]),
+      credit('Reality', type: MediaType.tv, genreIds: const [10764]),
+      credit('The news', type: MediaType.tv, genreIds: const [10763]),
+      credit('An animated series', type: MediaType.tv, genreIds: const [16]),
+    ];
+
+    expect(PersonCredits.arrange(all, filter: CreditFilter.series).map((c) => c.title),
+        ['A series', 'An animated series']);
+    expect(PersonCredits.arrange(all, filter: CreditFilter.tvProgrammes).map((c) => c.title),
+        ['A talk show', 'Reality', 'The news']);
+    expect(PersonCredits.arrange(all, filter: CreditFilter.animation).map((c) => c.title),
+        ['An animated series']);
+  });
+
   test('the filter narrows by media type, and animation by its genre', () {
     final all = [
       credit('A film', year: '2020'),
