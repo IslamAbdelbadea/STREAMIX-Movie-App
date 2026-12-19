@@ -287,7 +287,7 @@ class _MainScreenState extends State<MainScreen> {
                         .t(railExpanded ? 'collapse_menu' : 'expand_menu'),
                     onPressed: () => RailPreferenceService()
                         .setExpanded(!railExpanded),
-                    icon: Icon(_railToggleIcon(context, railExpanded)),
+                    icon: Icon(_railToggleIcon(railExpanded, localizations.isArabic)),
                   ),
                 ),
               ),
@@ -330,12 +330,15 @@ class _MainScreenState extends State<MainScreen> {
 
 /// The chevron points the way the rail will move, which depends on which side
 /// the rail is on: left in English, right in Arabic.
-IconData _railToggleIcon(BuildContext context, bool expanded) {
-  final rtl = Directionality.of(context) == TextDirection.rtl;
+// The rail's side comes from the app's language, not from the ambient
+// Directionality: this widget is built above the Directionality that wraps the
+// shell, so asking it here always answered left-to-right and the Arabic rail
+// showed the English arrow.
+IconData _railToggleIcon(bool expanded, bool arabic) {
   if (expanded) {
-    return rtl ? Icons.chevron_right : Icons.chevron_left;
+    return arabic ? Icons.chevron_right : Icons.chevron_left;
   }
-  return rtl ? Icons.chevron_left : Icons.chevron_right;
+  return arabic ? Icons.chevron_left : Icons.chevron_right;
 }
 
 class _Wordmark extends StatelessWidget {

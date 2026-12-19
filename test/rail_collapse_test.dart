@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/rail_preference.dart';
 import 'package:streamix/core/services.dart';
 import 'package:streamix/data/local/search_history_repository.dart';
@@ -77,7 +78,9 @@ void main() {
   });
 
   Future<void> pumpShell(WidgetTester tester, Size size,
-      {TextDirection direction = TextDirection.ltr}) async {
+      {TextDirection direction = TextDirection.ltr,
+      String language = 'en'}) async {
+    LocalizationService().setLocale(Locale(language));
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -171,15 +174,36 @@ void main() {
 
   testWidgets('the chevron points the way the rail moves, in both directions',
       (tester) async {
-    await pumpShell(tester, const Size(1440, 900));
     Icon icon() => tester.widget<Icon>(find.descendant(
-        of: find.byKey(const ValueKey('rail-toggle')), matching: find.byType(Icon)));
+        of: find.byKey(const ValueKey('rail-toggle')),
+        matching: find.byType(Icon)));
+
+    await pumpShell(tester, const Size(1440, 900));
     expect(icon().icon, Icons.chevron_left,
         reason: 'an English rail sits on the left and collapses to the left');
 
-    await pumpShell(tester, const Size(1440, 900),
-        direction: TextDirection.rtl);
+    await tester.tap(find.byKey(const ValueKey('rail-toggle')));
+    await tester.pumpAndSettle();
+    expect(icon().icon, Icons.chevron_right,
+        reason: 'an English rail that is collapsed opens to the right');
+
+    // The language, not the ambient Directionality, decides: the shell is
+    // built above the Directionality that wraps it, which is how the Arabic
+    // rail ended up with the English arrow.
+    await RailPreferenceService().setExpanded(true);
+    RailPreferenceService().resetForTesting();
+    await RailPreferenceService().init();
+    await pumpShell(tester, const Size(1440, 900), language: 'ar');
+    expect(rail(tester).extended, isTrue);
     expect(icon().icon, Icons.chevron_right,
         reason: 'an Arabic rail sits on the right and collapses to the right');
+
+    await tester.tap(find.byKey(const ValueKey('rail-toggle')));
+    await tester.pumpAndSettle();
+    expect(rail(tester).extended, isFalse);
+    expect(icon().icon, Icons.chevron_left,
+        reason: 'a collapsed Arabic rail opens to the left');
+
+    LocalizationService().setLocale(const Locale('en'));
   });
 }
