@@ -66,6 +66,17 @@ class LibraryRepository extends ChangeNotifier {
   List<Movie> _moviesFor(Iterable<int> ids) =>
       ids.map((id) => _movies[id]).whereType<Movie>().toList();
 
+  /// Forgets everything held in memory, so a test starts from a known phone.
+  @visibleForTesting
+  void reset() {
+    _prefs = null;
+    _movies.clear();
+    _watchlist.clear();
+    _favorites.clear();
+    _history.clear();
+    _loaded = false;
+  }
+
   Future<void> load() async {
     _prefs ??= await SharedPreferences.getInstance();
     _readList(_watchlistKey, (ids) {
@@ -107,7 +118,7 @@ class LibraryRepository extends ChangeNotifier {
       if (raw == null) continue;
       try {
         final json = jsonDecode(raw);
-        if (json is Map<String, dynamic>) _movies[id] = Movie.fromJson(json);
+        if (json is Map<String, dynamic>) _movies[id] = Movie.fromStoredJson(json);
       } catch (error) {
         debugPrint('Saved film $id could not be read: $error');
       }
@@ -241,14 +252,19 @@ class LibraryRepository extends ChangeNotifier {
 
       final cloudWatchlist = _ids(data['watchlist']);
       final cloudFavorites = _ids(data['favorites']);
-      final changed = _merge(_watchlist, cloudWatchlist) | _merge(_favorites, cloudFavorites);
+      final cloudHistory = _ids(data['history']);
+      final changed = _merge(_watchlist, cloudWatchlist) |
+          _merge(_favorites, cloudFavorites) |
+          _mergeHistory(cloudHistory);
 
       if (changed) {
         await _saveList(_watchlistKey, _watchlist);
         await _saveList(_favoritesKey, _favorites);
+        await _saveHistory();
         notifyListeners();
       }
-      await _hydrateMovies(uid, {...cloudWatchlist, ...cloudFavorites});
+      await _hydrateMovies(uid, {...cloudWatchlist, ...cloudFavorites, ...cloudHistory},
+          legacy: data['movieData']);
     } catch (error) {
       debugPrint('Library sync skipped: $error');
     }
@@ -260,9 +276,37 @@ class LibraryRepository extends ChangeNotifier {
     return target.length != before;
   }
 
-  Future<void> _hydrateMovies(String uid, Set<int> ids) async {
-    final missing = ids.where((id) => !_movies.containsKey(id)).take(40).toList();
+  /// History is a list, so it merges by appending what the phone does not have
+  /// yet, in the order the account holds it.
+  bool _mergeHistory(List<int> incoming) {
+    var changed = false;
+    for (final id in incoming) {
+      if (_history.contains(id)) continue;
+      _history.add(id);
+      changed = true;
+    }
+    if (_history.length > 100) _history.removeRange(100, _history.length);
+    return changed;
+  }
+
+  Future<void> _saveHistory() async {
+    final prefs = _prefs ??= await SharedPreferences.getInstance();
+    await prefs.setStringList(_historyKey, _history.map((id) => '$id').toList());
+  }
+
+  /// Brings the films behind the ids onto this phone.
+  ///
+  /// The version before the rebuild kept every film in one map on the account
+  /// document; this one keeps a document per film. An account from back then
+  /// has ids but no film documents, so the lists drew a count and no posters.
+  Future<void> _hydrateMovies(String uid, Set<int> ids, {Object? legacy}) async {
+    final missing = ids.where((id) => !_movies.containsKey(id)).toList();
     if (missing.isEmpty) return;
+
+    if (legacy is Map) await adoptStoredRecords(legacy);
+
+    final stillMissing = missing.where((id) => !_movies.containsKey(id)).take(40).toList();
+    if (stillMissing.isEmpty) return;
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('users')
@@ -273,7 +317,7 @@ class LibraryRepository extends ChangeNotifier {
       for (final doc in snapshot.docs) {
         final id = int.tryParse(doc.id);
         if (id == null || _movies.containsKey(id)) continue;
-        final movie = Movie.fromJson(doc.data());
+        final movie = Movie.fromStoredJson(doc.data());
         _movies[id] = movie;
         await _persistMovie(movie, writeToPrefsOnly: true);
       }
@@ -281,6 +325,25 @@ class LibraryRepository extends ChangeNotifier {
     } catch (error) {
       debugPrint('Library movie sync skipped: $error');
     }
+  }
+
+  /// Reads the films an older version kept in one map on the account document,
+  /// keyed by film id, with the older field names. Returns how many it added.
+  @visibleForTesting
+  Future<int> adoptStoredRecords(Map<dynamic, dynamic> records) async {
+    var adopted = 0;
+    for (final entry in records.entries) {
+      final id = int.tryParse('${entry.key}');
+      final raw = entry.value;
+      if (id == null || raw is! Map) continue;
+      if (_movies.containsKey(id)) continue;
+      final movie = Movie.fromStoredJson(Map<String, dynamic>.from(raw));
+      _movies[id] = movie;
+      await _persistMovie(movie, writeToPrefsOnly: true);
+      adopted++;
+    }
+    if (adopted > 0) notifyListeners();
+    return adopted;
   }
 
   List<int> _ids(dynamic value) {
@@ -294,11 +357,40 @@ class LibraryRepository extends ChangeNotifier {
   }
 
   Future<void> _persistMovie(Movie movie, {bool writeToPrefsOnly = false}) async {
-    _movies[movie.id] = movie;
     final prefs = _prefs ??= await SharedPreferences.getInstance();
+    if (writeToPrefsOnly && await _keepsSavedRecord(movie, prefs)) return;
+    _movies[movie.id] = movie;
     await prefs.setString('movie_json_${movie.id}', jsonEncode(movie.toJson()));
-    if (writeToPrefsOnly) return;
   }
+
+  /// A record coming back from the cloud can be thinner than the one the phone
+  /// already holds. Writing it over the saved one is how a list ends up with a
+  /// count and no posters, so the fuller record wins.
+  Future<bool> _keepsSavedRecord(Movie movie, SharedPreferences prefs) async {
+    final saved = _movies[movie.id];
+    if (saved != null && isFullerRecord(saved, movie)) return true;
+    final raw = prefs.getString('movie_json_${movie.id}');
+    if (raw == null) return false;
+    try {
+      final json = jsonDecode(raw);
+      if (json is Map<String, dynamic>) return isFullerRecord(Movie.fromStoredJson(json), movie);
+    } catch (error) {
+      debugPrint('Saved film ${movie.id} could not be read: $error');
+    }
+    return false;
+  }
+
+  /// Whether [existing] carries more of a film than [candidate] does.
+  @visibleForTesting
+  static bool isFullerRecord(Movie existing, Movie candidate) =>
+      _recordWeight(existing) > _recordWeight(candidate);
+
+  static int _recordWeight(Movie movie) =>
+      (movie.title.isNotEmpty ? 2 : 0) +
+      (movie.posterUrl() != null ? 2 : 0) +
+      (movie.overview.isNotEmpty ? 1 : 0) +
+      (movie.voteAverage > 0 ? 1 : 0) +
+      (movie.releaseDate != null ? 1 : 0);
 
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
       FirebaseFirestore.instance.collection('users').doc(uid);

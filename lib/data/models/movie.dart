@@ -1,5 +1,6 @@
 import '../../core/config/api_config.dart';
 import '../../core/config/qa_artwork.dart';
+import '../../core/genres.dart';
 
 /// One movie as TMDb describes it in list and search responses.
 class Movie {
@@ -18,6 +19,8 @@ class Movie {
     this.originalLanguage = '',
     this.adult = false,
     this.popularity = 0,
+    this.storedPosterUrl,
+    this.storedBackdropUrl,
   });
 
   final int id;
@@ -34,6 +37,12 @@ class Movie {
   final String originalLanguage;
   final bool adult;
   final double popularity;
+
+  /// A full artwork URL saved by the version before the rebuild, which kept a
+  /// complete TMDb address instead of the path. Used only when the film has no
+  /// [posterPath], so a list saved back then still draws its posters.
+  final String? storedPosterUrl;
+  final String? storedBackdropUrl;
 
   factory Movie.fromJson(Map<String, dynamic> json) {
     return Movie(
@@ -54,7 +63,86 @@ class Movie {
       originalLanguage: (json['original_language'] ?? '') as String,
       adult: json['adult'] == true,
       popularity: (json['popularity'] as num?)?.toDouble() ?? 0,
+      storedPosterUrl: _text(json['stored_poster_url']),
+      storedBackdropUrl: _text(json['stored_backdrop_url']),
     );
+  }
+
+  /// Reads a film record saved by this version, or by the version before the
+  /// rebuild.
+  ///
+  /// The old record used different names: a full artwork URL in
+  /// `largeCoverImage`, the overview in `summary`, the rating in `rating` and
+  /// the release year as a plain number. Reading only today's names is why an
+  /// account saved before the rebuild came back with a count and no films.
+  factory Movie.fromStoredJson(Map<String, dynamic> json) {
+    final year = _number(json['year'])?.toInt();
+    final storedYear = year != null && year > 0 ? '$year-01-01' : null;
+    final paths = _numberList(json['genre_ids']);
+
+    return Movie(
+      id: _number(json['id'] ?? json['movie_id'])?.toInt() ?? -1,
+      title: _firstText(json, const ['title', 'titleLong', 'name', 'titleEnglish']) ?? '',
+      originalTitle: _firstText(json, const ['original_title', 'titleEnglish']),
+      overview: _firstText(json, const ['overview', 'summary', 'descriptionFull', 'synopsis']) ?? '',
+      posterPath: _cleanPath(json['poster_path']),
+      backdropPath: _cleanPath(json['backdrop_path']),
+      releaseDate: _cleanDate(json['release_date'] ?? json['first_air_date']) ?? storedYear,
+      voteAverage: _number(json['vote_average'])?.toDouble() ??
+          _number(json['rating'])?.toDouble() ??
+          0,
+      voteCount: _number(json['vote_count'])?.toInt() ?? 0,
+      genreIds: paths.isNotEmpty ? paths : _genreIdsByName(json['genres']),
+      runtime: _number(json['runtime'])?.toInt(),
+      originalLanguage: _firstText(json, const ['original_language', 'language']) ?? '',
+      adult: json['adult'] == true,
+      popularity: _number(json['popularity'])?.toDouble() ?? 0,
+      storedPosterUrl: _firstText(json, const [
+        'stored_poster_url',
+        'largeCoverImage',
+        'mediumCoverImage',
+        'smallCoverImage',
+        'posterUrl',
+        'poster_url',
+      ]),
+      storedBackdropUrl: _firstText(json, const [
+        'stored_backdrop_url',
+        'backgroundImage',
+        'backgroundImageOriginal',
+        'backdrop_url',
+      ]),
+    );
+  }
+
+  static num? _number(dynamic value) => value is num ? value : num.tryParse('${value ?? ''}');
+
+  static String? _text(dynamic value) => value is String && value.isNotEmpty ? value : null;
+
+  static String? _firstText(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = _text(json[key]);
+      if (value != null) return value;
+    }
+    return null;
+  }
+
+  static List<int> _numberList(dynamic value) {
+    if (value is! List) return const [];
+    return value.map(_number).whereType<num>().map((n) => n.toInt()).toList();
+  }
+
+  /// The old record kept genre names; the app speaks TMDb ids.
+  static List<int> _genreIdsByName(dynamic value) {
+    if (value is! List) return const [];
+    final byName = {
+      for (final entry in Genres.byId.entries) entry.value.toLowerCase(): entry.key,
+      'sci-fi': 878,
+    };
+    return value
+        .whereType<String>()
+        .map((name) => byName[name.toLowerCase()])
+        .whereType<int>()
+        .toList();
   }
 
   static String? _cleanPath(dynamic value) {
@@ -84,6 +172,8 @@ class Movie {
         'original_language': originalLanguage,
         'adult': adult,
         'popularity': popularity,
+        'stored_poster_url': storedPosterUrl,
+        'stored_backdrop_url': storedBackdropUrl,
       };
 
   int? get year {
@@ -99,10 +189,16 @@ class Movie {
   bool get hasVotes => voteCount > 0;
 
   String? posterUrl({String size = 'w500'}) => QaArtwork.poster(
-      hasPoster ? '${ApiConfig.tmdbImageBase}/$size$posterPath' : null, id);
+      hasPoster
+          ? '${ApiConfig.tmdbImageBase}/$size$posterPath'
+          : storedPosterUrl,
+      id);
 
   String? backdropUrl({String size = 'w780'}) => QaArtwork.backdrop(
-      hasBackdrop ? '${ApiConfig.tmdbImageBase}/$size$backdropPath' : null, id);
+      hasBackdrop
+          ? '${ApiConfig.tmdbImageBase}/$size$backdropPath'
+          : storedBackdropUrl,
+      id);
 
   String get ratingLabel => voteAverage > 0 ? voteAverage.toStringAsFixed(1) : '—';
 
@@ -136,6 +232,8 @@ class Movie {
       originalLanguage: originalLanguage,
       adult: adult,
       popularity: popularity,
+      storedPosterUrl: storedPosterUrl,
+      storedBackdropUrl: storedBackdropUrl,
     );
   }
 
