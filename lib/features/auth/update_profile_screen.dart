@@ -619,7 +619,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                               _avatarBlock(),
                               const SizedBox(height: AppSpacing.xxl),
                               _sectionLabel(t.t('your_details')),
-                              const SizedBox(height: AppSpacing.sm),
+                              const SizedBox(height: AppSpacing.md),
                               TextField(
                                 controller: _nameController,
                                 textCapitalization: TextCapitalization.words,
@@ -678,7 +678,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                               ),
                               const SizedBox(height: AppSpacing.xxl),
                               _sectionLabel(t.t('account')),
-                              const SizedBox(height: AppSpacing.sm),
+                              const SizedBox(height: AppSpacing.md),
                               _accountCard(t),
                             ],
                           ),
@@ -706,7 +706,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         const SizedBox(height: AppSpacing.sm),
         TextButton.icon(
           onPressed: _chooseAvatar,
-          icon: const Icon(Icons.photo_camera_outlined, size: 18),
+          icon: const Icon(Icons.photo_library_outlined, size: 18),
           label: Text(t.t('change_photo')),
         ),
       ],
@@ -734,8 +734,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         decoration: InputDecoration(labelText: t.t('date_of_birth')),
         child: Row(
           children: [
-            Icon(Icons.cake_outlined, size: 18, color: scheme.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 _dateOfBirth == null ? t.t('select_date') : label,
@@ -778,8 +776,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       child: Column(
         children: [
           ListTile(
-            leading: Icon(Icons.mail_outline_rounded,
-                color: scheme.onSurfaceVariant, size: 20),
             title: Text(
               _emailController.text.isEmpty
                   ? t.t('email')
@@ -791,19 +787,17 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
             subtitle: Text(t.t('email_cannot_change')),
           ),
           if (signedIn) ...[
-            Divider(height: 1, indent: 52, color: scheme.outline),
+            Divider(height: 1, color: scheme.outline),
             _row(
-              icon: Icons.alternate_email_rounded,
               label: t.t('change_email'),
               onTap: _changeEmail,
             ),
-            Divider(height: 1, indent: 52, color: scheme.outline),
+            Divider(height: 1, color: scheme.outline),
             _row(
-              icon: Icons.lock_outline_rounded,
               label: t.t('change_password'),
               onTap: _changePassword,
             ),
-            Divider(height: 1, indent: 52, color: scheme.outline),
+            Divider(height: 1, color: scheme.outline),
             _row(
               icon: AppIcons.delete,
               label: t.t('delete_account'),
@@ -817,9 +811,9 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   }
 
   Widget _row({
-    required IconData icon,
     required String label,
     required VoidCallback onTap,
+    IconData? icon,
     bool destructive = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
@@ -828,7 +822,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       onTap: onTap,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
-      leading: Icon(icon, color: color, size: 20),
+      leading: icon == null ? null : Icon(icon, color: color, size: 20),
       title: Text(
         label,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
