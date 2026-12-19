@@ -40,6 +40,8 @@ class PersonScreen extends StatefulWidget {
 class _PersonScreenState extends State<PersonScreen> {
   late final PersonCubit _cubit;
   int _tab = 0;
+  CreditSort _sort = CreditSort.newest;
+  CreditFilter _filter = CreditFilter.all;
 
   @override
   void initState() {
@@ -86,13 +88,15 @@ class _PersonScreenState extends State<PersonScreen> {
             return EmptyView(message: t.t('no_results'), icon: Icons.person_off_outlined);
           }
 
-          final list = _tab == 0 ? credits.acting : credits.crew;
+          final base = _tab == 0 ? credits.acting : credits.crew;
+          final list = PersonCredits.arrange(base, filter: _filter, sort: _sort);
           return AppContent(
             maxWidth: 900,
             child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Header(person: credits.person)),
               SliverToBoxAdapter(child: _tabs(credits)),
+              SliverToBoxAdapter(child: _controls()),
               if (list.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -135,6 +139,106 @@ class _PersonScreenState extends State<PersonScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// The order and the narrowing of the filmography. Both sit under the tabs
+  /// because they act on whichever tab is open.
+  Widget _controls() {
+    final t = LocalizationService();
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget pill(String label, bool selected, VoidCallback onTap) => InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+
+    final filters = <(CreditFilter, String)>[
+      (CreditFilter.all, t.t('filter_all')),
+      (CreditFilter.movies, t.t('films')),
+      (CreditFilter.series, t.t('series')),
+      (CreditFilter.animation, t.t('animation')),
+    ];
+
+    final sortLabel = switch (_sort) {
+      CreditSort.newest => t.t('sort_newest'),
+      CreditSort.topRated => t.t('sort_rating'),
+      CreditSort.popular => t.t('sort_popular'),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final f in filters) ...[
+                    pill(f.$2, _filter == f.$1, () => setState(() => _filter = f.$1)),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<CreditSort>(
+            tooltip: t.t('sort_by'),
+            initialValue: _sort,
+            onSelected: (v) => setState(() => _sort = v),
+            itemBuilder: (context) => [
+              for (final s in CreditSort.values)
+                PopupMenuItem<CreditSort>(
+                  value: s,
+                  child: Text(switch (s) {
+                    CreditSort.newest => t.t('sort_newest'),
+                    CreditSort.topRated => t.t('sort_rating'),
+                    CreditSort.popular => t.t('sort_popular'),
+                  }),
+                ),
+            ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.swap_vert, size: 15, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 5),
+                  Text(
+                    sortLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -366,6 +470,27 @@ Movie _movieFor(Credit credit) => Movie(
       voteAverage: credit.voteAverage,
     );
 
+/// What the credit was for, in the app's language. TMDb sends the job in
+/// English; a job this table does not know is shown as TMDb sent it rather
+/// than guessed at.
+String creditJobLabel(LocalizationService t, String job) {
+  const known = {
+    'Director': 'job_director',
+    'Writer': 'job_writer',
+    'Screenplay': 'job_writer',
+    'Story': 'job_writer',
+    'Producer': 'job_producer',
+    'Executive Producer': 'job_exec_producer',
+    'Director of Photography': 'job_dop',
+    'Editor': 'job_editor',
+    'Original Music Composer': 'job_music',
+    'Novel': 'job_novel',
+    'Author': 'job_novel',
+  };
+  final key = known[job];
+  return key == null ? job : t.t(key);
+}
+
 class _CreditRow extends StatelessWidget {
   const _CreditRow({required this.credit});
 
@@ -374,7 +499,9 @@ class _CreditRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final movie = _movieFor(credit);
-    final note = credit.character.isNotEmpty ? credit.character : credit.job;
+    final note = credit.character.isNotEmpty
+        ? credit.character
+        : creditJobLabel(LocalizationService(), credit.job);
     return MovieListTile(
       movie: movie,
       note: note,
@@ -416,7 +543,9 @@ class _CreditPoster extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
-                credit.role,
+                credit.character.isNotEmpty
+                    ? credit.character
+                    : creditJobLabel(LocalizationService(), credit.job),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11, height: 1.2),

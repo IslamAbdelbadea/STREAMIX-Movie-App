@@ -58,6 +58,7 @@ class Credit {
     this.character = '',
     this.job = '',
     this.department = '',
+    this.genreIds = const [],
     this.year,
     this.posterPath,
     this.voteAverage = 0,
@@ -71,6 +72,7 @@ class Credit {
   final String character;
   final String job;
   final String department;
+  final List<int> genreIds;
   final String? year;
   final String? posterPath;
   final double voteAverage;
@@ -86,6 +88,10 @@ class Credit {
       character: (json['character'] ?? '') as String,
       job: (json['job'] ?? '') as String,
       department: (json['department'] ?? '') as String,
+      genreIds: (json['genre_ids'] as List?)
+              ?.map((e) => (e as num).toInt())
+              .toList() ??
+          const [],
       year: (date != null && date.length >= 4) ? date.substring(0, 4) : null,
       posterPath: (json['poster_path'] as String?)?.isNotEmpty == true
           ? json['poster_path'] as String
@@ -101,7 +107,25 @@ class Credit {
 
   /// What the person did here: their character when acting, their job otherwise.
   String get role => character.isNotEmpty ? character : job;
+
+  /// Animation is a genre on the credit itself, so a filmography can be
+  /// filtered by it without a second request.
+  bool get isAnimation => genreIds.contains(16);
+
+  int? get releaseYear => int.tryParse(year ?? '');
+
+  /// A rating only counts once enough people have voted on it, the same bar the
+  /// rest of the app uses before it shows a score.
+  bool get hasRating => voteCount >= 10;
 }
+
+/// How a filmography is ordered. Missing dates and missing ratings go to the
+/// end of the list rather than dropping the credit out of it.
+enum CreditSort { newest, topRated, popular }
+
+/// What a filmography is narrowed to. Animation comes from the credit's own
+/// genre; TMDb has no theatre category, so there is nothing to offer for plays.
+enum CreditFilter { all, movies, series, animation }
 
 class PagedPeople {
   const PagedPeople({required this.people, required this.page, required this.totalPages});
@@ -166,6 +190,51 @@ class PersonCredits {
       final byVotes = b.voteCount.compareTo(a.voteCount);
       if (byVotes != 0) return byVotes;
       return (b.year ?? '0').compareTo(a.year ?? '0');
+    });
+    return list;
+  }
+
+  /// The credits a filter keeps, in the order asked for.
+  static List<Credit> arrange(
+    Iterable<Credit> credits, {
+    CreditFilter filter = CreditFilter.all,
+    CreditSort sort = CreditSort.newest,
+  }) {
+    final list = credits.where((c) {
+      switch (filter) {
+        case CreditFilter.all:
+          return true;
+        case CreditFilter.movies:
+          return c.type == MediaType.movie;
+        case CreditFilter.series:
+          return c.type == MediaType.tv;
+        case CreditFilter.animation:
+          return c.isAnimation;
+      }
+    }).toList();
+
+    list.sort((a, b) {
+      switch (sort) {
+        case CreditSort.newest:
+          final ay = a.releaseYear, by = b.releaseYear;
+          if (ay == null && by == null) return b.voteCount.compareTo(a.voteCount);
+          if (ay == null) return 1;
+          if (by == null) return -1;
+          if (ay != by) return by.compareTo(ay);
+          return b.voteCount.compareTo(a.voteCount);
+        case CreditSort.topRated:
+          final ar = a.hasRating, br = b.hasRating;
+          if (!ar && !br) return b.voteCount.compareTo(a.voteCount);
+          if (!ar) return 1;
+          if (!br) return -1;
+          final byScore = b.voteAverage.compareTo(a.voteAverage);
+          if (byScore != 0) return byScore;
+          return b.voteCount.compareTo(a.voteCount);
+        case CreditSort.popular:
+          final byPop = b.popularity.compareTo(a.popularity);
+          if (byPop != 0) return byPop;
+          return b.voteCount.compareTo(a.voteCount);
+      }
     });
     return list;
   }

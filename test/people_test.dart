@@ -133,7 +133,7 @@ void main() {
   testWidgets('the crew tab shows what the person worked on', (tester) async {
     await openPerson(tester);
 
-    await tester.tap(find.textContaining('Crew'));
+    await tester.tap(find.textContaining('Behind the camera'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Producer'), findsOneWidget);
