@@ -61,6 +61,8 @@ class Credit {
     this.year,
     this.posterPath,
     this.voteAverage = 0,
+    this.voteCount = 0,
+    this.popularity = 0,
   });
 
   final int id;
@@ -72,6 +74,8 @@ class Credit {
   final String? year;
   final String? posterPath;
   final double voteAverage;
+  final int voteCount;
+  final double popularity;
 
   factory Credit.fromJson(Map<String, dynamic> json) {
     final date = (json['release_date'] ?? json['first_air_date']) as String?;
@@ -87,6 +91,8 @@ class Credit {
           ? json['poster_path'] as String
           : null,
       voteAverage: (json['vote_average'] as num?)?.toDouble() ?? 0,
+      voteCount: (json['vote_count'] as num?)?.toInt() ?? 0,
+      popularity: (json['popularity'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -128,6 +134,42 @@ class PersonCredits {
     return list;
   }
 
+  /// What a person is known for, not what they are in next.
+  ///
+  /// A filmography sorted by year leads with whatever has not come out yet, so
+  /// the first cells of the page were unreleased titles with no rating and no
+  /// poster. Released titles with real votes come first, most popular first;
+  /// anything else follows, so a page never opens on a placeholder card.
+  static List<Credit> knownForOrder(Iterable<Credit> credits, {int? thisYear}) {
+    final year = thisYear ?? DateTime.now().year;
+    final list = credits.toList();
+    bool released(Credit c) {
+      final y = int.tryParse(c.year ?? '');
+      return y != null && y <= year;
+    }
+
+    bool hasVotes(Credit c) => c.voteCount >= 10;
+
+    int rank(Credit c) {
+      if (released(c) && hasVotes(c) && c.posterPath != null) return 0;
+      if (released(c) && hasVotes(c)) return 1;
+      if (released(c) && c.posterPath != null) return 2;
+      if (released(c)) return 3;
+      return 4;
+    }
+
+    list.sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      if (byRank != 0) return byRank;
+      final byPopularity = b.popularity.compareTo(a.popularity);
+      if (byPopularity != 0) return byPopularity;
+      final byVotes = b.voteCount.compareTo(a.voteCount);
+      if (byVotes != 0) return byVotes;
+      return (b.year ?? '0').compareTo(a.year ?? '0');
+    });
+    return list;
+  }
+
   factory PersonCredits.fromJson(Map<String, dynamic> json, {required Person person}) {
     final cast = ((json['cast'] as List?) ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -149,8 +191,8 @@ class PersonCredits {
 
     return PersonCredits(
       person: person,
-      acting: byYearDescending(dedupe(cast)),
-      crew: byYearDescending(dedupe(crew)),
+      acting: knownForOrder(dedupe(cast)),
+      crew: knownForOrder(dedupe(crew)),
     );
   }
 }

@@ -287,11 +287,30 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final t = LocalizationService();
+    // The role, the date and the place are read on an Arabic page too, so they
+    // go through the same layer as every other label.
+    String roleLabel(String department) {
+      switch (department.toLowerCase()) {
+        case 'acting':
+          return t.t('acting');
+        case 'directing':
+          return t.t('directing');
+        case 'writing':
+          return t.t('writing');
+        case 'production':
+          return t.t('production');
+        default:
+          return t.t('crew');
+      }
+    }
+
     final facts = [
-      if (person.knownFor.isNotEmpty) person.knownFor,
-      if (person.birthday != null) person.birthday!,
+      if (person.knownFor.isNotEmpty) roleLabel(person.knownFor),
+      if (person.birthday != null) t.formatDate(person.birthday),
       if (person.placeOfBirth != null) person.placeOfBirth!,
     ];
+    final biography = t.cleanBiography(person.biography);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -323,10 +342,10 @@ class _Header extends StatelessWidget {
                       style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                     ),
                   ),
-                if (person.biography.isNotEmpty) ...[
+                if (biography.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    person.biography,
+                    biography,
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12, height: 1.4),

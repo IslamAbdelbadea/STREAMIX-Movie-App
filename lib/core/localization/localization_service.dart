@@ -51,6 +51,9 @@ class LocalizationService {
   // Translation map: English and Arabic strings
   static const Map<String, Map<String, String>> translations = {
     'acting': {'en': 'Acting', 'ar': 'تمثيل'},
+    'directing': {'en': 'Directing', 'ar': 'إخراج'},
+    'writing': {'en': 'Writing', 'ar': 'كتابة'},
+    'production': {'en': 'Production', 'ar': 'إنتاج'},
     'crew': {'en': 'Crew', 'ar': 'فريق العمل'},
     'people': {'en': 'People', 'ar': 'أشخاص'},
     'plays': {'en': 'Plays', 'ar': 'مسرحيات'},
@@ -676,6 +679,67 @@ class LocalizationService {
     if (m >= 3 && m <= 10) return 'few';
     if (m >= 11 && m <= 99) return 'many';
     return 'other';
+  }
+
+  static const List<String> _arabicMonths = [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  ];
+
+  static const List<String> _englishMonths = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  /// Arabic-Indic digits, which is how a date reads in Arabic.
+  static String arabicDigits(String value) {
+    const western = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    var out = value;
+    for (var i = 0; i < western.length; i++) {
+      out = out.replaceAll(western[i], arabic[i]);
+    }
+    return out;
+  }
+
+  /// A date the way a person reads it: "2 September 1964" in English,
+  /// "٢ سبتمبر ١٩٦٤" in Arabic. TMDb sends yyyy-mm-dd; anything else is
+  /// returned untouched rather than mangled.
+  String formatDate(String? iso) {
+    if (iso == null || iso.length < 10) return iso ?? '';
+    final parts = iso.substring(0, 10).split('-');
+    if (parts.length != 3) return iso;
+    final year = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final day = int.tryParse(parts[2]);
+    if (year == null || month == null || day == null) return iso;
+    if (month < 1 || month > 12) return iso;
+    if (_currentLocale.languageCode == 'ar') {
+      return '${arabicDigits('$day')} ${_arabicMonths[month - 1]} ${arabicDigits('$year')}';
+    }
+    return '$day ${_englishMonths[month - 1]} $year';
+  }
+
+  /// A biography fit to read on this page.
+  ///
+  /// TMDb's Arabic biographies are often a machine translation carrying the
+  /// bracketed citation markers and the English film titles inline, which comes
+  /// out as scrambled prose on a right-to-left page. The markers go, the Latin
+  /// runs go, and if what is left is too little to read, the page shows no
+  /// biography at all rather than a paragraph of noise.
+  String cleanBiography(String raw) {
+    var text = raw.replaceAll(RegExp(r'\[\s*\d+\s*\]'), ' ');
+    if (_currentLocale.languageCode == 'ar') {
+      text = text.replaceAll(RegExp(r"[A-Za-z][A-Za-z0-9'’\-\.:]*"), ' ');
+      text = text.replaceAll(RegExp(r'\(\s*\)|\[\s*\]'), ' ');
+      text = text.replaceAll(RegExp(r'\s+'), ' ');
+      text = text.replaceAll(RegExp(r'\s+([،,.!؟:])'), r'$1');
+      text = text.trim();
+      final arabic = RegExp(r'[\u0600-\u06FF]').allMatches(text).length;
+      if (arabic < 40) return '';
+      return text;
+    }
+    return text.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   /// A running time, in the reader's language: "2h 30m" in English,
