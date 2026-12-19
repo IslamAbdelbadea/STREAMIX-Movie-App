@@ -197,6 +197,34 @@ class MovieRepository {
     }
   }
 
+  /// The highest-rated films of the last few years, for someone who has not
+  /// rated enough for a personal row.
+  ///
+  /// It is other people's votes, not an editorial list, and it is deliberately
+  /// recent: the page already carries the all-time highest rated row, and a
+  /// second one would say the same thing twice. Eight years and a 3,000-vote
+  /// floor keeps it alive without letting a handful of votes lift a title.
+  Future<List<Movie>> recentTopRated({int years = 8, int limit = 12}) async {
+    final since = DateTime.now().year - years;
+    final json = await _client.get(
+      '/discover/movie',
+      query: {
+        'sort_by': 'vote_average.desc',
+        'vote_count.gte': '3000',
+        'primary_release_date.gte': '$since-01-01',
+        'include_adult': 'false',
+        'page': '1',
+      },
+    );
+    final results = (json['results'] as List?) ?? const [];
+    final movies = results
+        .whereType<Map<String, dynamic>>()
+        .map(Movie.fromJson)
+        .where((m) => m.id > 0 && m.voteCount >= 3000 && m.voteAverage > 0)
+        .toList();
+    return tidySimilar(movies, limit: limit);
+  }
+
   /// TMDb's own similar list, made presentable.
   ///
   /// Its order is a relevance score with no floor on how obscure a title is, so

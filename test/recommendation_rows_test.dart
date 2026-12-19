@@ -26,6 +26,12 @@ class _FakeRepository extends MovieRepository {
   }
 
   @override
+  Future<List<Movie>> recentTopRated({int years = 8, int limit = 12}) async => const [
+        Movie(id: 501, title: 'Recent One', voteCount: 9000, voteAverage: 8.4),
+        Movie(id: 502, title: 'Recent Two', voteCount: 8000, voteAverage: 8.2),
+      ];
+
+  @override
   Future<List<Movie>> filterSensitive(List<Movie> movies) async {
     judged.addAll(movies.map((movie) => movie.id));
     return [
@@ -100,8 +106,54 @@ void main() {
 
     await cubit.refresh();
 
-    expect(cubit.state.hasMovies, isFalse);
+    // No personal row, and the films the model would have proposed are never
+    // fetched; the page fills the gap with the recent highest-rated row.
+    expect(cubit.state.fromRatings, isEmpty);
+    expect(cubit.state.nearYourLikes, isEmpty);
+    expect(cubit.state.recentTopRated, isNotEmpty);
     expect(repository.asked, isEmpty);
+    await cubit.close();
+  });
+
+  test('with no personal row, the recent highest-rated row takes its place', () async {
+    await RatingRepository.instance.clearAll();
+    await RatingRepository.instance.setRating(862, 5);
+    expect(RatingRepository.instance.canRecommend, isFalse);
+
+    final repository = _FakeRepository();
+    final cubit = RecommendationsCubit(repository, RatingRepository.instance);
+
+    await cubit.refresh();
+
+    expect(cubit.state.recentTopRated, isNotEmpty,
+        reason: 'a person who has not rated enough still gets a row');
+    expect(cubit.state.fromRatings, isEmpty);
+    expect(repository.judged, isNotEmpty,
+        reason: 'the row goes through the same content gate as every other row');
+    await cubit.close();
+  });
+
+  test('once the personal row exists, the recent row goes away', () async {
+    await RatingRepository.instance.clearAll();
+    await RatingRepository.instance.setRating(862, 5);
+    await RatingRepository.instance.setRating(863, 5);
+    await RatingRepository.instance.setRating(10193, 5);
+    expect(RatingRepository.instance.canRecommend, isTrue);
+
+    final repository = _FakeRepository();
+    final cubit = RecommendationsCubit(
+      repository,
+      RatingRepository.instance,
+      collaborative: (ratings, k) => const [
+        Recommendation(tmdbId: 11, movieId: 1, score: 3),
+      ],
+      content: (ratings, k) => const [],
+    );
+
+    await cubit.refresh();
+
+    expect(cubit.state.fromRatings, isNotEmpty);
+    expect(cubit.state.recentTopRated, isEmpty);
     await cubit.close();
   });
 }

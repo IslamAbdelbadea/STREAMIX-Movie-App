@@ -578,6 +578,10 @@ class LocalizationService {
     'results': {'en': 'results', 'ar': 'نتائج'},
     'no_results': {'en': 'No results found', 'ar': 'لم يتم العثور على نتائج'},
     'top_rated': {'en': 'Top Rated', 'ar': 'الأعلى تقييماً'},
+    'recent_top_rated': {
+      'en': 'Highest rated in recent years',
+      'ar': 'الأعلى تقييمًا في السنين الأخيرة'
+    },
     // Genres
     'Action': {'en': 'Action', 'ar': 'أكشن'},
     'Comedy': {'en': 'Comedy', 'ar': 'كوميدي'},

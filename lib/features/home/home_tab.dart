@@ -158,6 +158,23 @@ class _HomeTabState extends State<HomeTab> with SensitiveContentAware<HomeTab> {
                       ),
                     ),
                   ),
+                // The all-time list above and this one are a pair: most recent
+                // first, so a 2026 app does not open on a list of 1994 films.
+                SliverToBoxAdapter(
+                  child: BlocBuilder<RecommendationsCubit, RecommendationsState>(
+                    bloc: _recommendations,
+                    builder: (context, state) {
+                      if (state.recentTopRated.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return _MovieRow(
+                        title: LocalizationService().t('recent_top_rated'),
+                        movies: state.recentTopRated,
+                        prewarm: true,
+                      );
+                    },
+                  ),
+                ),
                 if (ready.feed.plays.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _MovieRow(

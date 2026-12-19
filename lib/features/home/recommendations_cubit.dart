@@ -18,16 +18,22 @@ class RecommendationsState {
   const RecommendationsState({
     this.fromRatings = const [],
     this.nearYourLikes = const [],
+    this.recentTopRated = const [],
     this.isLoading = false,
     this.error,
   });
 
   final List<Movie> fromRatings;
   final List<Movie> nearYourLikes;
+
+  /// What the page shows instead of a personal row when there are not enough
+  /// ratings for one: other people's highest-rated recent films.
+  final List<Movie> recentTopRated;
   final bool isLoading;
   final String? error;
 
-  bool get hasMovies => fromRatings.isNotEmpty || nearYourLikes.isNotEmpty;
+  bool get hasMovies =>
+      fromRatings.isNotEmpty || nearYourLikes.isNotEmpty || recentTopRated.isNotEmpty;
 }
 
 /// Turns the person's own ratings into two rows of films, on the device.
@@ -54,9 +60,7 @@ class RecommendationsCubit extends Cubit<RecommendationsState> {
   /// one 32x32 solve and a scan of the item factors.
   Future<void> refresh() async {
     if (!_ratings.canRecommend) {
-      if (state.hasMovies || state.isLoading) {
-        emit(const RecommendationsState());
-      }
+      await _loadRecentTopRated();
       return;
     }
 
@@ -99,7 +103,31 @@ class RecommendationsCubit extends Cubit<RecommendationsState> {
         '${rows[1].length} near your likes in ${watch.elapsedMilliseconds} ms',
       );
       if (isClosed) return;
-      emit(RecommendationsState(fromRatings: rows[0], nearYourLikes: rows[1]));
+      emit(RecommendationsState(
+        fromRatings: rows[0],
+        nearYourLikes: rows[1],
+        recentTopRated: const [],
+      ));
+    } catch (error) {
+      if (isClosed) return;
+      emit(RecommendationsState(error: describeError(error)));
+    }
+  }
+
+  /// The row for someone with no personal row yet. One request, no download:
+  /// the page already carries the all-time list, so this one is the recent one.
+  Future<void> _loadRecentTopRated() async {
+    if (state.recentTopRated.isNotEmpty) return;
+    emit(RecommendationsState(
+      recentTopRated: state.recentTopRated,
+      isLoading: true,
+    ));
+    try {
+      final movies = await _repository.filterSensitive(
+        await _repository.recentTopRated(),
+      );
+      if (isClosed) return;
+      emit(RecommendationsState(recentTopRated: movies));
     } catch (error) {
       if (isClosed) return;
       emit(RecommendationsState(error: describeError(error)));
