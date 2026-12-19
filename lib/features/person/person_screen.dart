@@ -74,20 +74,7 @@ class _PersonScreenState extends State<PersonScreen> {
         bloc: _cubit,
         builder: (context, state) {
           if (state.isLoading) {
-            return const DelayedSkeleton(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Skeleton(height: 140, borderRadius: 16),
-                    SizedBox(height: 12),
-                    Skeleton(height: 18, width: 200),
-                    SizedBox(height: 8),
-                    Skeleton(height: 18, width: 140),
-                  ],
-                ),
-              ),
-            );
+            return const DelayedSkeleton(child: _PersonLoading());
           }
 
           if (state.error != null) {
@@ -196,6 +183,97 @@ class _PersonScreenState extends State<PersonScreen> {
             if (i != labels.length - 1) const SizedBox(width: 8),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The person page while it loads, drawn in the shape of the page that is
+/// coming: the photo block and the text beside it on the same leading edge,
+/// the two tab buttons, then poster cells at the grid's real column width.
+class _PersonLoading extends StatelessWidget {
+  const _PersonLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContent(
+      maxWidth: 900,
+      centered: false,
+      alignWithRail: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : MediaQuery.sizeOf(context).width;
+          const padding = 32.0;
+          const spacing = 12.0;
+          final columns = (((width - padding) / 150).floor()).clamp(2, 12);
+          final cell = (width - padding - (columns - 1) * spacing) / columns;
+          final posterHeight = MovieCard.heightForWidth(context, cell);
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Skeleton(width: 96, height: 144, borderRadius: 14),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Skeleton(height: 18, width: 170),
+                          const SizedBox(height: 10),
+                          const Skeleton(height: 12, width: 130),
+                          const SizedBox(height: 6),
+                          const Skeleton(height: 12, width: 150),
+                          const SizedBox(height: 12),
+                          const Skeleton(height: 10),
+                          const SizedBox(height: 6),
+                          const Skeleton(height: 10),
+                          const SizedBox(height: 6),
+                          const Skeleton(height: 10, width: 220),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const Row(
+                  children: [
+                    Expanded(child: Skeleton(height: 42, borderRadius: 12)),
+                    SizedBox(width: 10),
+                    Expanded(child: Skeleton(height: 42, borderRadius: 12)),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: columns * 2,
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 150,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: 18,
+                    mainAxisExtent: posterHeight + 22,
+                  ),
+                  itemBuilder: (context, index) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Skeleton(height: posterHeight, borderRadius: 12),
+                      const SizedBox(height: 6),
+                      Skeleton(height: 10, width: cell * 0.7),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
