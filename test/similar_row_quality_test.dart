@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:streamix/data/models/keyword.dart';
 import 'package:streamix/data/models/movie.dart';
 import 'package:streamix/data/tmdb/movie_repository.dart';
 
@@ -38,5 +39,35 @@ void main() {
       Movie(id: 1, title: 'Unrated', voteCount: 4000),
     ]);
     expect(kept, isEmpty);
+  });
+
+  keywordPicks();
+}
+
+/// The candidates for a film neither on-device model knows are chosen from
+/// TMDb by its specific tags, not taken from its similar list.
+void keywordPicks() {
+  test('generic tags are dropped before anything is queried', () {
+    final specific = MovieRepository.specificKeywords(const [
+      Keyword(id: 1, name: 'sequel'),
+      Keyword(id: 2, name: 'superhero'),
+      Keyword(id: 3, name: 'marvel cinematic universe (mcu)'),
+      Keyword(id: 4, name: 'multiverse'),
+      Keyword(id: 5, name: 'superhero team'),
+    ]);
+
+    expect(specific.map((k) => k.name), [
+      'marvel cinematic universe (mcu)',
+      'multiverse',
+      'superhero team',
+    ]);
+  });
+
+  test('a film with only generic tags asks for nothing', () {
+    final specific = MovieRepository.specificKeywords(const [
+      Keyword(id: 1, name: 'sequel'),
+      Keyword(id: 2, name: 'based on comic'),
+    ]);
+    expect(specific, isEmpty);
   });
 }

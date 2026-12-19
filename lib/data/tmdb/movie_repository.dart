@@ -93,6 +93,72 @@ class MovieRepository {
     return WatchProviders.fromJson(json, region);
   }
 
+  /// Tags that say almost nothing about what a film is: they are on thousands
+  /// of titles, so matching on them is what filled a Marvel page with sequels
+  /// of Aladdin and Stuart Little. The specificity test is this list, kept
+  /// short on purpose, applied to TMDb's own keyword order.
+  static const Set<String> genericKeywords = {
+    'sequel', 'prequel', 'reboot', 'remake', 'franchise', 'duringcreditsstinger',
+    'aftercreditssting', 'aftercreditsstinger', 'based on novel', 'based on novel or book',
+    'based on comic', 'based on comic book', 'based on true story', 'based on video game',
+    'based on tv series', 'superhero', 'murder', 'violence', 'death',
+    'love', 'friendship', 'family', 'revenge', 'drama', 'action', 'comedy',
+    'coming of age', 'friendship between men', 'male friendship',
+  };
+
+  /// The specific tags for a title, most useful first, with the generic ones
+  /// removed.
+  @visibleForTesting
+  static List<Keyword> specificKeywords(List<Keyword> keywords, {int take = 3}) => [
+        for (final keyword in keywords)
+          if (!genericKeywords.contains(keyword.name.trim().toLowerCase())) keyword,
+      ].take(take).toList();
+
+  /// Films that share a film's specific tags, chosen from TMDb's own catalogue
+  /// rather than from its similar list.
+  ///
+  /// This is the row for a film the content index does not know. TMDb's similar
+  /// list is ordered by a relevance score that a shared "sequel" tag can win, so
+  /// the candidates are picked here instead: discover, restricted to the film's
+  /// two most specific tags, with a vote floor, then ordered by the same
+  /// prominence blend as the rest of the row.
+  Future<List<Movie>> similarByKeywords(
+    List<Keyword> keywords, {
+    required int movieId,
+    Set<int> exclude = const {},
+    int maxItems = 12,
+  }) async {
+    final specific = specificKeywords(keywords);
+    if (specific.isEmpty) return const [];
+    final json = await _client.get(
+      '/discover/movie',
+      query: {
+        'with_keywords': specific.take(2).map((k) => k.id).join('|'),
+        'sort_by': 'popularity.desc',
+        'vote_count.gte': '$minVotesForSimilar',
+        'include_adult': 'false',
+        'page': '1',
+      },
+    );
+    final results = (json['results'] as List?) ?? const [];
+    final seen = <int>{movieId, ...exclude};
+    final seenYearTitle = <String>{};
+    final candidates = <Movie>[];
+    for (final row in results.whereType<Map<String, dynamic>>()) {
+      final movie = Movie.fromJson(row);
+      if (movie.id <= 0 || !seen.add(movie.id)) continue;
+      // The same film can arrive twice under two language entries, and a
+      // franchise can arrive four times. One card per film and one per
+      // franchise-year.
+      final year = movie.year ?? '';
+      final fingerprint =
+          '${(movie.originalTitle ?? movie.title).trim().toLowerCase()}|$year';
+      if (!seenYearTitle.add(fingerprint)) continue;
+      candidates.add(movie);
+    }
+    return tidySimilar(candidates, limit: maxItems);
+  }
+
   /// The title to show on an Arabic page.
   ///
   /// TMDb answers a request for ar-EG with the original title when it has no

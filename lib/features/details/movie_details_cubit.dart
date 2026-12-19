@@ -149,9 +149,7 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
         }
       }
 
-      final ids = await _similarIds(movieId, exclude);
-      if (ids.isEmpty || isClosed) return;
-      final movies = await _repository.byIds(ids);
+      final movies = await _similarMovies(movieId, details, exclude);
       if (movies.isEmpty || isClosed) return;
       emit(state.copyWith(
         similarFromModel: await _repository.filterSensitive(movies),
@@ -163,34 +161,54 @@ class MovieDetailsCubit extends Cubit<DetailsState> {
     }
   }
 
-  /// The ids for the similar row, best source first.
+  /// The films for the similar row, best source first.
   ///
   /// The content index knows what a film is about, which is what "similar"
   /// means, so it answers first. It only covers films up to its build date, so
-  /// the on-device matrix answers for older films it knows, and for anything
-  /// newer the page keeps TMDb's re-ranked list, which is already on screen.
-  Future<List<int>> _similarIds(int movieId, Set<int> exclude) async {
+  /// the on-device matrix answers for older films it knows. For a film neither
+  /// knows, the candidates are chosen from TMDb by the film's specific tags,
+  /// because TMDb's own similar list lets a shared "sequel" tag win. The page
+  /// keeps TMDb's re-ranked list while this runs.
+  Future<List<Movie>> _similarMovies(
+    int movieId,
+    MovieDetails details,
+    Set<int> exclude,
+  ) async {
     final cache = SimilarRowCache.instance;
     final cached = await cache.read(movieId);
     if (cached != null && cached.isNotEmpty) {
-      return cached.where((id) => !exclude.contains(id)).toList();
+      final ids = cached.where((id) => !exclude.contains(id)).toList();
+      if (ids.isNotEmpty) return _repository.byIds(ids);
     }
 
     final index = await ContentRecommender.ensureLoaded();
-    var ids = index?.neighboursOf(movieId, k: 12, exclude: exclude) ?? const <int>[];
-    if (ids.isNotEmpty) {
-      await cache.remember(movieId, ids);
-      return ids;
+    final fromIndex = index?.neighboursOf(movieId, k: 12, exclude: exclude) ?? const <int>[];
+    if (fromIndex.isNotEmpty) {
+      await cache.remember(movieId, fromIndex);
+      return _repository.byIds(fromIndex);
     }
 
     final model = StreamixModel.instance;
     if (model != null && model.contains(movieId)) {
-      ids = model
+      final ids = model
           .similarTo(tmdbId: movieId, k: 12, exclude: exclude)
           .map((r) => r.tmdbId)
           .toList();
-      if (ids.isNotEmpty) await cache.remember(movieId, ids);
+      if (ids.isNotEmpty) {
+        await cache.remember(movieId, ids);
+        return _repository.byIds(ids);
+      }
     }
-    return ids;
+
+    // One discover request, only for a film neither on-device source knows.
+    final picked = await _repository.similarByKeywords(
+      details.keywords,
+      movieId: movieId,
+      exclude: exclude,
+    );
+    if (picked.isNotEmpty) {
+      await cache.remember(movieId, picked.map((m) => m.id).toList());
+    }
+    return picked;
   }
 }
