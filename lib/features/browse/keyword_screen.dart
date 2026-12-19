@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/responsive.dart';
+import '../../core/sensitive_content.dart';
 import '../../core/services.dart';
 import '../../data/models/keyword.dart';
 import '../../data/models/movie.dart';
@@ -45,6 +46,11 @@ class _KeywordScreenState extends State<KeywordScreen> {
   bool _loading = false;
   String? _error;
 
+  /// True when TMDb had titles for this keyword and the content filter hid all
+  /// of them. The empty state then names the filter instead of saying nothing
+  /// was found, because "nothing found" would be a lie.
+  bool _hiddenByFilter = false;
+
   @override
   void initState() {
     super.initState();
@@ -84,6 +90,11 @@ class _KeywordScreenState extends State<KeywordScreen> {
         _hasMore = paged.hasMore;
         final known = _movies.map((movie) => movie.id).toSet();
         _movies.addAll(paged.movies.where((movie) => known.add(movie.id)));
+        if (_movies.isEmpty &&
+            paged.totalResults > 0 &&
+            SensitiveContentService().isEnabled) {
+          _hiddenByFilter = true;
+        }
         _loading = false;
       });
     } catch (error) {
@@ -130,6 +141,12 @@ class _KeywordScreenState extends State<KeywordScreen> {
               if (_loading) {
                 return const DelayedSkeleton(
                   child: MovieCollection(movies: [], skeletonCount: 8),
+                );
+              }
+              if (_hiddenByFilter) {
+                return EmptyView(
+                  message: '${t.t('hidden_by_filter')}\n${t.t('hidden_by_filter_note')}',
+                  icon: Icons.visibility_off_outlined,
                 );
               }
               return EmptyView(

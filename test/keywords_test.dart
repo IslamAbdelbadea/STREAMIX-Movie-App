@@ -1,10 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamix/core/config/api_config.dart';
 import 'package:streamix/data/models/keyword.dart';
 import 'package:streamix/data/tmdb/movie_repository.dart';
+import 'package:streamix/core/localization/localization_service.dart';
+import 'package:streamix/core/services.dart';
+import 'package:streamix/data/models/paged_movies.dart';
 import 'package:streamix/data/tmdb/search_repository.dart';
 import 'package:streamix/data/tmdb/tmdb_client.dart';
+import 'package:streamix/features/browse/keyword_screen.dart';
 import 'package:streamix/core/sensitive_content.dart';
 
 /// Answers the three keyword paths this feature uses and records the calls.
@@ -132,31 +137,55 @@ void main() {
       expect(keywords.first.name, 'keyword 1');
     });
 
-    test('with the filter on, a keyword whose whole page is hidden is dropped', () async {
+    test('suggestions cost one request, even with the filter on', () async {
       final service = SensitiveContentService();
       await service.init();
       await service.setEnabled(true);
-      final repository = SearchRepository(client: _KeywordClient());
+      final client = _KeywordClient();
+      final repository = SearchRepository(client: client);
 
       final keywords = await repository.keywords('time');
 
-      // Keyword 1's only title survives the filter; keyword 2's page is empty,
-      // so its chip would open an empty grid and is not offered.
-      expect(keywords.map((keyword) => keyword.id), [1]);
+      // Name-only: the row never asks what a keyword would return, so it stays
+      // instant and never spends the key on a suggestion.
+      expect(keywords, hasLength(8));
+      expect(client.paths, ['/search/keyword']);
       await service.setEnabled(false);
     });
+  });
+  testWidgets('a grid the filter emptied says so, instead of looking broken',
+      (tester) async {
+    await LocalizationService().init();
+    final service = SensitiveContentService();
+    await service.init();
+    await service.setEnabled(true);
+    Services.useMovie(_EmptyKeywordRepository());
+
+    await tester.pumpWidget(MaterialApp(
+      home: const KeywordScreen(keyword: Keyword(id: 5, name: 'heist')),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    final text = LocalizationService();
+    expect(find.textContaining(text.t('hidden_by_filter')), findsOneWidget);
+    expect(find.textContaining(text.t('hidden_by_filter_note')), findsOneWidget);
+    await service.setEnabled(false);
   });
 }
 
 /// Two suggested keywords: the first has a title in its discover page, the
 /// second has none.
 class _KeywordClient extends TmdbClient {
+  final List<String> paths = [];
+
   @override
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, String>? query,
     Duration ttl = ApiConfig.listCacheTtl,
   }) async {
+    paths.add(path);
     if (path == '/search/keyword') {
       return {
         'results': [
@@ -178,4 +207,11 @@ class _KeywordClient extends TmdbClient {
     }
     return {'results': []};
   }
+}
+
+/// TMDb has titles for the keyword, the filter hides every one of them.
+class _EmptyKeywordRepository extends MovieRepository {
+  @override
+  Future<PagedMovies> byKeyword(int keywordId, {int page = 1, bool isTv = false}) async =>
+      const PagedMovies(movies: [], page: 1, totalPages: 3, totalResults: 60);
 }
