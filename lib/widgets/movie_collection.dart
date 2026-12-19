@@ -5,6 +5,7 @@ import '../core/view_mode.dart';
 import '../data/models/movie.dart';
 import 'movie_list_tile.dart';
 import 'poster_grid.dart';
+import 'delayed_skeleton.dart';
 import 'skeleton.dart';
 
 /// A collection of films drawn in whichever layout the person chose.
@@ -61,6 +62,22 @@ class MovieCollection extends StatelessWidget {
           );
         }
 
+        if (movies.isEmpty && skeletonCount > 0) {
+          // One placeholder per row, shaped like the row it stands in for,
+          // behind the same short beat the rest of the app waits.
+          return DelayedSkeleton(
+            child: ListView.separated(
+              controller: controller,
+              physics: physics,
+              shrinkWrap: shrinkWrap,
+              padding: padding,
+              itemCount: skeletonCount,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) => const _TileSkeleton(),
+            ),
+          );
+        }
+
         return ListView.separated(
           controller: controller,
           physics: physics,
@@ -70,10 +87,7 @@ class MovieCollection extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(height: 2),
           itemBuilder: (context, index) {
             if (index >= movies.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 6),
-                child: Skeleton(height: 100, borderRadius: 12),
-              );
+              return const _TileSkeleton();
             }
             final movie = movies[index];
             return MovieListTile(
@@ -113,6 +127,39 @@ class CollectionViewToggle extends StatelessWidget {
           onPressed: () => ViewModeService().toggle(),
         );
       },
+    );
+  }
+}
+
+/// The shape of a list row while its film is on its way: the poster box and
+/// the two lines of text, not a blank block.
+class _TileSkeleton extends StatelessWidget {
+  const _TileSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Skeleton(width: 60, height: 90, borderRadius: 8),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 6),
+                const Skeleton(height: 14, width: 180),
+                const SizedBox(height: 8),
+                const Skeleton(height: 11, width: 110),
+                const SizedBox(height: 8),
+                Skeleton(height: 10, width: 70, borderRadius: 6),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

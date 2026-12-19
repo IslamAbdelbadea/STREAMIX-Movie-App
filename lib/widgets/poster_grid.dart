@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models/movie.dart';
 import 'movie_card.dart';
 import 'skeleton.dart';
+import 'delayed_skeleton.dart';
 
 /// A poster grid that sizes its cells from the real column width.
 ///
@@ -50,7 +51,7 @@ class PosterGrid extends StatelessWidget {
         final cellWidth = (available - spacing * (columns - 1)) / columns;
         final cellHeight = MovieCard.heightForWidth(context, cellWidth);
 
-        return GridView.builder(
+        final grid = GridView.builder(
           controller: controller,
           physics: physics,
           shrinkWrap: shrinkWrap,
@@ -63,7 +64,9 @@ class PosterGrid extends StatelessWidget {
           ),
           itemCount: movies.length + skeletonCount,
           itemBuilder: (context, index) {
-            if (index >= movies.length) return const Skeleton(borderRadius: 14);
+            if (index >= movies.length) {
+              return const Skeleton(borderRadius: 14);
+            }
             final movie = movies[index];
             return MovieCard(
               movie: movie,
@@ -76,6 +79,12 @@ class PosterGrid extends StatelessWidget {
             );
           },
         );
+
+        // A grid of placeholders that appears for 80 ms reads as a flash of
+        // broken layout. The same beat the other screens wait keeps it quiet.
+        return movies.isEmpty && skeletonCount > 0
+            ? DelayedSkeleton(child: grid)
+            : grid;
       },
     );
   }
