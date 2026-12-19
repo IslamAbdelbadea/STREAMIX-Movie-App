@@ -5,6 +5,7 @@ import 'package:streamix/core/auth_state.dart';
 import 'package:streamix/core/localization/localization_service.dart';
 import 'package:streamix/core/theme/app_theme.dart';
 import 'package:streamix/features/profile/profile_screen.dart';
+import 'package:streamix/widgets/skeleton.dart';
 
 /// The saved session on the web arrives after the app starts. A screen that
 /// reads `currentUser` once showed Guest for a signed-in person and never
@@ -38,7 +39,10 @@ void main() {
     ));
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(Skeleton), findsWidgets,
+        reason: 'the header waits as skeleton bars, like the rest of the app');
+    expect(find.byType(CircularProgressIndicator), findsNothing,
+        reason: 'a spinner beside the bars was the odd one out');
     expect(find.text('Guest'), findsNothing,
         reason: 'a restoring session must not be drawn as a guest');
 
@@ -46,6 +50,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('Guest'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(Skeleton), findsNothing);
   });
 }

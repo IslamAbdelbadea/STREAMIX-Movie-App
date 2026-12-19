@@ -15,6 +15,7 @@ import '../../core/view_mode.dart';
 import '../../data/library/library_repository.dart';
 import '../details/movie_details_screen.dart';
 import '../../data/models/movie.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_list_tile.dart';
 import '../../widgets/profile_avatar.dart';
@@ -648,15 +649,10 @@ class _HeaderLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget bar(double width, double height) => Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-        );
+    // The same pulsing block the rest of the app waits with, so the header is
+    // not a different kind of loading from the screen under it.
+    Widget bar(double width, double height) =>
+        Skeleton(width: width, height: height, borderRadius: AppRadius.sm);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -667,14 +663,7 @@ class _HeaderLoading extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-          ),
+          const Skeleton(width: 60, height: 60, borderRadius: 30),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -686,11 +675,6 @@ class _HeaderLoading extends StatelessWidget {
                 bar(200, 11),
               ],
             ),
-          ),
-          const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
           ),
         ],
       ),
