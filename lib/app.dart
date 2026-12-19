@@ -4,7 +4,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/localization/localization_service.dart';
 import 'core/theme/theme_service.dart';
 import 'features/about/about_screen.dart';
-import 'features/auth/avatar_selection_screen.dart';
 import 'features/auth/forgot_password_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
@@ -74,7 +73,6 @@ class _StreamixAppState extends State<StreamixApp> {
         UpdateProfileScreen.routeName: (_) => const UpdateProfileScreen(),
         SettingsScreen.routeName: (_) => const SettingsScreen(),
         AboutScreen.routeName: (_) => const AboutScreen(),
-        AvatarSelectionScreen.routeName: (_) => const AvatarSelectionScreen(),
       },
     );
   }

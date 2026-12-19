@@ -1,17 +1,25 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:streamix/features/auth/avatar_selection_screen.dart';
-import 'package:streamix/features/auth/login_screen.dart';
-import 'package:streamix/core/localization/localization_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/auth_state.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/error_messages.dart';
-import '../../core/navigation.dart';
-import '../shell/home_shell.dart';
+import '../../core/localization/localization_service.dart';
+import '../../core/profile_photo.dart';
 import '../../core/responsive.dart';
+import '../../core/theme/app_theme.dart';
+import '../../widgets/profile_avatar.dart';
+import 'login_screen.dart';
 
+/// The one place an account is edited: who you are, the few optional details
+/// the app keeps, and the account actions (email, password, deletion).
+///
+/// The screen used to be a stack of full-width coloured buttons from the old
+/// app: a phone field for an account that has no phone, a grid of built-in
+/// avatars to pick from, and three competing buttons at the bottom. This keeps
+/// one column, one primary action pinned to the bottom, and the account
+/// actions as rows in the same list style the Profile tab uses.
 class UpdateProfileScreen extends StatefulWidget {
   static const routeName = "update";
   const UpdateProfileScreen({super.key});
@@ -22,21 +30,24 @@ class UpdateProfileScreen extends StatefulWidget {
 
 class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _aboutController = TextEditingController();
   DateTime? _dateOfBirth;
   String _gender = 'not_selected';
 
-  String _currentAvatarPath =
-      'assets/images/avatar.png'; // default avatar image
+  /// Empty means "no preset": the neutral avatar mark shows instead. The old
+  /// default pointed at assets/images/avatar.png, which is not in the bundle,
+  /// so every profile without a photo drew a broken image.
+  String _currentAvatarPath = '';
 
   bool _isLoading = true;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _loadUserData(); // load user data when screen initializes
+    ProfilePhoto.instance.load();
+    _loadUserData();
   }
 
   /// Firebase is optional at startup, so a missing app must not crash here.
@@ -60,18 +71,14 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     var name = user?.displayName?.trim() ?? '';
     if (name.isEmpty) name = prefs.getString('user_name') ?? '';
     var email = user?.email ?? prefs.getString('user_email') ?? '';
-    var phone = prefs.getString('user_phone') ?? '';
-    var avatar = prefs.getString('avatar') ??
-        prefs.getString('user_avatar') ??
-        'assets/images/avatar.png';
+    var avatar = prefs.getString('avatar') ?? prefs.getString('user_avatar') ?? '';
+    if (avatar == 'assets/images/avatar.png') avatar = '';
     var about = prefs.getString('about_me') ?? '';
     var gender = prefs.getString('gender') ?? 'not_selected';
     DateTime? dob;
     final dobStr = prefs.getString('date_of_birth');
     if (dobStr != null && dobStr.isNotEmpty) {
-      try {
-        dob = DateTime.parse(dobStr);
-      } catch (_) {}
+      dob = DateTime.tryParse(dobStr) ?? dob;
     }
 
     if (user != null) {
@@ -86,7 +93,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
           final storedName = (data['name'] as String?)?.trim() ?? '';
           if (storedName.isNotEmpty) name = storedName;
           email = (data['email'] as String?) ?? email;
-          phone = (data['phone'] as String?) ?? phone;
           avatar = (data['avatar'] as String?) ??
               (data['user_avatar'] as String?) ??
               avatar;
@@ -105,7 +111,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     if (!mounted) return;
     setState(() {
       _nameController.text = name;
-      _phoneController.text = phone;
       _emailController.text = email;
       _currentAvatarPath = avatar;
       _aboutController.text = about;
@@ -115,13 +120,14 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     });
   }
 
-  // Save user data everywhere the app reads it: local prefs, Firestore and
-  // the auth profile itself, so the name survives a restart.
+  /// Saves everywhere the app reads the profile: preferences, the auth record
+  /// and Firestore, so the name survives a restart and reaches other devices.
+  /// There is no phone field any more: an account here has an email, not a
+  /// number, and the old screen wrote one that nothing ever read back.
   Future<void> _saveUserData() async {
     final name = _nameController.text.trim();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_name', name);
-    await prefs.setString('user_phone', _phoneController.text);
     await prefs.setString('avatar', _currentAvatarPath);
     await prefs.setString('user_avatar', _currentAvatarPath);
     await prefs.setString('about_me', _aboutController.text);
@@ -141,15 +147,10 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       }
     }
 
-    // Also save to Firestore so changes sync across devices
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .set({
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
         'name': name,
         'email': user.email ?? _emailController.text,
-        'phone': _phoneController.text,
         'avatar': _currentAvatarPath,
         'user_avatar': _currentAvatarPath,
         'about_me': _aboutController.text,
@@ -163,7 +164,79 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     }
   }
 
-  // Change email function
+  Future<void> _save() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    await _saveUserData();
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    // The Profile tab reloads from the same sources, so popping is enough to
+    // show the new name and photo; the confirmation has to outlive this route.
+    navigator.pop({
+      'name': _nameController.text,
+      'avatarPath': _currentAvatarPath,
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(LocalizationService().t('changes_saved_successfully')),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  /// A photo from the gallery, or back to the neutral avatar. The old grid of
+  /// built-in icons is gone: a photo or nothing, which is what the rest of the
+  /// app already shows.
+  Future<void> _chooseAvatar() async {
+    final photo = ProfilePhoto.instance;
+    final hasPhoto = photo.hasPhoto;
+
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.photo_library_outlined,
+                  color: Theme.of(sheetContext).colorScheme.primary),
+              title: Text(LocalizationService().t('choose_from_gallery')),
+              onTap: () => Navigator.pop(sheetContext, 'gallery'),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded,
+                    color: Theme.of(sheetContext).colorScheme.error),
+                title: Text(LocalizationService().t('remove_photo')),
+                onTap: () => Navigator.pop(sheetContext, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (choice == null || !mounted) return;
+
+    if (choice == 'remove') {
+      await photo.clear();
+      return;
+    }
+
+    final picked = await photo.pickFromGallery();
+    if (!picked && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LocalizationService().t('photo_not_changed'))),
+      );
+    }
+  }
+
   Future<void> _changeEmail() async {
     final newEmailController = TextEditingController();
     final passwordController = TextEditingController();
@@ -183,7 +256,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       hintText: LocalizationService().t('new_email'),
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -192,7 +264,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                     obscureText: true,
                     decoration: InputDecoration(
                       hintText: LocalizationService().t('enter_password'),
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -213,59 +284,29 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
     if (result != true) return;
 
-    // Validate inputs
     if (newEmailController.text.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('enter_new_email')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+      _toast(LocalizationService().t('enter_new_email'), Colors.orange);
       return;
     }
 
     if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
         .hasMatch(newEmailController.text)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('invalid_email')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+      _toast(LocalizationService().t('invalid_email'), Colors.orange);
       return;
     }
 
     if (passwordController.text.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('enter_password')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+      _toast(LocalizationService().t('enter_password'), Colors.orange);
       return;
     }
 
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null || user.email == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(LocalizationService().t('user_not_found')),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
+        _toast(LocalizationService().t('user_not_found'), Colors.red);
         return;
       }
 
-      // Re-authenticate with current password
       try {
         final credential = EmailAuthProvider.credential(
           email: user.email!,
@@ -273,86 +314,137 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         );
         await user.reauthenticateWithCredential(credential);
       } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(LocalizationService().t('incorrect_password')),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
+        _toast(LocalizationService().t('incorrect_password'), Colors.red);
         return;
       }
 
-      // Change email
       await user.verifyBeforeUpdateEmail(newEmailController.text);
 
-      // Update in SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_email', newEmailController.text);
 
-      // Update in Firestore
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .update({
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
         'email': newEmailController.text,
         'updated_at': DateTime.now().toIso8601String(),
       });
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('email_verification_sent')),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-        setState(() {
-          _emailController.text = newEmailController.text;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _emailController.text = newEmailController.text;
+      });
+      _toast(LocalizationService().t('email_verification_sent'), Colors.green);
     } on FirebaseAuthException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${LocalizationService().t('error')}: ${e.message}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      _toast('${LocalizationService().t('error')}: ${e.message}', Colors.red);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(describeError(e)),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      _toast(describeError(e), Colors.red);
     }
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
-    _aboutController.dispose();
-    super.dispose();
+  Future<void> _changePassword() async {
+    final currentPwController = TextEditingController();
+    final newPwController = TextEditingController();
+    final confirmPwController = TextEditingController();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(LocalizationService().t('change_password')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: currentPwController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  hintText: LocalizationService().t('current_password'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: newPwController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  hintText: LocalizationService().t('new_password'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirmPwController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  hintText: LocalizationService().t('confirm_password'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(LocalizationService().t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(LocalizationService().t('change')),
+          ),
+        ],
+      ),
+    );
+
+    if (result != true) return;
+
+    if (currentPwController.text.isEmpty) {
+      _toast(LocalizationService().t('enter_current_password'), Colors.orange);
+      return;
+    }
+
+    if (newPwController.text.isEmpty) {
+      _toast(LocalizationService().t('enter_new_password'), Colors.orange);
+      return;
+    }
+
+    if (newPwController.text.length < 6) {
+      _toast(LocalizationService().t('password_min_length'), Colors.orange);
+      return;
+    }
+
+    if (newPwController.text != confirmPwController.text) {
+      _toast(LocalizationService().t('passwords_not_match'), Colors.orange);
+      return;
+    }
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null || user.email == null) {
+        _toast(LocalizationService().t('user_not_found'), Colors.red);
+        return;
+      }
+
+      try {
+        final credential = EmailAuthProvider.credential(
+          email: user.email!,
+          password: currentPwController.text,
+        );
+        await user.reauthenticateWithCredential(credential);
+      } catch (e) {
+        _toast(LocalizationService().t('incorrect_password'), Colors.red);
+        return;
+      }
+
+      await user.updatePassword(newPwController.text);
+      _toast(LocalizationService().t('password_changed'), Colors.green);
+    } on FirebaseAuthException catch (e) {
+      _toast('${LocalizationService().t('error')}: ${e.message}', Colors.red);
+    } catch (e) {
+      _toast(describeError(e), Colors.red);
+    }
   }
 
   Future<bool> _reauthenticateWithPassword() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.email == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('user_not_found')),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      _toast(LocalizationService().t('user_not_found'), Colors.red);
       return false;
     }
 
@@ -384,655 +476,399 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       final credential = EmailAuthProvider.credential(
           email: user.email!, password: pwController.text);
       await user.reauthenticateWithCredential(credential);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('authentication_success')),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      }
       return true;
     } on FirebaseAuthException catch (e) {
-      if (mounted) {
-        String errorMessage = LocalizationService().t('incorrect_password');
-        if (e.code == 'user-not-found') {
-          errorMessage = LocalizationService().t('user_not_found');
-        } else if (e.code == 'wrong-password') {
-          errorMessage = LocalizationService().t('incorrect_password');
-        } else if (e.code == 'too-many-requests') {
-          errorMessage = LocalizationService().t('too_many_attempts');
-        }
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      String errorMessage = LocalizationService().t('incorrect_password');
+      if (e.code == 'user-not-found') {
+        errorMessage = LocalizationService().t('user_not_found');
+      } else if (e.code == 'wrong-password') {
+        errorMessage = LocalizationService().t('incorrect_password');
+      } else if (e.code == 'too-many-requests') {
+        errorMessage = LocalizationService().t('too_many_attempts');
       }
+      _toast(errorMessage, Colors.red);
       return false;
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(describeError(e)),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
+      _toast(describeError(e), Colors.red);
       return false;
     }
   }
 
-  // Change password function
-  Future<void> _changePassword() async {
-    final currentPwController = TextEditingController();
-    final newPwController = TextEditingController();
-    final confirmPwController = TextEditingController();
-
-    final result = await showDialog<bool>(
+  Future<void> _deleteAccount() async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(LocalizationService().t('change_password')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: currentPwController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: LocalizationService().t('current_password'),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: newPwController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: LocalizationService().t('new_password'),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: confirmPwController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: LocalizationService().t('confirm_password'),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
+        title: Text(LocalizationService().t('delete_account')),
+        content: Text(LocalizationService().t('delete_account_confirmation')),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(LocalizationService().t('cancel')),
-          ),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(LocalizationService().t('cancel'))),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(LocalizationService().t('change')),
-          ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(LocalizationService().t('yes'))),
         ],
       ),
     );
+    if (confirmed != true) return;
 
-    if (result != true) return;
-
-    // Validate inputs
-    if (currentPwController.text.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('enter_current_password')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+    // Always require the password before an account and its lists go away.
+    final reauthOk = await _reauthenticateWithPassword();
+    if (!reauthOk) {
+      if (mounted) _toast(LocalizationService().t('reauth_failed'), Colors.red);
       return;
     }
 
-    if (newPwController.text.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('enter_new_password')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _toast(LocalizationService().t('account_delete_error'), Colors.red);
       return;
     }
 
-    if (newPwController.text.length < 6) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('password_min_length')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
-      return;
-    }
-
-    if (newPwController.text != confirmPwController.text) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('passwords_not_match')),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
-      return;
-    }
-
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null || user.email == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(LocalizationService().t('user_not_found')),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-        return;
-      }
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .delete();
+      await user.delete();
 
-      // Re-authenticate with current password
-      try {
-        final credential = EmailAuthProvider.credential(
-          email: user.email!,
-          password: currentPwController.text,
-        );
-        await user.reauthenticateWithCredential(credential);
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(LocalizationService().t('incorrect_password')),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-        return;
-      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+      await prefs.setBool('showHome', false);
 
-      // Change password
-      await user.updatePassword(newPwController.text);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(LocalizationService().t('password_changed')),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    } on FirebaseAuthException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${LocalizationService().t('error')}: ${e.message}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      navigator.pushNamedAndRemoveUntil(
+        LoginScreen.routeName,
+        (Route<dynamic> route) => false,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(LocalizationService().t('account_deleted')),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 2),
+        ),
+      );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(describeError(e)),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      _toast(describeError(e), Colors.red);
     }
+  }
+
+  void _toast(String message, Color background) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: background,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _aboutController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = LocalizationService();
+    final scheme = Theme.of(context).colorScheme;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          Navigator.pop(context);
-        }
+        if (!didPop) Navigator.maybePop(context);
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back,
-                color: Theme.of(context).iconTheme.color),
-            onPressed: () {
-              // Don't save - just go back
-              goBack(context, fallbackRoute: MainScreen.routeName);
-            },
+            icon: Icon(Icons.arrow_back_rounded, color: scheme.onSurface),
+            onPressed: () => Navigator.maybePop(context),
           ),
-          title: Text(
-            LocalizationService().t('pick_avatar'),
-            style: TextStyle(
-                color: Theme.of(context).textTheme.titleLarge?.color,
-                fontWeight: FontWeight.bold),
-          ),
+          title: Text(t.t('edit_profile')),
           centerTitle: true,
         ),
-        body: _isLoading
-            ? Center(
-                child: CircularProgressIndicator(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              )
-            : SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      // Tappable profile avatar
-                      GestureDetector(
-                        onTap: () async {
-                          final selectedAvatar = await Navigator.push<String>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const AvatarSelectionScreen(),
-                            ),
-                          );
-
-                          if (selectedAvatar != null) {
-                            setState(() {
-                              _currentAvatarPath = selectedAvatar;
-                            });
-                          }
-                        },
-                        child: CircleAvatar(
-                          radius: 50,
-                          backgroundColor: Colors.transparent,
-                          child: ClipOval(
-                            child: Image.asset(
-                              _currentAvatarPath, // use the current avatar path
-                              fit: BoxFit.cover,
-                              width: 100,
-                              height: 100,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const Icon(Icons.person,
-                                    size: 80, color: Colors.grey);
-                              },
-                            ),
-                          ),
+        body: SafeArea(
+          top: false,
+          child: _isLoading
+              ? Center(
+                  child: CircularProgressIndicator(color: scheme.primary),
+                )
+              : Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg,
+                          AppSpacing.sm,
+                          AppSpacing.lg,
+                          AppSpacing.xxl,
                         ),
-                      ),
-                      const SizedBox(height: 25),
-
-                      // Name field
-                      _buildTextField(
-                        controller: _nameController,
-                        hintText: LocalizationService().t('enter_your_name'),
-                        icon: Icons.person,
-                      ),
-                      const SizedBox(height: 15),
-
-                      // Phone field
-                      _buildTextField(
-                        controller: _phoneController,
-                        hintText: LocalizationService().t('enter_phone_number'),
-                        icon: Icons.phone,
-                        keyboardType: TextInputType.phone,
-                      ),
-                      const SizedBox(height: 15),
-
-                      // Email (read-only)
-                      _buildTextField(
-                        controller: _emailController,
-                        hintText: LocalizationService().t('email'),
-                        icon: Icons.email_outlined,
-                        keyboardType: TextInputType.emailAddress,
-                        enabled: false, // Display only
-                      ),
-                      const SizedBox(height: 15),
-
-                      // About me
-                      _buildTextField(
-                        controller: _aboutController,
-                        hintText: LocalizationService().t('about_me'),
-                        icon: Icons.info,
-                      ),
-                      const SizedBox(height: 15),
-
-                      // Date of Birth & Gender
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () async {
-                                final picked = await showDatePicker(
-                                  context: context,
-                                  initialDate: _dateOfBirth ?? DateTime(1990),
-                                  firstDate: DateTime(1900),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (picked != null) {
-                                  setState(() {
-                                    _dateOfBirth = picked;
-                                  });
-                                }
-                              },
-                              child: Text(_dateOfBirth == null
-                                  ? LocalizationService().t('date_of_birth')
-                                  : _dateOfBirth!
-                                      .toLocal()
-                                      .toIso8601String()
-                                      .split('T')
-                                      .first),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _gender,
-                              items: [
-                                DropdownMenuItem(
-                                  value: 'not_selected',
-                                  child: Text(
-                                    LocalizationService().t('select_gender'),
-                                    style: TextStyle(
-                                      color: Colors.grey[500],
+                        child: AppContent(
+                          maxWidth: 560,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _avatarBlock(),
+                              const SizedBox(height: AppSpacing.xxl),
+                              _sectionLabel(t.t('your_details')),
+                              const SizedBox(height: AppSpacing.sm),
+                              TextField(
+                                controller: _nameController,
+                                textCapitalization: TextCapitalization.words,
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  labelText: t.t('name'),
+                                  prefixIcon: const Icon(AppIcons.profile),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              TextField(
+                                controller: _aboutController,
+                                minLines: 2,
+                                maxLines: 4,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                decoration: InputDecoration(
+                                  labelText: t.t('about_me'),
+                                  alignLabelWithHint: true,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: _dateField(t)),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      initialValue: _gender,
+                                      isExpanded: true,
+                                      items: [
+                                        DropdownMenuItem(
+                                          value: 'not_selected',
+                                          child: Text(
+                                            t.t('select_gender'),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                            value: 'male',
+                                            child: Text(t.t('male'))),
+                                        DropdownMenuItem(
+                                            value: 'female',
+                                            child: Text(t.t('female'))),
+                                      ],
+                                      onChanged: (v) => setState(() {
+                                        _gender = v ?? 'not_selected';
+                                      }),
+                                      decoration: InputDecoration(
+                                        labelText: t.t('gender'),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                DropdownMenuItem(
-                                    value: 'male',
-                                    child:
-                                        Text(LocalizationService().t('male'))),
-                                DropdownMenuItem(
-                                    value: 'female',
-                                    child: Text(
-                                        LocalizationService().t('female'))),
-                              ],
-                              onChanged: (v) => setState(() {
-                                _gender = v ?? 'not_selected';
-                              }),
-                              decoration: InputDecoration(
-                                labelText: LocalizationService().t('gender'),
-                                hintText:
-                                    LocalizationService().t('select_gender'),
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Update Data button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            await _saveUserData();
-                            if (!mounted) return;
-                            // ignore: use_build_context_synchronously
-                            Navigator.pop(context, {
-                              'name': _nameController.text,
-                              'avatarPath': _currentAvatarPath,
-                            });
-                            // ignore: use_build_context_synchronously
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  LocalizationService()
-                                      .t('changes_saved_successfully'),
-                                ),
-                                backgroundColor: Colors.green,
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFDD835),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          child: Text(
-                            LocalizationService().t('update_data'),
-                            style: const TextStyle(
-                              color: Colors.black,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-
-                      // Change Password button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _changePassword,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF6C63FF),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          child: Text(
-                            LocalizationService().t('change_password'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Change Email button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _changeEmail,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00BCD4),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          child: Text(
-                            LocalizationService().t('change_email'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Delete Account button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            // Show confirmation dialog before deleting account
-                            final confirmed = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: Text(
-                                    LocalizationService().t('delete_account')),
-                                content: Text(LocalizationService()
-                                    .t('delete_account_confirmation')),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(ctx, false),
-                                      child: Text(
-                                          LocalizationService().t('cancel'))),
-                                  TextButton(
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child:
-                                          Text(LocalizationService().t('yes'))),
                                 ],
                               ),
-                            );
-
-                            if (confirmed == true) {
-                              // Always require password verification before deletion
-                              final reauthOk =
-                                  await _reauthenticateWithPassword();
-                              if (!reauthOk) {
-                                if (mounted) {
-                                  // ignore: use_build_context_synchronously
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(LocalizationService()
-                                          .t('reauth_failed')),
-                                      backgroundColor: Colors.red,
-                                    ),
-                                  );
-                                }
-                                return;
-                              }
-
-                              final user = FirebaseAuth.instance.currentUser;
-                              if (user == null) {
-                                if (mounted) {
-                                  // ignore: use_build_context_synchronously
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(LocalizationService()
-                                          .t('account_delete_error')),
-                                      backgroundColor: Colors.red,
-                                    ),
-                                  );
-                                }
-                                return;
-                              }
-
-                              final ctx = context;
-                              try {
-                                // 1. Delete user data from Firestore
-                                await FirebaseFirestore.instance
-                                    .collection('users')
-                                    .doc(user.uid)
-                                    .delete();
-
-                                // 2. Delete Firebase Authentication account
-                                await user.delete();
-
-                                // 3. Clear local preferences
-                                final prefs =
-                                    await SharedPreferences.getInstance();
-                                await prefs.clear();
-                                await prefs.setBool('showHome', false);
-
-                                if (mounted) {
-                                  Navigator.pushNamedAndRemoveUntil(
-                                    // ignore: use_build_context_synchronously
-                                    ctx,
-                                    LoginScreen.routeName,
-                                    (Route<dynamic> route) => false,
-                                  );
-                                  ScaffoldMessenger.of(
-                                          ctx) // ignore: use_build_context_synchronously
-                                      .showSnackBar(
-                                    // ignore: use_build_context_synchronously
-                                    SnackBar(
-                                      content: Text(LocalizationService()
-                                          .t('account_deleted')),
-                                      backgroundColor: Colors.green,
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                }
-                              } catch (e) {
-                                if (mounted) {
-                                  // ignore: use_build_context_synchronously
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(describeError(e)),
-                                      backgroundColor: Colors.red,
-                                    ),
-                                  );
-                                }
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFE53935),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          child: Text(
-                            LocalizationService().t('delete_account'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                              const SizedBox(height: AppSpacing.xxl),
+                              _sectionLabel(t.t('account')),
+                              const SizedBox(height: AppSpacing.sm),
+                              _accountCard(t),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 15),
-                    ],
-                  ),
+                    ),
+                    _saveBar(t),
+                  ],
                 ),
-              ),
+        ),
       ),
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hintText,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    bool enabled = true,
-  }) {
+  Widget _avatarBlock() {
+    final t = LocalizationService();
+    return Column(
+      children: [
+        const SizedBox(height: AppSpacing.sm),
+        ProfileAvatar(
+          presetAsset: _currentAvatarPath.isEmpty ? null : _currentAvatarPath,
+          size: 96,
+          onTap: _chooseAvatar,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton.icon(
+          onPressed: _chooseAvatar,
+          icon: const Icon(Icons.photo_camera_outlined, size: 18),
+          label: Text(t.t('change_photo')),
+        ),
+      ],
+    );
+  }
+
+  Widget _dateField(LocalizationService t) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = _dateOfBirth == null
+        ? t.t('date_of_birth')
+        : _dateOfBirth!.toLocal().toIso8601String().split('T').first;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: _dateOfBirth ?? DateTime(1990),
+          firstDate: DateTime(1900),
+          lastDate: DateTime.now(),
+        );
+        if (picked != null) setState(() => _dateOfBirth = picked);
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(labelText: t.t('date_of_birth')),
+        child: Row(
+          children: [
+            Icon(Icons.cake_outlined, size: 18, color: scheme.onSurfaceVariant),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                _dateOfBirth == null ? t.t('select_date') : label,
+                overflow: TextOverflow.ellipsis,
+                style: _dateOfBirth == null
+                    ? Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant)
+                    : Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) {
+    return Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            letterSpacing: 0.8,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+    );
+  }
+
+  Widget _accountCard(LocalizationService t) {
+    final scheme = Theme.of(context).colorScheme;
+    final signedIn = _authUser() != null;
+
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(10),
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        enabled: enabled,
-        style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color),
-        decoration: InputDecoration(
-          prefixIcon:
-              Icon(icon, color: Theme.of(context).textTheme.bodyMedium?.color),
-          hintText: hintText,
-          hintStyle:
-              TextStyle(color: Theme.of(context).textTheme.labelSmall?.color),
-          border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(Icons.mail_outline_rounded,
+                color: scheme.onSurfaceVariant, size: 20),
+            title: Text(
+              _emailController.text.isEmpty
+                  ? t.t('email')
+                  : _emailController.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            subtitle: Text(t.t('email_cannot_change')),
+          ),
+          if (signedIn) ...[
+            Divider(height: 1, indent: 52, color: scheme.outline),
+            _row(
+              icon: Icons.alternate_email_rounded,
+              label: t.t('change_email'),
+              onTap: _changeEmail,
+            ),
+            Divider(height: 1, indent: 52, color: scheme.outline),
+            _row(
+              icon: Icons.lock_outline_rounded,
+              label: t.t('change_password'),
+              onTap: _changePassword,
+            ),
+            Divider(height: 1, indent: 52, color: scheme.outline),
+            _row(
+              icon: AppIcons.delete,
+              label: t.t('delete_account'),
+              onTap: _deleteAccount,
+              destructive: true,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool destructive = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = destructive ? scheme.error : scheme.onSurfaceVariant;
+    return ListTile(
+      onTap: onTap,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
+      leading: Icon(icon, color: color, size: 20),
+      title: Text(
+        label,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: destructive ? scheme.error : null,
+            ),
+      ),
+      trailing: Icon(AppIcons.chevronRight, color: scheme.outline, size: 20),
+    );
+  }
+
+  /// The primary action stays on screen instead of sitting at the end of a
+  /// long scroll, which is where it used to be.
+  Widget _saveBar(LocalizationService t) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: AppContent(
+        maxWidth: 560,
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _isSaving ? null : _save,
+            child: _isSaving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(t.t('save_changes')),
+          ),
         ),
       ),
     );

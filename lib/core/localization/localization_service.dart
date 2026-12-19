@@ -388,6 +388,15 @@ class LocalizationService {
       'ar': 'فشل إعادة المصادقة'
     },
     'update_data': {'en': 'Update Data', 'ar': 'تحديث البيانات'},
+    'your_details': {'en': 'Your details', 'ar': 'بياناتك'},
+    'save_changes': {'en': 'Save changes', 'ar': 'حفظ التعديلات'},
+    'change_photo': {'en': 'Change photo', 'ar': 'تغيير الصورة'},
+    'account': {'en': 'Account', 'ar': 'الحساب'},
+    'email_cannot_change': {
+      'en': 'This is the address you sign in with.',
+      'ar': 'ده الإيميل اللي بتسجل بيه الدخول.'
+    },
+    'select_date': {'en': 'Select a date', 'ar': 'اختار تاريخ'},
     'go_to_film': {'en': 'Go to Film', 'ar': 'الذهاب إلى الفيلم'},
     'cache': {'en': 'Cache', 'ar': 'الكاش'},
     'clear_cache': {'en': 'Clear Cache', 'ar': 'مسح الكاش'},
