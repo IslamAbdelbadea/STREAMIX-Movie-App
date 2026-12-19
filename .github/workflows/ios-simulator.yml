@@ -1,0 +1,104 @@
+name: iOS simulator screenshots
+
+# Runs Streamix on an iOS Simulator on a GitHub-hosted Mac and publishes the
+# screenshots to the ios-sim-shots branch, so the iOS build can be seen working
+# without an iPhone, an Apple Developer account or any Codemagic minutes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.35.7
+          channel: stable
+          cache: true
+
+      - name: Get Flutter packages
+        run: flutter pub get
+
+      - name: Boot an iOS simulator
+        run: |
+          set -e
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-Fa-f-]{36}")
+          if [ -z "$UDID" ]; then
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "simulator: $UDID"
+          echo "$UDID" > simulator.udid
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Run the app on the simulator and photograph each screen
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          UDID=$(cat simulator.udid)
+          mkdir -p screenshots
+          rm -f stop-shots
+          (
+            prev=""
+            kept=0
+            while [ ! -f stop-shots ]; do
+              tmp=screenshots/tmp.png
+              if xcrun simctl io "$UDID" screenshot "$tmp" >/dev/null 2>&1; then
+                h=$(md5 -q "$tmp")
+                if [ "$h" != "$prev" ]; then
+                  kept=$((kept + 1))
+                  mv "$tmp" "screenshots/shot-$(printf '%03d' "$kept").png"
+                  prev="$h"
+                else
+                  rm -f "$tmp"
+                fi
+              fi
+              sleep 2
+            done
+            echo "screenshot loop kept $kept frames"
+          ) &
+          LOOP=$!
+          set +e
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/ios_tour_test.dart \
+            -d "$UDID" \
+            --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
+            2>&1 | tee ios-drive.log
+          echo "flutter drive exit: $?"
+          touch stop-shots
+          sleep 3
+          wait $LOOP 2>/dev/null || true
+          grep "TOUR:" ios-drive.log || true
+          ls -la screenshots
+
+      - name: Keep the frames as a workflow artifact too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-screenshots
+          path: |
+            screenshots/*.png
+            ios-drive.log
+          if-no-files-found: warn
+
+      - name: Publish the frames to the ios-sim-shots branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B ios-sim-shots
+          mkdir -p docs/ios-simulator
+          cp screenshots/*.png docs/ios-simulator/ 2>/dev/null || true
+          cp ios-drive.log docs/ios-simulator/ 2>/dev/null || true
+          git add -f docs/ios-simulator
+          git commit -m "iOS simulator screenshots from run $GITHUB_RUN_NUMBER"
+          git push --force origin ios-sim-shots
