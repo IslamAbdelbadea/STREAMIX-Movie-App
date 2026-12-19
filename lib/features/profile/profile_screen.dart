@@ -482,7 +482,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SensitiveContentAwar
     final counts = [
       _library.watchlistCount,
       _library.favoriteCount,
-      _library.historyCount,
+      // The label must count the rows under it. With the content filter on,
+      // stored entries can be hidden, so show the resolved visible count.
+      _visibleHistory?.length ?? _library.historyCount,
     ];
 
     return Padding(
