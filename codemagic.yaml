@@ -157,3 +157,126 @@ workflows:
       - $CM_BUILD_DIR/drive-guest.log
       - $CM_BUILD_DIR/drive-flows.log
       - $CM_BUILD_DIR/chromedriver.log
+
+  # Runs the app on an iOS Simulator and photographs every main screen, so an
+  # iOS build can be seen working without an iPhone or an Apple Developer
+  # account. Simulator builds need no signing.
+  ios-simulator-screens:
+    name: iOS simulator screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - tmdb
+      flutter: 3.35.7
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          set -e
+          flutter --version
+          xcodebuild -version
+          flutter pub get
+      - name: Check that the TMDB key is available
+        script: |
+          if [ -z "${TMDB_API_KEY:-}" ]; then
+            echo "TMDB_API_KEY is not set. Add it to the tmdb variable group in Codemagic."
+            exit 1
+          fi
+          echo "TMDB_API_KEY is present."
+      - name: Boot an iOS simulator
+        script: |
+          set -e
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-Fa-f-]{36}")
+          if [ -z "$UDID" ]; then
+            echo "No iPhone simulator found on this machine."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "simulator: $UDID"
+          echo "$UDID" > "$CM_BUILD_DIR/simulator.udid"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl list devices | grep Booted || true
+      - name: Run the app on the simulator and photograph each screen
+        script: |
+          UDID=$(cat "$CM_BUILD_DIR/simulator.udid")
+          rm -rf "$CM_BUILD_DIR/screenshots"
+          mkdir -p "$CM_BUILD_DIR/screenshots"
+          rm -f "$CM_BUILD_DIR/stop-shots"
+
+          # Every two seconds, photograph the simulator. A frame is kept only
+          # when the screen changed since the last kept frame, so a still screen
+          # costs one picture and the animated ones do not flood the artifacts.
+          (
+            prev=""
+            kept=0
+            while [ ! -f "$CM_BUILD_DIR/stop-shots" ]; do
+              tmp="$CM_BUILD_DIR/screenshots/tmp.png"
+              if xcrun simctl io "$UDID" screenshot "$tmp" >/dev/null 2>&1; then
+                h=$(md5 -q "$tmp" 2>/dev/null || md5sum "$tmp" | cut -d' ' -f1)
+                if [ "$h" != "$prev" ]; then
+                  kept=$((kept + 1))
+                  mv "$tmp" "$CM_BUILD_DIR/screenshots/shot-$(printf '%03d' "$kept").png"
+                  prev="$h"
+                else
+                  rm -f "$tmp"
+                fi
+              fi
+              sleep 2
+            done
+            echo "screenshot loop stopped after $kept kept frames"
+          ) > "$CM_BUILD_DIR/shot-loop.log" 2>&1 &
+          LOOP_PID=$!
+          echo "screenshot loop pid $LOOP_PID"
+
+          set +e
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/ios_tour_test.dart \
+            -d "$UDID" \
+            --dart-define=TMDB_API_KEY="$TMDB_API_KEY" \
+            2>&1 | tee "$CM_BUILD_DIR/ios-drive.log"
+          DRIVE_EXIT=$?
+          echo "flutter drive exit: $DRIVE_EXIT"
+
+          touch "$CM_BUILD_DIR/stop-shots"
+          sleep 3
+          wait $LOOP_PID 2>/dev/null || true
+          cat "$CM_BUILD_DIR/shot-loop.log" || true
+          ls -la "$CM_BUILD_DIR/screenshots" || true
+          echo "$DRIVE_EXIT" > "$CM_BUILD_DIR/drive-exit-code"
+      - name: Try to publish the screenshots to a branch
+        script: |
+          # Best effort: if the checkout carries push credentials, put the
+          # frames where they can be looked at without a Codemagic login.
+          set +e
+          export GIT_TERMINAL_PROMPT=0
+          cd "$CM_BUILD_DIR"
+          git config user.email "build@codemagic.io"
+          git config user.name "Codemagic"
+          git checkout -b ios-simulator-shots 2>/dev/null
+          mkdir -p docs/ios-simulator
+          cp screenshots/*.png docs/ios-simulator/ 2>/dev/null
+          cp ios-drive.log docs/ios-simulator/ 2>/dev/null
+          git add docs/ios-simulator
+          git commit -m "iOS simulator screenshots (Codemagic build $BUILD_NUMBER)" 2>&1 | tail -3
+          timeout 90 git push origin ios-simulator-shots 2>&1 | sed -E 's#//[^@ ]*@#//***@#g' | tail -5
+          echo "push exit: $?"
+      - name: Report the run
+        script: |
+          echo "===== tour markers ====="
+          grep "TOUR:" "$CM_BUILD_DIR/ios-drive.log" || echo "no tour markers"
+          echo "===== frames kept ====="
+          ls -1 "$CM_BUILD_DIR/screenshots" | wc -l
+          EXIT_CODE=$(cat "$CM_BUILD_DIR/drive-exit-code" 2>/dev/null || echo 1)
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "The simulator run did not finish cleanly (exit $EXIT_CODE). See the log above."
+            exit 1
+          fi
+          echo "Simulator run clean."
+    artifacts:
+      - $CM_BUILD_DIR/screenshots/*.png
+      - $CM_BUILD_DIR/ios-drive.log
+      - $CM_BUILD_DIR/shot-loop.log
