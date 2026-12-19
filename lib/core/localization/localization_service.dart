@@ -244,6 +244,10 @@ class LocalizationService {
     'language': {'en': 'Language', 'ar': 'اللغة'},
     'theme': {'en': 'Theme', 'ar': 'المظهر'},
     'back': {'en': 'Back', 'ar': 'رجوع'},
+    'press_back_again_to_exit': {
+      'en': 'Press back again to exit',
+      'ar': 'دوس رجوع تاني للخروج',
+    },
     'sign_in_subtitle': {
       'en': 'Sign in to keep your library with you.',
       'ar': 'سجّل الدخول لتبقى مكتبتك معك.'

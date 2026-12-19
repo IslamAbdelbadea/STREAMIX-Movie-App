@@ -9,7 +9,9 @@ import '../../data/models/media_item.dart';
 import '../../data/models/movie.dart';
 import '../../data/models/person.dart';
 
+import '../../widgets/back_arrow.dart';
 import '../../widgets/movie_card.dart';
+import '../shell/home_shell.dart';
 import '../../widgets/movie_list_tile.dart';
 import '../../widgets/poster_image.dart';
 import '../../widgets/skeleton.dart';
@@ -63,7 +65,10 @@ class _PersonScreenState extends State<PersonScreen> {
     final t = LocalizationService();
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.personName)),
+      appBar: AppBar(
+        title: Text(widget.personName),
+        leading: const AppBackButton(fallbackRoute: MainScreen.routeName),
+      ),
       body: BlocBuilder<PersonCubit, PersonState>(
         bloc: _cubit,
         builder: (context, state) {

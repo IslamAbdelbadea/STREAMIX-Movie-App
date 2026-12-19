@@ -4,10 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/localization/localization_service.dart';
 import '../../core/services.dart';
 import '../../core/responsive.dart';
+import '../../widgets/back_arrow.dart';
 import '../../widgets/movie_collection.dart';
 import '../../widgets/status_views.dart';
 import '../../widgets/tmdb_credit.dart';
 import '../details/movie_details_screen.dart';
+import '../shell/home_shell.dart';
 import 'plays_cubit.dart';
 
 class PlaysScreen extends StatefulWidget {
@@ -44,7 +46,10 @@ class _PlaysScreenState extends State<PlaysScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('plays'))),
+      appBar: AppBar(
+        title: Text(t.t('plays')),
+        leading: const AppBackButton(fallbackRoute: MainScreen.routeName),
+      ),
       body: SafeArea(
         child: AppContent(
           child: BlocBuilder<PlaysCubit, PlaysState>(

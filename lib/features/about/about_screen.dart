@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/config/api_config.dart';
+import '../shell/home_shell.dart';
+import '../../widgets/back_arrow.dart';
 import '../../widgets/tmdb_credit.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -24,7 +26,10 @@ class AboutScreen extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(LocalizationService().t('about'))),
+      appBar: AppBar(
+        title: Text(LocalizationService().t('about')),
+        leading: const AppBackButton(fallbackRoute: MainScreen.routeName),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

@@ -10,6 +10,8 @@ import '../../core/services.dart';
 import '../../core/responsive.dart';
 import '../../core/view_mode.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/back_arrow.dart';
+import '../shell/home_shell.dart';
 import '../../widgets/actor_card.dart';
 import '../../widgets/movie_card.dart';
 import '../../widgets/movie_list_tile.dart';
@@ -190,7 +192,10 @@ class _BackdropAppBar extends StatelessWidget {
             color: Colors.black.withValues(alpha: 0.45),
             shape: BoxShape.circle,
           ),
-          child: BackButton(color: Colors.white),
+          child: const AppBackButton(
+            fallbackRoute: MainScreen.routeName,
+            color: Colors.white,
+          ),
         ),
       ),
       flexibleSpace: FlexibleSpaceBar(

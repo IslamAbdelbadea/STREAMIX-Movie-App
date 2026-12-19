@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/localization/localization_service.dart';
 import '../../core/responsive.dart';
@@ -60,8 +62,49 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+  /// The last time a system back press was turned into "press again to
+  /// exit". Two presses inside this window leave the app.
+  DateTime? _lastBackAt;
+
+  /// Back never dumps someone out of the app.
+  ///
+  /// On a tab other than the first one it goes back to the first tab. On the
+  /// first tab it asks for a second press before the app closes, which is what
+  /// the system button means on a phone. The browser owns that control on the
+  /// web, so there the pop is left alone.
+  void _onSystemBack(bool didPop, Object? result) {
+    if (didPop || kIsWeb) return;
+    if (_index != 0) {
+      setState(() => _index = 0);
+      return;
+    }
+    final now = DateTime.now();
+    final waiting = _lastBackAt != null &&
+        now.difference(_lastBackAt!) < const Duration(seconds: 2);
+    if (!waiting) {
+      _lastBackAt = now;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(LocalizationService().t('press_back_again_to_exit')),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ));
+      return;
+    }
+    SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: kIsWeb,
+      onPopInvokedWithResult: _onSystemBack,
+      child: _buildShell(context),
+    );
+  }
+
+  Widget _buildShell(BuildContext context) {
     final localizations = LocalizationService();
     final size = Window.of(context);
 

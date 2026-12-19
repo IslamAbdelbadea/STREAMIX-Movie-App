@@ -9,7 +9,9 @@ import '../../core/localization/localization_service.dart';
 import '../../core/profile_photo.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/back_arrow.dart';
 import '../../widgets/profile_avatar.dart';
+import '../shell/home_shell.dart';
 import 'login_screen.dart';
 
 /// The one place an account is edited: who you are, the few optional details
@@ -579,117 +581,108 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     final t = LocalizationService();
     final scheme = Theme.of(context).colorScheme;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) Navigator.maybePop(context);
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_rounded, color: scheme.onSurface),
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          title: Text(t.t('edit_profile')),
-          centerTitle: true,
-        ),
-        body: SafeArea(
-          top: false,
-          child: _isLoading
-              ? Center(
-                  child: CircularProgressIndicator(color: scheme.primary),
-                )
-              : Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          AppSpacing.sm,
-                          AppSpacing.lg,
-                          AppSpacing.xxl,
-                        ),
-                        child: AppContent(
-                          maxWidth: 560,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _avatarBlock(),
-                              const SizedBox(height: AppSpacing.xxl),
-                              _sectionLabel(t.t('your_details')),
-                              const SizedBox(height: AppSpacing.md),
-                              TextField(
-                                controller: _nameController,
-                                textCapitalization: TextCapitalization.words,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(
-                                  labelText: t.t('name'),
-                                  prefixIcon: const Icon(AppIcons.profile),
-                                ),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: const AppBackButton(fallbackRoute: MainScreen.routeName),
+        title: Text(t.t('edit_profile')),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? Center(
+                child: CircularProgressIndicator(color: scheme.primary),
+              )
+            : Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                        AppSpacing.lg,
+                        AppSpacing.xxl,
+                      ),
+                      child: AppContent(
+                        maxWidth: 560,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _avatarBlock(),
+                            const SizedBox(height: AppSpacing.xxl),
+                            _sectionLabel(t.t('your_details')),
+                            const SizedBox(height: AppSpacing.md),
+                            TextField(
+                              controller: _nameController,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: t.t('name'),
+                                prefixIcon: const Icon(AppIcons.profile),
                               ),
-                              const SizedBox(height: AppSpacing.md),
-                              TextField(
-                                controller: _aboutController,
-                                minLines: 2,
-                                maxLines: 4,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                decoration: InputDecoration(
-                                  labelText: t.t('about_me'),
-                                  alignLabelWithHint: true,
-                                ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextField(
+                              controller: _aboutController,
+                              minLines: 2,
+                              maxLines: 4,
+                              textCapitalization:
+                                  TextCapitalization.sentences,
+                              decoration: InputDecoration(
+                                labelText: t.t('about_me'),
+                                alignLabelWithHint: true,
                               ),
-                              const SizedBox(height: AppSpacing.md),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: _dateField(t)),
-                                  const SizedBox(width: AppSpacing.md),
-                                  Expanded(
-                                    child: DropdownButtonFormField<String>(
-                                      initialValue: _gender,
-                                      isExpanded: true,
-                                      items: [
-                                        DropdownMenuItem(
-                                          value: 'not_selected',
-                                          child: Text(
-                                            t.t('select_gender'),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: _dateField(t)),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: DropdownButtonFormField<String>(
+                                    initialValue: _gender,
+                                    isExpanded: true,
+                                    items: [
+                                      DropdownMenuItem(
+                                        value: 'not_selected',
+                                        child: Text(
+                                          t.t('select_gender'),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        DropdownMenuItem(
-                                            value: 'male',
-                                            child: Text(t.t('male'))),
-                                        DropdownMenuItem(
-                                            value: 'female',
-                                            child: Text(t.t('female'))),
-                                      ],
-                                      onChanged: (v) => setState(() {
-                                        _gender = v ?? 'not_selected';
-                                      }),
-                                      decoration: InputDecoration(
-                                        labelText: t.t('gender'),
                                       ),
+                                      DropdownMenuItem(
+                                          value: 'male',
+                                          child: Text(t.t('male'))),
+                                      DropdownMenuItem(
+                                          value: 'female',
+                                          child: Text(t.t('female'))),
+                                    ],
+                                    onChanged: (v) => setState(() {
+                                      _gender = v ?? 'not_selected';
+                                    }),
+                                    decoration: InputDecoration(
+                                      labelText: t.t('gender'),
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpacing.xxl),
-                              _sectionLabel(t.t('account')),
-                              const SizedBox(height: AppSpacing.md),
-                              _accountCard(t),
-                            ],
-                          ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xxl),
+                            _sectionLabel(t.t('account')),
+                            const SizedBox(height: AppSpacing.md),
+                            _accountCard(t),
+                          ],
                         ),
                       ),
                     ),
-                    _saveBar(t),
-                  ],
-                ),
-        ),
-      ),
+                  ),
+                  _saveBar(t),
+                ],
+              ),
+            ),
     );
   }
 

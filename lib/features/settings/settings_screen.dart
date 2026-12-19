@@ -5,6 +5,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_service.dart';
 import '../../core/view_mode.dart';
 import '../../core/responsive.dart';
+import '../../widgets/back_arrow.dart';
+import '../shell/home_shell.dart';
 import '../../data/local/app_cache.dart';
 import '../../data/library/library_repository.dart';
 
@@ -45,7 +47,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_localization.t('settings'))),
+      appBar: AppBar(
+        title: Text(_localization.t('settings')),
+        leading: const AppBackButton(fallbackRoute: MainScreen.routeName),
+      ),
       body: AppContent(
         maxWidth: 720,
         centered: false,
