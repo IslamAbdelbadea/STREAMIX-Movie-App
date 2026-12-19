@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/auth_state.dart';
+import '../../core/first_run.dart';
 import '../../core/google_auth.dart';
 import '../../core/session_end.dart';
 import '../../core/localization/localization_service.dart';
@@ -560,6 +561,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Back to the library the phone had before anyone signed in.
     await LibraryRepository.instance.onAccountChanged();
+    // And back to the start of the app: signed out must not open into
+    // browsing, not now and not on the next launch.
+    await FirstRun.reset();
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),

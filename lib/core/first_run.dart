@@ -20,6 +20,20 @@ class FirstRun {
     }
   }
 
+  /// Undoes [markSeen]. Signing out is the one thing that puts the app back
+  /// at its start screen: the account screen introduced accounts, and after a
+  /// sign-out there is no account and no accepted guest visit, so the next
+  /// launch has to offer the three ways in again rather than open into
+  /// browsing while signed out.
+  static Future<void> reset() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(seenKey);
+    } catch (error) {
+      debugPrint('First-run flag was not cleared: $error');
+    }
+  }
+
   static Future<void> markSeen() async {
     try {
       final prefs = await SharedPreferences.getInstance();

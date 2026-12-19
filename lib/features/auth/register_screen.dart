@@ -638,6 +638,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ],
                           ),
+                          if (!widget.firstRun) ...[
+                            const SizedBox(height: 4),
+                            // Same wording and same weight as sign-in, in the
+                            // same place: under the form, at the weight of a
+                            // way out rather than a second button.
+                            Center(
+                              child: TextButton(
+                                onPressed: _continueAsGuest,
+                                child: Text(
+                                  LocalizationService().t('continue_as_guest'),
+                                  style: TextStyle(
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                           SizedBox(height: 20),
                         ],
                       ),
