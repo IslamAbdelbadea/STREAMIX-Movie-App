@@ -27,6 +27,7 @@ import '../details/movie_details_screen.dart';
 import '../plays/plays_screen.dart';
 import 'home_cubit.dart';
 import 'recommendations_cubit.dart';
+import '../assistant/assistant_screen.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -231,6 +232,19 @@ class _HomeHeader extends StatelessWidget {
                   ),
             ),
           const Spacer(),
+          // The assistant lives here because Home is where someone starts
+          // when they do not know what to watch, which is the only moment
+          // they would ask.
+          IconButton(
+            tooltip: LocalizationService().t('assistant_title'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AssistantScreen()),
+            ),
+            icon: Icon(
+              Icons.auto_awesome_outlined,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           const CollectionViewToggle(),
         ],
       ),

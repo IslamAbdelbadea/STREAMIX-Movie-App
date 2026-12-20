@@ -175,18 +175,21 @@ void main() {
       expect(reply.sentence, contains('Zzzznotafilm'));
     });
 
-    test('a sentence it cannot answer says what it can do', () async {
+    test('a sentence with nothing in it gets a question with choices', () async {
       final reply = await AssistantEngine(_FakeCatalog()).answer('tell me a joke');
 
       expect(reply.hasPicks, isFalse);
-      expect(reply.sentence, contains('genre'));
+      expect(reply.choices, hasLength(3),
+          reason: 'a question a person can answer by tapping beats "tell me more"');
+      // Each choice is a real sentence, so the same parser handles the answer.
+      expect(parseAssistantIntent(reply.choices.first.message).isEmpty, isFalse);
     });
 
     test('the reply is in the language the app is in', () async {
       LocalizationService().setLocale(const Locale('ar'));
       final reply = await AssistantEngine(_FakeCatalog()).answer('tell me a joke');
 
-      expect(reply.sentence, contains('أفلام'));
+      expect(reply.sentence, contains('عايز'));
     });
   });
 }

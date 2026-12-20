@@ -12,6 +12,17 @@ class AssistantPick {
   final String reason;
 }
 
+/// One thing a person can tap instead of typing it.
+class AssistantChoice {
+  const AssistantChoice({required this.label, required this.message});
+
+  final String label;
+
+  /// What gets sent when it is tapped: a real sentence, so the same parser
+  /// handles it and there is no second code path to keep in step.
+  final String message;
+}
+
 /// What the assistant says back.
 ///
 /// Either films, or one sentence about what it can do. There is no third kind:
@@ -19,14 +30,23 @@ class AssistantPick {
 /// as though it had.
 class AssistantReply {
   const AssistantReply.picks(this.picks, {this.understood})
-      : sentence = null;
+      : sentence = null,
+        choices = const <AssistantChoice>[];
 
   const AssistantReply.sentence(this.sentence)
+      : picks = const <AssistantPick>[],
+        understood = null,
+        choices = const <AssistantChoice>[];
+
+  /// A question back, with something concrete to tap. "Tell me more" is not a
+  /// question a person can answer usefully.
+  const AssistantReply.question(this.sentence, {required this.choices})
       : picks = const <AssistantPick>[],
         understood = null;
 
   final List<AssistantPick> picks;
   final String? sentence;
+  final List<AssistantChoice> choices;
 
   /// The parsed request, so the screen can show what it thought was asked.
   final String? understood;
@@ -57,9 +77,26 @@ class AssistantEngine {
     }
 
     if (intent.isEmpty) {
-      // Not a failure: the honest answer to "what's the weather" is what this
-      // can do, not a film chosen at random to look helpful.
-      return AssistantReply.sentence(t.t('assistant_can_do'));
+      // Not a failure, and not a guess: a request with nothing usable in it
+      // gets one short question with concrete answers to tap, so the next
+      // message is one the assistant can actually act on.
+      return AssistantReply.question(
+        t.t('assistant_ask'),
+        choices: [
+          AssistantChoice(
+            label: t.t('assistant_choice_comedy'),
+            message: t.t('assistant_choice_comedy_message'),
+          ),
+          AssistantChoice(
+            label: t.t('assistant_choice_action'),
+            message: t.t('assistant_choice_action_message'),
+          ),
+          AssistantChoice(
+            label: t.t('assistant_choice_surprise'),
+            message: t.t('assistant_choice_surprise_message'),
+          ),
+        ],
+      );
     }
 
     return _discover(intent);

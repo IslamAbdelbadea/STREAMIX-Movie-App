@@ -600,6 +600,34 @@ class LocalizationService {
       'ar': 'مفيش حاجة طابقت ده. جرّب نوع، أو سنة، أو مدة أقصر.',
     },
     'assistant_after': {'en': 'after', 'ar': 'بعد'},
+    'assistant_ask': {
+      'en': 'What are you in the mood for? Pick one, or tell me a genre, a year, '
+          'or how long you have.',
+      'ar': 'عايز تشوف إيه؟ اختار واحدة، أو قولّي نوع، أو سنة، أو الوقت اللي عندك.',
+    },
+    'assistant_choice_comedy': {'en': 'Something funny', 'ar': 'حاجة تضحّك'},
+    'assistant_choice_comedy_message': {
+      'en': 'something funny',
+      'ar': 'حاجة مضحكة',
+    },
+    'assistant_choice_action': {'en': 'Something action', 'ar': 'حاجة أكشن'},
+    'assistant_choice_action_message': {
+      'en': 'an action film',
+      'ar': 'فيلم أكشن',
+    },
+    'assistant_choice_surprise': {'en': 'Surprise me', 'ar': 'فاجئني'},
+    'assistant_choice_surprise_message': {'en': 'surprise me', 'ar': 'فاجئني'},
+    'assistant_title': {'en': 'Ask Streamix', 'ar': 'اسأل ستريمكس'},
+    'assistant_hint': {
+      'en': 'What do you feel like watching?',
+      'ar': 'عايز تشوف إيه؟',
+    },
+    'assistant_send': {'en': 'Send', 'ar': 'ابعت'},
+    'assistant_thinking': {'en': 'Looking…', 'ar': 'بيدوّر…'},
+    'assistant_examples': {
+      'en': 'Try: funny films from the 90s · something like Inception · under 100 minutes',
+      'ar': 'جرّب: أفلام مضحكة من التسعينات · حاجة زي Inception · أقل من 100 دقيقة',
+    },
     'assistant_before': {'en': 'before', 'ar': 'قبل'},
     'assistant_under': {'en': 'under', 'ar': 'أقل من'},
     'top_rated': {'en': 'Top Rated', 'ar': 'الأعلى تقييماً'},
