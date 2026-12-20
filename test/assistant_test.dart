@@ -76,11 +76,11 @@ Movie _film(int id, String title) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() async {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await LocalizationService().init();
+    LocalizationService().setLocale(const Locale('en'));
   });
-  setUp(() => LocalizationService().setLocale(const Locale('en')));
   tearDown(() => LocalizationService().setLocale(const Locale('en')));
 
   group('what it reads', () {

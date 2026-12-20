@@ -114,44 +114,43 @@ String _normalise(String text) {
       .replaceAll('ة', 'ه');
 }
 
-/// One word as a pattern that only matches the whole word.
-///
-/// Built once, not per sentence: a unicode word-boundary regex is not cheap to
-/// compile, and compiling fifty of them for every message made a chat reply
-/// take seconds on the device. Same behaviour, paid for once.
-class _WordPattern {
-  _WordPattern(this.word, this.value)
-      : pattern = RegExp(
-          '(^|[^\\p{L}])${RegExp.escape(_normalise(word))}([^\\p{L}]|\$)',
-          unicode: true,
-        );
+/// The lexicon keyed by its normalised form, so a sentence can be matched by
+/// looking words up instead of running a pattern per word.
+final Map<String, int> _genreLookup = {
+  for (final entry in _genreWords.entries) _normalise(entry.key): entry.value,
+};
 
-  final String word;
-  final int value;
-  final RegExp pattern;
-}
+final Set<String> _surpriseLookup = {
+  for (final word in _surpriseWords) _normalise(word),
+};
 
-final List<_WordPattern> _genrePatterns = [
-  for (final entry in _genreWords.entries) _WordPattern(entry.key, entry.value),
-];
+final Set<String> _likeLookup = {
+  for (final word in _likeWords) _normalise(word),
+};
 
-final List<RegExp> _surprisePatterns = [
-  for (final word in _surpriseWords) _WordPattern(word, 0).pattern,
-];
-
-final RegExp _likePattern = RegExp(
-  '(?:^|[^\\p{L}])(${_likeWords.map((w) => RegExp.escape(_normalise(w))).join('|')})'
-  '[^\\p{L}]+(.+)\$',
-  unicode: true,
-);
+/// One split, and no per-word patterns: this runs on every message a person
+/// types, and compiling a unicode word-boundary regex fifty times per sentence
+/// made a reply take seconds.
+final RegExp _notALetter = RegExp(r'[^\p{L}]+', unicode: true);
 
 /// Reads a sentence into the few things that can be answered.
 AssistantIntent parseAssistantIntent(String text) {
   final source = _normalise(text);
+  // The original words are kept beside the normalised ones: the lexicon is
+  // matched on the normalised form, but a film title has to be searched with
+  // the letters the person typed, capitals and all.
+  final words = text.split(_notALetter).where((w) => w.isNotEmpty).toList();
+  final tokens = [for (final word in words) _normalise(word)];
   final genres = <int>{};
 
-  for (final entry in _genrePatterns) {
-    if (entry.pattern.hasMatch(source)) genres.add(entry.value);
+  for (var i = 0; i < tokens.length; i++) {
+    final id = _genreLookup[tokens[i]];
+    if (id != null) genres.add(id);
+    // A genre written as two words: "science fiction", "خيال علمي".
+    if (i + 1 < tokens.length) {
+      final pair = _genreLookup['${tokens[i]} ${tokens[i + 1]}'];
+      if (pair != null) genres.add(pair);
+    }
   }
 
   int? yearFrom;
@@ -200,19 +199,17 @@ AssistantIntent parseAssistantIntent(String text) {
 
   // The words have to stand alone: "زي" sits inside "ازيك", and reading that
   // as "a film like ..." is how an assistant starts answering a greeting with
-  // a film.
+  // a film. Matching whole words makes that impossible.
   String? likeTitle;
-  final likeMatch = _likePattern.firstMatch(source);
-  if (likeMatch != null) {
-    // Dart's Match does not expose where a group starts, so the remainder is
-    // located in the normalised copy and mapped back to the original.
-    final start = _mapNormalisedIndex(text, source.indexOf(likeMatch.group(2)!));
-    final rest = text.substring(start).replaceAll(RegExp(r'^[:\s,،-]+'), '').trim();
-    // "like" has to introduce something; a bare word is not a film.
+  for (var i = 0; i < tokens.length; i++) {
+    if (!_likeLookup.contains(tokens[i])) continue;
+    final rest = words.skip(i + 1).join(' ').trim();
     if (rest.length >= 2) likeTitle = rest;
+    break;
   }
 
-  final surprise = _surprisePatterns.any((pattern) => pattern.hasMatch(source));
+  final surprise = tokens.any(_surpriseLookup.contains) ||
+      source.contains('surprise me');
 
   return AssistantIntent(
     genres: genres,
@@ -222,16 +219,4 @@ AssistantIntent parseAssistantIntent(String text) {
     likeTitle: likeTitle,
     surprise: surprise,
   );
-}
-
-/// Normalising can change a string's length (diacritics are removed one for
-/// one, but a ligature is not), so an index in the normalised copy is mapped
-/// back by walking both strings.
-int _mapNormalisedIndex(String original, int normalisedIndex) {
-  var normalised = 0;
-  for (var i = 0; i < original.length; i++) {
-    if (normalised >= normalisedIndex) return i;
-    normalised += _normalise(original[i]).length;
-  }
-  return original.length;
 }
