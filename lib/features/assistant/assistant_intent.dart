@@ -114,17 +114,44 @@ String _normalise(String text) {
       .replaceAll('ة', 'ه');
 }
 
+/// One word as a pattern that only matches the whole word.
+///
+/// Built once, not per sentence: a unicode word-boundary regex is not cheap to
+/// compile, and compiling fifty of them for every message made a chat reply
+/// take seconds on the device. Same behaviour, paid for once.
+class _WordPattern {
+  _WordPattern(this.word, this.value)
+      : pattern = RegExp(
+          '(^|[^\\p{L}])${RegExp.escape(_normalise(word))}([^\\p{L}]|\$)',
+          unicode: true,
+        );
+
+  final String word;
+  final int value;
+  final RegExp pattern;
+}
+
+final List<_WordPattern> _genrePatterns = [
+  for (final entry in _genreWords.entries) _WordPattern(entry.key, entry.value),
+];
+
+final List<RegExp> _surprisePatterns = [
+  for (final word in _surpriseWords) _WordPattern(word, 0).pattern,
+];
+
+final RegExp _likePattern = RegExp(
+  '(?:^|[^\\p{L}])(${_likeWords.map((w) => RegExp.escape(_normalise(w))).join('|')})'
+  '[^\\p{L}]+(.+)\$',
+  unicode: true,
+);
+
 /// Reads a sentence into the few things that can be answered.
 AssistantIntent parseAssistantIntent(String text) {
   final source = _normalise(text);
   final genres = <int>{};
 
-  for (final entry in _genreWords.entries) {
-    final word = _normalise(entry.key);
-    if (RegExp('(^|[^\\p{L}])${RegExp.escape(word)}([^\\p{L}]|\$)', unicode: true)
-        .hasMatch(source)) {
-      genres.add(entry.value);
-    }
+  for (final entry in _genrePatterns) {
+    if (entry.pattern.hasMatch(source)) genres.add(entry.value);
   }
 
   int? yearFrom;
@@ -175,12 +202,7 @@ AssistantIntent parseAssistantIntent(String text) {
   // as "a film like ..." is how an assistant starts answering a greeting with
   // a film.
   String? likeTitle;
-  final likePattern = RegExp(
-    '(?:^|[^\\p{L}])(${_likeWords.map((w) => RegExp.escape(_normalise(w))).join('|')})'
-    '[^\\p{L}]+(.+)\$',
-    unicode: true,
-  );
-  final likeMatch = likePattern.firstMatch(source);
+  final likeMatch = _likePattern.firstMatch(source);
   if (likeMatch != null) {
     // Dart's Match does not expose where a group starts, so the remainder is
     // located in the normalised copy and mapped back to the original.
@@ -190,13 +212,7 @@ AssistantIntent parseAssistantIntent(String text) {
     if (rest.length >= 2) likeTitle = rest;
   }
 
-  final surprise = _surpriseWords.any((w) {
-    final pattern = RegExp(
-      '(^|[^\\p{L}])${RegExp.escape(_normalise(w))}([^\\p{L}]|\$)',
-      unicode: true,
-    );
-    return pattern.hasMatch(source);
-  });
+  final surprise = _surprisePatterns.any((pattern) => pattern.hasMatch(source));
 
   return AssistantIntent(
     genres: genres,
