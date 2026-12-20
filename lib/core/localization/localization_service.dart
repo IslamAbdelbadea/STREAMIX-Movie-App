@@ -624,6 +624,15 @@ class LocalizationService {
     },
     'assistant_send': {'en': 'Send', 'ar': 'ابعت'},
     'assistant_thinking': {'en': 'Looking…', 'ar': 'بيدوّر…'},
+    'assistant_try': {'en': 'Try one of these', 'ar': 'جرّب واحدة من دول'},
+    'assistant_example_90s': {
+      'en': 'funny films from the 90s',
+      'ar': 'أفلام مضحكة من التسعينات',
+    },
+    'assistant_example_like': {
+      'en': 'something like Inception',
+      'ar': 'حاجة زي Inception',
+    },
     'assistant_examples': {
       'en': 'Try: funny films from the 90s · something like Inception · under 100 minutes',
       'ar': 'جرّب: أفلام مضحكة من التسعينات · حاجة زي Inception · أقل من 100 دقيقة',

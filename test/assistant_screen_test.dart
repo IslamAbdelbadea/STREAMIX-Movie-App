@@ -82,6 +82,21 @@ void main() {
     expect(find.textContaining('I can find films'), findsOneWidget);
   });
 
+  testWidgets('the examples are things you can tap, not a line of text',
+      (tester) async {
+    await _pump(tester);
+
+    final chips = find.byType(ActionChip);
+    expect(chips, findsNWidgets(3));
+
+    await tester.tap(chips.first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(MovieCard), findsOneWidget,
+        reason: 'tapping an example asks the question it is an example of');
+  });
+
   testWidgets('a typed request comes back as film cards, filtered', (tester) async {
     await _pump(tester);
 

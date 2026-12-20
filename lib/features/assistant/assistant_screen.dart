@@ -204,10 +204,34 @@ class _Greeting extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onSurfaceVariant, height: 1.5),
           ),
-          const SizedBox(height: 20),
-          TextButton(
-            onPressed: () => onExample(t.t('assistant_choice_surprise_message')),
-            child: Text(t.t('assistant_examples'), textAlign: TextAlign.center),
+          const SizedBox(height: 22),
+          // The examples are the same block as the sentence, not a link
+          // floating below it: three things you can tap, close enough to read
+          // as one offer rather than as two islands of text.
+          Text(
+            t.t('assistant_try'),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final example in [
+                t.t('assistant_example_90s'),
+                t.t('assistant_choice_action_message'),
+                t.t('assistant_example_like'),
+              ])
+                ActionChip(
+                  label: Text(example),
+                  onPressed: () => onExample(example),
+                ),
+            ],
           ),
         ],
       ),
