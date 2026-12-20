@@ -27,6 +27,7 @@ import '../auth/update_profile_screen.dart';
 import '../settings/settings_screen.dart';
 import 'visible_history.dart';
 import '../../core/app_snackbar.dart';
+import '../../widgets/movie_collection.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -181,7 +182,23 @@ class _ProfileScreenState extends State<ProfileScreen>
                     SliverToBoxAdapter(
                       child: _selectionBar(movies.length),
                     ),
-                  if (movies.isEmpty)
+                  if (movies.isEmpty && _library.isSyncing)
+                    // The account's lists are on their way. A skeleton, not an
+                    // empty state: "you have nothing saved" for the second
+                    // before the cloud answers is the wrong sentence.
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                        child: SizedBox(
+                          height: 320,
+                          child: MovieCollection(
+                            movies: [],
+                            skeletonCount: 6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (movies.isEmpty && !_library.isSyncing)
                     // Compact, not full height: the menu below has to stay
                     // reachable without scrolling past a wall of empty space.
                     SliverToBoxAdapter(

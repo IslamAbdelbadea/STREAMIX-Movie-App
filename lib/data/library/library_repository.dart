@@ -41,8 +41,31 @@ class LibraryRepository extends ChangeNotifier {
 
   SharedPreferences? _prefs;
   bool _loaded = false;
+  bool _syncing = false;
 
   bool get isLoaded => _loaded;
+
+  /// True while the cloud copy is being read for the account that just signed
+  /// in. The profile tab needs it: for the first second of a sign-in the phone
+  /// has the guest's empty lists, and showing "your watchlist is empty" then is
+  /// a lie that corrects itself.
+  bool get isSyncing => _syncing;
+
+  /// Runs [work] with [isSyncing] on, so every listener sees the same state
+  /// while it happens. Nested calls are not counted: the inner one joins the
+  /// outer.
+  @visibleForTesting
+  Future<T> whileSyncing<T>(Future<T> Function() work) async {
+    if (_syncing) return work();
+    _syncing = true;
+    notifyListeners();
+    try {
+      return await work();
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
+  }
 
   /// Firebase is optional: the app runs without it, so reading the current user
   /// must not throw when the app never started.
@@ -150,7 +173,7 @@ class LibraryRepository extends ChangeNotifier {
     notifyListeners();
     if (target == _guest) return true;
 
-    final pulled = await syncFromCloud();
+    final pulled = await whileSyncing(syncFromCloud);
     final moved = leavingGuest ? await _migrateGuestLists(target) : false;
     if (moved) {
       await _readAll();
