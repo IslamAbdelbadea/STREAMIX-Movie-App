@@ -9,6 +9,7 @@ import '../../widgets/movie_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
 import '../details/movie_details_screen.dart';
+import '../../widgets/bidi_text.dart';
 
 /// The seasons of a series and the episodes inside the one being looked at.
 ///
@@ -97,7 +98,7 @@ class _SeriesEpisodesState extends State<SeriesEpisodes> {
                           : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: Text(
+                    child: BidiText(
                       season.name,
                       style: TextStyle(
                         color: selected ? scheme.onPrimary : scheme.onSurface,
@@ -167,8 +168,10 @@ class _EpisodeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final t = LocalizationService();
+    // The date the way a person reads it, the same as every other date in the
+    // app: TMDb sends 2011-04-17, and that is not a date anyone writes.
     final facts = [
-      if (episode.airDate != null) episode.airDate!,
+      if (episode.airDate != null) t.formatDate(episode.airDate),
       if (episode.runtime != null && episode.runtime! > 0)
         t.runtimeLabel(episode.runtime!),
     ];
@@ -195,7 +198,10 @@ class _EpisodeRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                // Episode names are English on TMDb whatever the page's
+                // language, so on an Arabic page they need the Latin
+                // paragraph's own direction and alignment.
+                BidiText(
                   episode.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -204,7 +210,7 @@ class _EpisodeRow extends StatelessWidget {
                 if (facts.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Text(
+                    child: BidiText(
                       facts.join(' · '),
                       style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                     ),
