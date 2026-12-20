@@ -577,6 +577,31 @@ class LocalizationService {
     },
     'results': {'en': 'results', 'ar': 'نتائج'},
     'no_results': {'en': 'No results found', 'ar': 'لم يتم العثور على نتائج'},
+    'assistant_can_do': {
+      'en': 'I can find films by genre, by year or decade, by how long you have, '
+          'or something like a film you name. I am not a general assistant.',
+      'ar': 'أقدر أجيب لك أفلام حسب النوع، أو السنة أو العقد، أو حسب الوقت اللي عندك، '
+          'أو حاجة شبه فيلم تسميه. أنا مش مساعد عام.',
+    },
+    'assistant_no_such_film': {
+      'en': 'I could not find a film called %s.',
+      'ar': 'مفيش فيلم بالاسم ده: %s.',
+    },
+    'assistant_nothing_like': {
+      'en': 'Nothing similar to %s passed your content filter.',
+      'ar': 'مفيش حاجة شبه %s عدّت فلتر المحتوى.',
+    },
+    'assistant_because_like': {
+      'en': 'Because it is like %s',
+      'ar': 'لأنه شبه %s',
+    },
+    'assistant_nothing_found': {
+      'en': 'Nothing matched that. Try a genre, a year, or a shorter running time.',
+      'ar': 'مفيش حاجة طابقت ده. جرّب نوع، أو سنة، أو مدة أقصر.',
+    },
+    'assistant_after': {'en': 'after', 'ar': 'بعد'},
+    'assistant_before': {'en': 'before', 'ar': 'قبل'},
+    'assistant_under': {'en': 'under', 'ar': 'أقل من'},
     'top_rated': {'en': 'Top Rated', 'ar': 'الأعلى تقييماً'},
     'recent_top_rated': {
       'en': 'Highest rated in recent years',

@@ -47,6 +47,9 @@ class MovieRepository {
     int? genreId,
     String sortBy = 'popularity.desc',
     int? minVotes,
+    int? yearFrom,
+    int? yearTo,
+    int? maxRuntime,
     int page = 1,
   }) =>
       _paged('/discover/movie', page: page, extra: {
@@ -54,6 +57,9 @@ class MovieRepository {
         'sort_by': sortBy,
         if (genreId != null) 'with_genres': '$genreId',
         if (minVotes != null) 'vote_count.gte': '$minVotes',
+        if (yearFrom != null) 'primary_release_date.gte': '$yearFrom-01-01',
+        if (yearTo != null) 'primary_release_date.lte': '$yearTo-12-31',
+        if (maxRuntime != null) 'with_runtime.lte': '$maxRuntime',
       });
 
   /// Theatre plays. TMDb has no plays category: the plays it knows are
