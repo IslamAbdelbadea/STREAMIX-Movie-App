@@ -129,7 +129,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
                 border: Border(top: BorderSide(color: scheme.outline)),
               ),
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -152,11 +152,24 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  IconButton.filled(
-                    onPressed: _busy ? null : () => _send(_input.text),
-                    tooltip: t.t('assistant_send'),
-                    icon: const Icon(Icons.send_rounded),
+                  const SizedBox(width: 8),
+                  // The glyph is named explicitly in the theme's own on-colour:
+                  // the filled button's default icon colour is not guaranteed
+                  // to be readable against the accent in both themes.
+                  SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: IconButton.filled(
+                      onPressed: _busy ? null : () => _send(_input.text),
+                      tooltip: t.t('assistant_send'),
+                      style: IconButton.styleFrom(
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        disabledBackgroundColor:
+                            scheme.surfaceContainerHighest,
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 20),
+                    ),
                   ),
                 ],
               ),
