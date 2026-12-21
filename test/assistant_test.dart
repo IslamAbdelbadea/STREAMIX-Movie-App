@@ -185,6 +185,39 @@ void main() {
       expect(parseAssistantIntent(reply.choices.first.message).isEmpty, isFalse);
     });
 
+    test('the second question is a different one, and every answer works',
+        () async {
+      final engine = AssistantEngine(_FakeCatalog(results: [_film(1, 'Heat')]));
+      final first = await engine.answer('tell me a joke');
+      final second = await engine.answer('still nothing useful', askedBefore: true);
+
+      expect(second.choices, hasLength(3));
+      expect(
+        second.sentence,
+        isNot(first.sentence),
+        reason: 'asking the same question twice is what makes it feel broken',
+      );
+      expect(
+        second.choices.map((c) => c.label).toList(),
+        isNot(first.choices.map((c) => c.label).toList()),
+      );
+      for (final choice in second.choices) {
+        expect(parseAssistantIntent(choice.message).isEmpty, isFalse,
+            reason: 'tapping "${choice.label}" must be answerable');
+      }
+    });
+
+    test('"more like these" goes to the similar list without searching again',
+        () async {
+      final catalog = _FakeCatalog(results: [_film(157336, 'Interstellar')]);
+      final reply = await AssistantEngine(catalog).similarTo(_film(27205, 'Inception'));
+
+      expect(catalog.lastSimilar, 27205,
+          reason: 'the film is already in hand, so there is nothing to look up');
+      expect(reply.picks.single.movie.title, 'Interstellar');
+      expect(reply.picks.single.reason, contains('Inception'));
+    });
+
     test('the reply is in the language the app is in', () async {
       LocalizationService().setLocale(const Locale('ar'));
       final reply = await AssistantEngine(_FakeCatalog()).answer('tell me a joke');

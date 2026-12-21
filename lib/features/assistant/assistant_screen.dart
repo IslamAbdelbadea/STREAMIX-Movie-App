@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/localization/localization_service.dart';
@@ -10,6 +12,7 @@ import '../../widgets/skeleton.dart';
 import '../details/movie_details_screen.dart';
 import '../shell/home_shell.dart';
 import 'assistant_engine.dart';
+import 'assistant_history.dart';
 
 /// The assistant, as a conversation: what you typed, what it found, and the
 /// films themselves as cards you can open.
@@ -48,10 +51,33 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final List<_Turn> _turns = [];
+  final AssistantHistory _history = AssistantHistory.instance;
   late final AssistantEngine _engine =
       widget.engine ?? AssistantEngine(Services.movie);
 
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  /// The conversation from last time, before anything new is typed. An empty
+  /// store leaves the greeting where it is.
+  Future<void> _restore() async {
+    await _history.load();
+    if (!mounted || _history.isEmpty) return;
+    setState(() {
+      for (final entry in _history.entries) {
+        final asked = entry.asked;
+        _turns.add(asked != null
+            ? _Turn.fromUser(asked)
+            : _Turn.fromAssistant(entry.reply!));
+      }
+    });
+    _toBottom();
+  }
 
   @override
   void dispose() {
@@ -64,6 +90,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final message = text.trim();
     if (message.isEmpty || _busy) return;
 
+    // Whether the assistant just asked something. The engine uses it to ask a
+    // different question the second time rather than the same one again.
+    final askedBefore = _turns.isNotEmpty &&
+        (_turns.last.reply?.choices.isNotEmpty ?? false);
+
     setState(() {
       _busy = true;
       _turns.add(_Turn.fromUser(message));
@@ -72,7 +103,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     });
     _toBottom();
 
-    final reply = await _engine.answer(message);
+    final reply = await _engine.answer(message, askedBefore: askedBefore);
     if (!mounted) return;
     setState(() {
       _turns.removeLast();
@@ -80,6 +111,61 @@ class _AssistantScreenState extends State<AssistantScreen> {
       _busy = false;
     });
     _toBottom();
+    unawaited(_history.addAll([
+      AssistantHistoryEntry.user(message),
+      AssistantHistoryEntry.reply(reply),
+    ]));
+  }
+
+  /// "More like these", asked about a film already on screen.
+  Future<void> _moreLike(Movie movie) async {
+    if (_busy) return;
+    final t = LocalizationService();
+    final asked = t.t('assistant_more_like_asked').replaceFirst('%s', movie.title);
+
+    setState(() {
+      _busy = true;
+      _turns.add(_Turn.fromUser(asked));
+      _turns.add(_Turn.thinking());
+    });
+    _toBottom();
+
+    final reply = await _engine.similarTo(movie);
+    if (!mounted) return;
+    setState(() {
+      _turns.removeLast();
+      _turns.add(_Turn.fromAssistant(reply));
+      _busy = false;
+    });
+    _toBottom();
+    unawaited(_history.addAll([
+      AssistantHistoryEntry.user(asked),
+      AssistantHistoryEntry.reply(reply),
+    ]));
+  }
+
+  Future<void> _clearConversation() async {
+    final t = LocalizationService();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        content: Text(t.t('clear_history_confirmation')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(t.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(t.t('clear_history')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _history.clear();
+    if (!mounted) return;
+    setState(_turns.clear);
   }
 
   void _toBottom() {
@@ -105,6 +191,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
         title: Text(t.t('assistant_title')),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
+        actions: [
+          if (_turns.isNotEmpty)
+            IconButton(
+              tooltip: t.t('clear_history'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _clearConversation,
+            ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -120,6 +214,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       itemBuilder: (context, index) => _TurnView(
                         turn: _turns[index],
                         onChoice: _send,
+                        onMoreLike: _moreLike,
                         onOpenFilm: (movie) => MovieDetailsScreen.open(context, movie),
                       ),
                     ),
@@ -243,11 +338,13 @@ class _TurnView extends StatelessWidget {
   const _TurnView({
     required this.turn,
     required this.onChoice,
+    required this.onMoreLike,
     required this.onOpenFilm,
   });
 
   final _Turn turn;
   final void Function(String) onChoice;
+  final void Function(Movie) onMoreLike;
   final void Function(Movie) onOpenFilm;
 
   @override
@@ -325,6 +422,17 @@ class _TurnView extends StatelessWidget {
             child: BidiText(
               reply.picks.first.reason,
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+            ),
+          ),
+          // The obvious next question, one tap away, anchored on the first
+          // film of the answer that is already on screen.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ActionChip(
+              avatar: Icon(Icons.auto_awesome_outlined,
+                  size: 16, color: scheme.primary),
+              label: Text(t.t('assistant_more_like')),
+              onPressed: () => onMoreLike(reply.picks.first.movie),
             ),
           ),
         ],

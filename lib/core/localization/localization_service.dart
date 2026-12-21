@@ -617,6 +617,24 @@ class LocalizationService {
     },
     'assistant_choice_surprise': {'en': 'Surprise me', 'ar': 'فاجئني'},
     'assistant_choice_surprise_message': {'en': 'surprise me', 'ar': 'فاجئني'},
+    'assistant_ask_again': {
+      'en': 'I still could not tell what you want. Pick one of these, or name a '
+          'genre, a year, or a film you liked.',
+      'ar': 'لسه مش قادر أفهم طلبك. اختار واحدة من دول، أو قولّي نوع، أو سنة، '
+          'أو فيلم عجبك.',
+    },
+    'assistant_choice_nineties': {'en': 'From the nineties', 'ar': 'من التسعينات'},
+    'assistant_choice_nineties_message': {
+      'en': 'something from the nineties',
+      'ar': 'حاجة من التسعينات',
+    },
+    'assistant_choice_2010s': {'en': 'From the 2010s', 'ar': 'من العشرينات'},
+    'assistant_choice_2010s_message': {
+      'en': 'something from the 2010s',
+      'ar': 'حاجة من العشرينات',
+    },
+    'assistant_more_like': {'en': 'More like these', 'ar': 'زي دول كمان'},
+    'assistant_more_like_asked': {'en': 'More like %s', 'ar': 'زي %s كمان'},
     'assistant_title': {'en': 'Ask Streamix', 'ar': 'اسأل ستريمكس'},
     'assistant_hint': {
       'en': 'What do you feel like watching?',

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +12,7 @@ import 'package:streamix/data/models/paged_movies.dart';
 import 'package:streamix/data/models/watch_providers.dart';
 import 'package:streamix/data/tmdb/movie_repository.dart';
 import 'package:streamix/features/assistant/assistant_engine.dart';
+import 'package:streamix/features/assistant/assistant_history.dart';
 import 'package:streamix/features/assistant/assistant_screen.dart';
 import 'package:streamix/features/details/movie_details_screen.dart';
 import 'package:streamix/widgets/movie_card.dart';
@@ -40,6 +43,14 @@ class _FakeCatalog extends MovieRepository {
       [for (final m in movies) if (m.id != _hidden.id) m];
 
   @override
+  Future<PagedMovies> similar(int movieId, {int page = 1}) async => const PagedMovies(
+        movies: [_heat],
+        page: 1,
+        totalPages: 1,
+        totalResults: 1,
+      );
+
+  @override
   Future<MovieDetails> details(int movieId, {bool isTv = false}) async =>
       const MovieDetails(movie: _heat, cast: [], videos: [], similar: []);
 
@@ -50,8 +61,11 @@ class _FakeCatalog extends MovieRepository {
 }
 
 Future<void> _pump(WidgetTester tester,
-    {String language = 'en', bool dark = true, bool rtl = false}) async {
-  SharedPreferences.setMockInitialValues({});
+    {String language = 'en',
+    bool dark = true,
+    bool rtl = false,
+    Map<String, Object> prefs = const {}}) async {
+  SharedPreferences.setMockInitialValues(prefs);
   final catalog = _FakeCatalog();
   Services.useMovie(catalog);
   await LocalizationService().init();
@@ -153,6 +167,68 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(MovieCard), findsOneWidget);
+  });
+
+  testWidgets('an answer offers "more like these", and it answers again',
+      (tester) async {
+    await _pump(tester);
+
+    await tester.enterText(find.byType(TextField), 'action films');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('More like these'), findsOneWidget);
+
+    await tester.tap(find.text('More like these'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(MovieCard), findsNWidgets(2),
+        reason: 'a second answer joins the conversation instead of replacing it');
+    expect(find.textContaining('More like Heat'), findsOneWidget,
+        reason: 'the question it asked on your behalf is shown as yours');
+  });
+
+  testWidgets('the conversation from last time is still there', (tester) async {
+    final stored = json.encode([
+      AssistantHistoryEntry.user('action films').toJson(),
+      AssistantHistoryEntry.reply(AssistantReply.picks([
+        const AssistantPick(movie: _heat, reason: 'because you asked for action'),
+      ], understood: 'Action')).toJson(),
+    ]);
+
+    await _pump(tester, prefs: {'assistant_history': stored});
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('action films'), findsOneWidget,
+        reason: 'opening the assistant again shows what was already said');
+    expect(find.byType(MovieCard), findsOneWidget);
+    expect(find.textContaining('I can find films'), findsNothing,
+        reason: 'the greeting is for an empty conversation');
+  });
+
+  testWidgets('clearing the conversation asks first, then empties it',
+      (tester) async {
+    await _pump(tester);
+
+    await tester.enterText(find.byType(TextField), 'action films');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Clear History'), findsOneWidget);
+
+    await tester.tap(find.text('Clear History'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(MovieCard), findsNothing);
+    expect(find.textContaining('I can find films'), findsOneWidget,
+        reason: 'an empty conversation starts at the greeting');
   });
 
   testWidgets('in Arabic it is laid out right to left, in Arabic', (tester) async {

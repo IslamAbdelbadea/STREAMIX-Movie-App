@@ -68,7 +68,11 @@ class AssistantEngine {
 
   static const int maxPicks = 6;
 
-  Future<AssistantReply> answer(String text) async {
+  /// [askedBefore] is true when the previous thing the assistant said was a
+  /// question. Asking the same question twice is what makes an assistant feel
+  /// broken, so a second message it cannot use gets a different question with
+  /// different answers to tap.
+  Future<AssistantReply> answer(String text, {bool askedBefore = false}) async {
     final intent = parseAssistantIntent(text);
     final t = LocalizationService();
 
@@ -81,21 +85,36 @@ class AssistantEngine {
       // gets one short question with concrete answers to tap, so the next
       // message is one the assistant can actually act on.
       return AssistantReply.question(
-        t.t('assistant_ask'),
-        choices: [
-          AssistantChoice(
-            label: t.t('assistant_choice_comedy'),
-            message: t.t('assistant_choice_comedy_message'),
-          ),
-          AssistantChoice(
-            label: t.t('assistant_choice_action'),
-            message: t.t('assistant_choice_action_message'),
-          ),
-          AssistantChoice(
-            label: t.t('assistant_choice_surprise'),
-            message: t.t('assistant_choice_surprise_message'),
-          ),
-        ],
+        askedBefore ? t.t('assistant_ask_again') : t.t('assistant_ask'),
+        choices: askedBefore
+            ? [
+                AssistantChoice(
+                  label: t.t('assistant_choice_nineties'),
+                  message: t.t('assistant_choice_nineties_message'),
+                ),
+                AssistantChoice(
+                  label: t.t('assistant_choice_2010s'),
+                  message: t.t('assistant_choice_2010s_message'),
+                ),
+                AssistantChoice(
+                  label: t.t('assistant_choice_surprise'),
+                  message: t.t('assistant_choice_surprise_message'),
+                ),
+              ]
+            : [
+                AssistantChoice(
+                  label: t.t('assistant_choice_comedy'),
+                  message: t.t('assistant_choice_comedy_message'),
+                ),
+                AssistantChoice(
+                  label: t.t('assistant_choice_action'),
+                  message: t.t('assistant_choice_action_message'),
+                ),
+                AssistantChoice(
+                  label: t.t('assistant_choice_surprise'),
+                  message: t.t('assistant_choice_surprise_message'),
+                ),
+              ],
       );
     }
 
@@ -110,8 +129,16 @@ class AssistantEngine {
         t.t('assistant_no_such_film').replaceFirst('%s', title),
       );
     }
+    return similarTo(found.movies.first);
+  }
 
-    final anchor = found.movies.first;
+  /// More films like [anchor], for a film already in hand.
+  ///
+  /// "More like these" is asked about a card on screen, so there is no reason
+  /// to search the title again and risk landing on a different film: this goes
+  /// straight to the same similar list the typed request uses.
+  Future<AssistantReply> similarTo(Movie anchor) async {
+    final t = LocalizationService();
     final similar = await _repository.similar(anchor.id);
     final visible = await _repository.filterSensitive(similar.movies);
     if (visible.isEmpty) {
